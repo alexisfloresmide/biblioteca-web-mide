@@ -9,15 +9,16 @@ function Estrella() {
   return <path d="M50 0Q54 45 100 50Q55 55 50 100Q46 54 0 50Q46 46 50 0Z" />
 }
 
+const papel =
+  'M20 0H483a17 17 0 0 0 34 0H630Q650 0 650 20V132a24 24 0 0 0 0 48V292Q650 312 630 312H517a17 17 0 0 0-34 0H20Q0 312 0 292V180a24 24 0 0 0 0-48V20Q0 0 20 0Z'
+
 // Todas las piezas del talón son ilustrativas. El código de barras no codifica un acceso.
 function Boleto({ extra = false, id }: { extra?: boolean; id?: string }) {
   return (
     <div className={extra ? 'm2-ticket m2-extra' : 'm2-ticket m2-main'} aria-hidden={extra || undefined}>
       <svg className="m2-paper" viewBox="0 0 650 312" fill="none" aria-hidden="true">
-        <path
-          fill="var(--paper)"
-          d="M20 0H483a17 17 0 0 0 34 0H630Q650 0 650 20V132a24 24 0 0 0 0 48V292Q650 312 630 312H517a17 17 0 0 0-34 0H20Q0 312 0 292V180a24 24 0 0 0 0-48V20Q0 0 20 0Z"
-        />
+        <path d={papel} fill="var(--ink)" fillOpacity="0.38" transform="translate(0 8)" />
+        <path d={papel} fill="var(--paper)" />
         <g stroke="currentColor">
           <path
             strokeWidth="2.5"
@@ -272,6 +273,7 @@ export function Promo2x1({
           </div>
         </div>
       </div>
+      <span className="m2-viewport" aria-hidden="true" />
     </section>
   )
 }

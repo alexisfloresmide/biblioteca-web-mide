@@ -81,28 +81,17 @@
     radial-gradient(ellipse 24% 17% at 21% 105%, var(--deep-green) 99.5%, transparent 100%),
     radial-gradient(ellipse 19% 28% at 95% 98%, var(--deep-green) 99.5%, transparent 100%),
     var(--green);
-  --split: 0;
-  --single: 0;
-  --end: 0;
-  --lift: 0;
-  --phase: 0;
-  --intro: 1;
-  --gift: 1;
-  --two: 1;
-  --details: 1;
-  --middle: 1;
+  --format: wide;
   --unit: min(0.1vh, 0.076vw);
   --ticket: min(560px, 66vw);
 }
-.mide2 .m2-frame::after {
+.mide2 .m2-frame::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 8;
   pointer-events: none;
   background-image: url('./assets/grano.png');
-  mix-blend-mode: soft-light;
-  opacity: 0.018;
+  opacity: 0.008;
 }
 .mide2 .m2-pair {
   position: relative;
@@ -115,15 +104,15 @@
 .mide2 .m2-ticket {
   position: absolute;
   inset: 0;
-  filter: drop-shadow(0 8em 0 rgba(0, 62, 42, 0.38));
 }
 .mide2 .m2-paper {
+  overflow: visible;
   width: 100%;
   height: 100%;
   max-width: none;
 }
 .mide2 .m2-extra .m2-stub {
-  opacity: var(--split);
+  opacity: 0;
 }
 .mide2 .m2-stub {
   position: absolute;
@@ -156,10 +145,9 @@
   font: 700 1em/1 var(--type);
   flex-direction: column;
   white-space: nowrap;
-  opacity: calc(1 - var(--single));
 }
 .mide2 .m2-one {
-  opacity: var(--single);
+  opacity: 0;
 }
 .mide2 :is(.m2-offer, .m2-one) > span:first-child {
   font-size: 190em;
@@ -184,23 +172,18 @@
 }
 .mide2 .m2-main {
   --paper: var(--rose);
-  transform: translate(calc(var(--split) * -39%), calc(var(--lift) * -11%))
-    rotate(calc(-7deg + var(--end) * 3deg - var(--lift) * 7deg))
-    scale(calc(1 - var(--split) * 0.36 - var(--end) * 0.28));
+  transform: rotate(-7deg);
 }
 .mide2 .m2-extra {
   --paper: var(--cream);
-  transform: translate(calc(2% + var(--split) * 37%), calc(1% + var(--lift) * 11%))
-    rotate(calc(6deg - var(--end) * 3deg + var(--lift) * 7deg))
-    scale(calc(0.98 - var(--split) * 0.34 - var(--end) * 0.28));
+  transform: translate(2%, 1%) rotate(6deg) scale(0.98);
 }
 .mide2 .m2-plus {
   position: absolute;
   inset: 50% auto auto 50%;
   font: 700 102em/0.9 var(--type);
   color: var(--cream);
-  transform: translate(-50%, -50%) scale(var(--split));
-  opacity: var(--middle);
+  opacity: 0;
 }
 .mide2 .m2-greeting,
 .mide2 .m2-motto,
@@ -209,12 +192,6 @@
   font-weight: 600;
   line-height: 1.06;
   letter-spacing: -0.023em;
-}
-.mide2 .m2-greeting {
-  opacity: var(--intro);
-}
-.mide2 .m2-motto {
-  opacity: var(--middle);
 }
 .mide2 .m2-mark {
   position: relative;
@@ -231,9 +208,6 @@
 .mide2 .m2-gift,
 .mide2 .m2-two {
   letter-spacing: -0.025em;
-}
-.mide2 .m2-details {
-  opacity: var(--details);
 }
 .mide2 .m2-how strong {
   font: inherit;
@@ -287,8 +261,7 @@
   left: var(--x);
   width: calc(var(--size) * var(--unit));
   aspect-ratio: 1;
-  transform: translate(-50%, calc(-50% - var(--phase) * 50% * var(--speed)))
-    rotate(calc(var(--turn) + var(--phase) * 140deg * var(--speed)));
+  transform: translate(-50%, -50%) rotate(var(--turn));
 }
 .mide2 .m2-party svg {
   width: 100%;
@@ -357,6 +330,15 @@
   display: block;
 }
 
+.mide2 .m2-viewport {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Secuencia de tres escenas fijada sólo durante el recorrido del módulo. */
 .mide2.m2-animated {
   height: 310svh;
@@ -376,7 +358,6 @@
   --ticket: calc(595 * var(--unit));
   --axis: 50%;
   --hand: min(0.17cqh, 0.122cqw);
-  --offset: calc(var(--ticket) * 0.613);
 }
 .mide2.m2-animated .m2-scene {
   position: relative;
@@ -404,15 +385,14 @@
   font-size: min(4.65cqw, 5.8cqh);
   white-space: nowrap;
 }
-.mide2.m2-animated .m2-greeting {
-  transform: translate(-50%, calc(-50% - (1 - var(--intro)) * 25%));
-}
 .mide2.m2-animated .m2-motto {
   font-size: calc(var(--unit) * 68);
-  transform: translate(-50%, calc(-50% + (1 - var(--middle)) * 22%));
 }
 .mide2.m2-animated .m2-pair {
-  top: calc(var(--axis) - var(--end) * 21%);
+  top: var(--axis);
+}
+.mide2.m2-animated :is(.m2-two, .m2-motto, .m2-details) {
+  opacity: 0;
 }
 .mide2.m2-animated :is(.m2-gift, .m2-two) {
   top: 85%;
@@ -420,16 +400,9 @@
   font-size: clamp(19px, calc(var(--unit) * 33), 64px);
   text-wrap: balance;
 }
-.mide2.m2-animated .m2-gift {
-  opacity: var(--gift);
-}
-.mide2.m2-animated .m2-two {
-  opacity: var(--two);
-}
 .mide2.m2-animated .m2-details {
   width: min(92%, calc(var(--unit) * 880));
   top: 70%;
-  transform: translate(-50%, calc(-50% + (1 - var(--details)) * 18%));
   pointer-events: none;
 }
 .mide2.m2-animated .m2-how {
@@ -458,18 +431,14 @@
 }
 .mide2 .m2-wrist {
   position: absolute;
-  right: calc(
-    var(--offset) + var(--ticket) *
-      (0.18 * var(--split) - 0.083 * var(--end) + 0.056 * var(--lift) * var(--lift))
-  );
-  top: calc(30em - 28em * var(--split) - 138em * var(--end));
-  transform: rotate(calc(var(--lift) * -10deg + var(--end) * 4deg));
+  right: 0;
+  top: 0;
 }
 .mide2 .m2-right {
   transform: rotate(180deg);
 }
-.mide2 .m2-right .m2-wrist {
-  top: calc(30em - 28em * var(--split) + 126em * var(--end));
+.mide2.m2-animated :is(.m2-wrist, .m2-ticket, .m2-pair) {
+  will-change: transform;
 }
 .mide2 .m2-arm {
   position: absolute;
@@ -485,7 +454,7 @@
   height: 52em;
   top: -31em;
   left: 1em;
-  transform: rotate(-8deg) scale(calc(1 - var(--split) * 0.32));
+  transform: rotate(-8deg);
 }
 .mide2.m2-animated .m2-next {
   display: flex;
@@ -525,7 +494,7 @@
 
 .mide2.m2-animated .m2-party i:nth-child(-n + 4),
 .mide2.m2-animated .m2-party i:nth-child(n + 11):nth-child(-n + 15) {
-  opacity: calc(1 - var(--end));
+  --fade: end;
 }
 .mide2.m2-animated .m2-party i:nth-child(4),
 .mide2.m2-animated .m2-party i:nth-child(15) {
@@ -564,7 +533,7 @@
     --unit: min(0.11cqh, 0.149cqw);
     --ticket: min(59cqw, 48cqh);
     --hand: min(0.135cqw, 0.118cqh);
-    --offset: calc(var(--ticket) * 0.61);
+    --format: portrait;
     --axis: 52%;
   }
   .mide2.m2-animated .m2-greeting {
@@ -580,17 +549,6 @@
     top: 87.5%;
     line-height: 1.25;
     font-size: clamp(18px, min(5.35cqw, 3.5cqh), 42px);
-  }
-  .mide2.m2-animated .m2-wrist {
-    right: calc(
-      var(--offset) + var(--ticket) *
-        (-0.291 * var(--split) - 0.115 * var(--end) + 0.141 * var(--lift) * var(--lift))
-    );
-    top: calc(var(--ticket) * (0.175 + 0.027 * var(--split) - 0.115 * var(--end)));
-    transform: rotate(calc(-9deg + var(--lift) * 6deg - var(--split) * 7deg + var(--end) * 5deg));
-  }
-  .mide2.m2-animated .m2-hand {
-    top: calc(var(--axis) - var(--end) * 21%);
   }
   .mide2.m2-animated .m2-next {
     font-size: clamp(14px, 2.1cqh, 19px);
@@ -643,24 +601,14 @@
   .mide2.m2-animated .m2-party i:nth-child(17) {
     left: 88%;
     top: 69%;
-    opacity: calc(1 - var(--end));
+    --fade: end;
   }
   .mide2.m2-animated .m2-party i:nth-child(19) {
     left: 92%;
     top: 84%;
   }
   .mide2.m2-animated .m2-party :is(i:nth-child(2), i:nth-child(17)) {
-    opacity: calc(1 - var(--split) - var(--end));
-  }
-  .mide2.m2-animated .m2-main {
-    transform: translate(calc(-22% * var(--split)), calc(-47% * var(--split) - 9% * var(--lift)))
-      rotate(calc(-7deg + var(--end) * 4deg + var(--lift) * 5deg))
-      scale(calc(1 - var(--split) * 0.335 - var(--end) * 0.285));
-  }
-  .mide2.m2-animated .m2-extra {
-    transform: translate(calc(2% + 20% * var(--split)), calc(1% + 46% * var(--split) + 9% * var(--lift)))
-      rotate(calc(6deg - var(--end) * 3deg - var(--lift) * 3deg))
-      scale(calc(0.98 - var(--split) * 0.315 - var(--end) * 0.28));
+    --fade: split;
   }
   .mide2.m2-animated .m2-plus {
     font-size: 76em;
@@ -717,6 +665,7 @@
   .mide2.m2-animated .m2-frame {
     --ticket: min(80cqw, 40cqh);
     --axis: 52.5%;
+    --format: phone;
     --hand: min(0.205cqw, 0.085cqh);
   }
   .mide2.m2-animated .m2-greeting {
@@ -726,21 +675,13 @@
     top: 14%;
     font-size: 9cqw;
   }
-  .mide2.m2-animated .m2-wrist {
-    right: calc(
-      var(--ticket) *
-        (0.226 + 0.075 * var(--split) + 0.255 * var(--end) + 0.235 * var(--lift) * var(--lift))
-    );
-    top: calc(var(--ticket) * (0.385 - 0.159 * var(--split) - 0.311 * var(--end)));
-    transform: rotate(calc(-22deg + var(--lift) * 6deg + var(--end) * 18deg));
-  }
   .mide2.m2-animated .m2-two {
     width: 72%;
     top: 86%;
   }
   .mide2.m2-animated .m2-party i:nth-child(1),
   .mide2.m2-animated .m2-party i:nth-child(13) {
-    opacity: 1;
+    --fade: none;
   }
   .mide2.m2-animated .m2-party i:nth-child(1) {
     top: 4.6%;
@@ -795,9 +736,6 @@
   .mide2.m2-animated .m2-party i:nth-child(6) {
     top: 97%;
   }
-  .mide2.m2-animated .m2-wrist {
-    top: calc(var(--ticket) * (0.37 - 0.168 * var(--split) - 0.296 * var(--end)));
-  }
 }
 
 /* En la lectura continua los brazos se anclan al boleto. */
@@ -835,10 +773,6 @@
   }
   .mide2.m2-animated .m2-enter .m2-party i svg {
     animation: m2-burst 0.74s cubic-bezier(0.2, 0.85, 0.29, 1.25) both;
-  }
-  .mide2.m2-animated [data-step='1'] .m2-one,
-  .mide2.m2-animated [data-step='2'] .m2-offer {
-    animation: m2-burst 0.26s ease-out;
   }
   .mide2 .m2-next:hover .m2-down svg {
     animation: m2-nudge 0.45s ease;
