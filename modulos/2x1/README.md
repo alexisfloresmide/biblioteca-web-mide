@@ -1,6 +1,6 @@
 # 2x1 en el MIDE · Fin de año 2026–2027
 
-[Ver la sección](https://alexis01001415-oss.github.io/biblioteca-web-mide/secciones/2x1/) · [Descargar el módulo](https://alexis01001415-oss.github.io/biblioteca-web-mide/descargas/2x1.zip)
+[Ver la sección](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/2x1/) · [Descargar el módulo](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/2x1.zip)
 
 Para revisar la sección sin conexión, abre `MIDE-2x1.html` en el navegador. Es una copia independiente que contiene los tres pasos del recorrido. Los boletos ilustran la promoción y sus códigos de barras son decorativos.
 

@@ -14,7 +14,7 @@ type LibraryPage = {
   modules: readonly LibraryModule[]
 }
 
-const repository = 'https://github.com/alexis01001415-oss/biblioteca-web-mide'
+const repository = 'https://github.com/alexisfloresmide/biblioteca-web-mide'
 
 export const libraryPages: readonly LibraryPage[] = [
   {
