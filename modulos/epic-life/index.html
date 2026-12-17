@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Epic Life · Corre por tu futuro | MIDE</title>
+  <meta name="description" content="En Epic Life recorres una vida en cuatro niveles. Salta, esquiva tentaciones y guarda monedas para TU YO DEL FUTURO. Descarga gratis el juego del MIDE y Profuturo.">
+  <meta name="theme-color" content="#0c092b">
+  <meta property="og:title" content="Epic Life · Corre por tu futuro">
+  <meta property="og:description" content="¿Con cuántas monedas llegarás al nivel final? Un videojuego gratuito del MIDE y Profuturo.">
+  <link rel="icon" href="./icono.png">
+  <link rel="preload" href="./cdmx.webp" as="image">
+  <link rel="preload" href="./phone.glb" as="fetch" crossorigin media="(pointer:fine) and (min-width:761px) and (aspect-ratio > 4/5)">
+  <link rel="stylesheet" href="./tipografia.css">
+  <link rel="stylesheet" href="./estilos.css?v=1.2">
+  <script type="module" src="./app.js?v=1.2"></script>
+  <noscript><style>#inicio{height:auto}.stage{position:relative}.explore,#leap{display:none}</style></noscript>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <main>
+    <section id="inicio" aria-label="Epic Life">
+      <div class="stage">
+        <div class="sky"></div><div class="stars" aria-hidden="true"></div>
+        <div class="burst" aria-hidden="true"></div>
+        <div class="sweep" aria-hidden="true">¡SALTA!</div>
+        <div id="poster" aria-hidden="true"><div><img src="./portada.webp" alt=""><canvas id="film"></canvas></div></div>
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="hero-copy">
+          <h1><img src="./epic-life.svg" alt="Epic Life" width="1086" height="744"></h1>
+          <p>Corre, salta y ahorra<br>para TU YO DEL FUTURO.</p>
+          <img class="alianza" src="./alianza.svg" width="283" height="44" alt="MIDE y Profuturo">
+          <div class="stores">
+            <a href="https://play.google.com/store/apps/details?id=com.Macula.Epic_Life" target="_blank" rel="noopener"><img src="./google-play.png" alt="Descargar gratis para Android en Google Play"></a>
+            <a href="https://apps.apple.com/mx/app/epiclife/id6749398903" target="_blank" rel="noopener"><img src="./app-store.svg" alt="Descargar gratis para iOS en el App Store"></a>
+          </div>
+        </div>
+        <button id="leap" aria-label="Hacer saltar al personaje de la animación" title="Toca para saltar"></button>
+        <div class="chapter" id="intro">
+          <span class="kicker">El juego</span>
+          <h2>Una vida.<br>Cuatro niveles.</h2>
+          <p>Arrancas a los 18 años. Las monedas que guardas y las tentaciones que esquivas cambian la forma en que llegas al retiro.</p>
+          <a class="button" href="https://www.epic-life.com.mx/" target="_blank" rel="noopener">Jugar en línea <svg class="external"><use href="#arrow"/></svg></a>
+        </div>
+        <a class="explore" href="#intro"><span class="mouse"></span><span>Desliza para explorar</span><svg><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

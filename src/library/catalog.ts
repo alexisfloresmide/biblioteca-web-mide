@@ -43,4 +43,17 @@ export const libraryPages: readonly LibraryPage[] = [
       },
     ],
   },
+  {
+    slug: 'epic-life',
+    title: 'Epic Life',
+    href: '/secciones/epic-life/',
+    modules: [
+      {
+        slug: 'epic-life',
+        title: 'Recorrido interactivo en 3D',
+        folderUrl: repository + '/tree/main/modulos/epic-life',
+        downloadUrl: publicAssetPath('/descargas/epic-life.zip'),
+      },
+    ],
+  },
 ]

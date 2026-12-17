@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { libraryPages } from '../library/catalog'
 import { publicAssetPath } from '../library/asset-path'
 import styles from './catalog.module.css'
@@ -24,9 +23,9 @@ export default function LibraryPage() {
           <section key={page.slug} className={styles.page} aria-labelledby={`pagina-${page.slug}`}>
             <div className={styles.pageHeading}>
               <h2 id={`pagina-${page.slug}`}>{page.title}</h2>
-              <Link className={styles.textLink} href={page.href} aria-label={`Ver página: ${page.title}`}>
+              <a className={styles.textLink} href={publicAssetPath(page.href)} aria-label={`Ver página: ${page.title}`}>
                 Ver página
-              </Link>
+              </a>
             </div>
             <ul className={styles.modules}>
               {page.modules.map((module) => (
