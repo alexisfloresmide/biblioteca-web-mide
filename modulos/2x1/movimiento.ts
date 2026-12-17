@@ -72,11 +72,12 @@ function tracksFor(frame: HTMLElement) {
         angle = -9 + 6 * lift - 7 * split + 5 * end
       } else {
         x = ticket * (0.613 + 0.18 * split - 0.083 * end + 0.056 * lift * lift)
-        y = hand * (30 - 28 * split + (right ? 126 : -138) * end)
-        angle = -10 * lift + 4 * end
+        // Al subir el boleto, el brazo izquierdo sigue entrando por el borde lateral.
+        y = hand * (30 - 28 * split - 20 * end)
+        angle = right ? -10 * lift + 4 * end : -10 * Math.abs(lift) - 15 * end
       }
       // La mano derecha está girada 180° respecto a la izquierda.
-      if (portrait) y += (right ? 1 : -1) * rise * end
+      y += (right ? 1 : -1) * rise * end
       return { transform: `translate(${-x}px,${y}px) rotate(${angle}deg)` }
     })
   }

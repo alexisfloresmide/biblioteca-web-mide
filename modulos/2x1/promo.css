@@ -71,9 +71,13 @@
   outline: 3px solid white;
   outline-offset: 4px;
 }
-.mide2 .m2-frame {
+/* Día Nu suma el relleno, la fila de cabecera y la separación antes de la escena.
+   Si el CMS ocupa más, su altura sustituye esa reserva. */
+.mide2 .m2-sticky {
+  --m2-header-min: calc(clamp(1.5rem, 5vh, 4rem) + 3.25rem + 1.2rem);
+  --m2-top: max(var(--m2-header-min), var(--m2-header-height, 0px), env(safe-area-inset-top, 0px));
+  padding-block-start: var(--m2-top);
   position: relative;
-  overflow: clip;
   background:
     radial-gradient(ellipse 22% 15% at 6% -2%, var(--deep-green) 99.5%, transparent 100%),
     radial-gradient(ellipse 14% 22% at 100% 20%, var(--deep-green) 99.5%, transparent 100%),
@@ -81,11 +85,25 @@
     radial-gradient(ellipse 24% 17% at 21% 105%, var(--deep-green) 99.5%, transparent 100%),
     radial-gradient(ellipse 19% 28% at 95% 98%, var(--deep-green) 99.5%, transparent 100%),
     var(--green);
+}
+@media (max-width: 47.999rem) {
+  .mide2 .m2-sticky {
+    --m2-header-min: calc(1.4rem + 3rem + clamp(0.65rem, 2.5vh, 1.4rem));
+  }
+}
+@media (max-width: 47.999rem) and (max-height: 680px) {
+  .mide2 .m2-sticky {
+    --m2-header-min: calc(1rem + 1.8rem + 0.6rem);
+  }
+}
+.mide2 .m2-frame {
+  position: relative;
+  overflow: clip;
   --format: wide;
   --unit: min(0.1vh, 0.076vw);
   --ticket: min(560px, 66vw);
 }
-.mide2 .m2-frame::before {
+.mide2 .m2-sticky::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -279,8 +297,8 @@
 
 /* La composición estática también es la versión sin JavaScript y con movimiento reducido. */
 .mide2:not(.m2-animated) .m2-frame {
-  padding: clamp(38px, 6vh, 78px) 4vw max(16px, var(--menu-space, 0px));
-  min-height: 100svh;
+  padding: 1rem 4vw max(16px, var(--menu-space, 0px));
+  min-height: calc(100svh - var(--m2-top));
   justify-content: center;
   display: flex;
   flex-direction: column;
@@ -347,6 +365,7 @@
   position: sticky;
   top: 0;
   height: 100svh;
+  padding-block-end: var(--menu-space, 0px);
   container-type: size;
 }
 .mide2.m2-animated .m2-frame {

@@ -54,10 +54,11 @@ export function iniciar(root: HTMLElement) {
       menu && getComputedStyle(menu).position === 'fixed' && menu.offsetHeight
         ? menu.offsetHeight + (parseFloat(getComputedStyle(menu).bottom) || 0) + 8
         : 0
-    // La altura pequeña del viewport es estable durante el gesto en Safari y Chrome móvil.
-    const active = media.matches && viewport.offsetHeight - top - bottom >= 480 && root.clientWidth >= 310
+    sticky.style.setProperty('--m2-header-height', top + 'px')
     sticky.style.setProperty('--menu-space', bottom + 'px')
-    sticky.style.paddingBlock = active ? top + 'px ' + bottom + 'px' : ''
+    // El CSS elige la mayor reserva. Solo se mide al inicializar o cambiar de tamaño.
+    const reserved = parseFloat(getComputedStyle(sticky).paddingTop) || top
+    const active = media.matches && viewport.offsetHeight - reserved - bottom >= 480 && root.clientWidth >= 310
     root.classList.toggle('m2-animated', active)
     const size = active
       ? [frame.clientWidth, frame.clientHeight, scene.clientHeight, viewport.offsetHeight].join('/')
@@ -113,7 +114,7 @@ export function iniciar(root: HTMLElement) {
     motion?.destroy()
     frame.classList.remove('m2-enter')
     sticky.style.removeProperty('--menu-space')
-    sticky.style.paddingBlock = ''
+    sticky.style.removeProperty('--m2-header-height')
     frame.removeAttribute('data-step')
     window.removeEventListener('scroll', schedule)
     media.removeEventListener('change', scheduleUpdate)
