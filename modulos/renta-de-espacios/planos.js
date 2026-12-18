@@ -100,7 +100,7 @@ export function arquitectura(escena,nombre,mapas,redibujar){
   }))
   trazos.frustumCulled=false
   trazos.renderOrder=2
-  fetch('assets/'+nombre+'.bin').then(r=>{
+  fetch('assets/'+nombre+'.bin?v=4').then(r=>{
     if(!r.ok)throw Error(r.status)
     return r.arrayBuffer()
   }).then(datos=>{

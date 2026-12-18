@@ -386,7 +386,7 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=3')
+    const {iniciarVisor}=await import('./visor.js?v=4')
     render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
   } catch(error){respaldo(error)}

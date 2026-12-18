@@ -108,7 +108,7 @@ function crearMantel() {
         new THREE.Vector2(0.92, 0.41),
         new THREE.Vector2(0.89, 0.46),
         new THREE.Vector2(0.00, 0.47),
-    ], 64);
+    ], 104);
     const posiciones = tela.getAttribute('position');
     for (let i = 0; i < posiciones.count; i++) {
         const x = posiciones.getX(i);
@@ -116,7 +116,7 @@ function crearMantel() {
         const z = posiciones.getZ(i);
         const angulo = Math.atan2(z, x);
         const amplitud = Math.max(0, (0.44 - y) * 1.18);
-        const pliegue = 1 + amplitud * (0.037 * Math.cos(16 * angulo) + 0.014 * Math.sin(9 * angulo));
+        const pliegue = 1 + amplitud * (0.055 * Math.cos(21 * angulo + 0.23*y) + 0.021 * Math.sin(9 * angulo));
         posiciones.setXYZ(i, x * pliegue, y, z * pliegue);
     }
     tela.computeVertexNormals();
@@ -227,7 +227,7 @@ function perfilRedondo(puntos, segmentos = 18) {
 function crearRecursos(repintar) {
     const material = (color, roughness = 0.76, metalness = 0, extras = {}) =>
         new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extras });
-    const luminoso = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
+    const luminoso = (color) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(3.35), toneMapped: false });
     const radial = crearTexturaRadial(64, 0.76);
     const tejido = crearTrama(false);
     const veta = crearTrama(true);
@@ -235,17 +235,20 @@ function crearRecursos(repintar) {
         geometria: {
             caja: new THREE.BoxGeometry(1, 1, 1),
             disco: new THREE.CylinderGeometry(1, 1, 1, 24),
-            anillo: new THREE.RingGeometry(0.81, 1, 18),
+            anillo: new THREE.RingGeometry(0.946, 1, 36),
             bola: new THREE.SphereGeometry(1, 10, 7),
             bulbo: new THREE.SphereGeometry(1, 7, 5),
             tubo: new THREE.CylinderGeometry(1, 1, 1, 6),
             rama: new THREE.CylinderGeometry(0.75, 1, 1, 5),
             plano: new THREE.PlaneGeometry(1, 1),
-            copa: new THREE.CylinderGeometry(1, 0.44, 1, 8),
-            vaso: perfilRedondo([[0.03, -0.49], [0.81, -0.49], [0.90, -0.35], [0.99, 0.47], [0.96, 0.5], [0.80, -0.36]], 10),
-            caliz: perfilRedondo([[0.02, -0.50], [0.52, -0.44], [0.82, -0.19], [1.00, 0.20], [0.88, 0.50], [0.82, 0.48], [0.91, 0.19], [0.49, -0.38]], 9),
-            botella: perfilRedondo([[0, -0.5], [0.72, -0.5], [0.95, -0.44], [1, -0.31], [0.96, 0.14], [0.85, 0.22], [0.42, 0.31], [0.36, 0.49], [0, 0.49]], 8),
-            plato: perfilRedondo([[0, -0.5], [0.61, -0.5], [0.93, -0.18], [1, 0.38], [0.94, 0.5], [0.68, 0.08], [0, 0.08]], 12),
+            copa: new THREE.CylinderGeometry(1, 0.44, 1, 24),
+            vaso: perfilRedondo([[0.03, -0.49], [0.81, -0.49], [0.90, -0.35], [0.99, 0.47], [0.96, 0.5], [0.80, -0.36]], 20),
+            caliz: perfilRedondo([[0.02, -0.50], [0.52, -0.44], [0.82, -0.19], [1.00, 0.20], [0.88, 0.50], [0.82, 0.48], [0.91, 0.19], [0.49, -0.38]], 24),
+            botella: perfilRedondo([[0, -0.5], [0.72, -0.5], [0.95, -0.44], [1, -0.31], [0.96, 0.14], [0.85, 0.22], [0.42, 0.31], [0.36, 0.49], [0, 0.49]], 14),
+            tablero: perfilRedondo([[0,-.5],[.95,-.5],[.994,-.32],[1,.21],[.992,.41],[.96,.5],[0,.5]],64),
+            tapizado: perfilRedondo([[0,-.5],[.83,-.5],[.95,-.41],[1,-.13],[1,.17],[.94,.38],[.75,.47],[0,.5]],36),
+            aro: new THREE.TorusGeometry(1,.043,8,42),
+            plato: perfilRedondo([[0, -0.5], [0.61, -0.5], [0.93, -0.18], [1, 0.38], [0.94, 0.5], [0.68, 0.08], [0, 0.08]], 24),
             mantel: crearMantel(),
             cojin: crearCojin(),
             flor: crearFlor(5, 2),
@@ -254,11 +257,11 @@ function crearRecursos(repintar) {
             cortina: crearCortina(),
         },
         acabado: {
-            mantel: material(0xe3d7c4, 0.88, 0, { bumpMap: tejido, bumpScale: 0.013 }),
+            mantel: material(0xf4ece5, 0.89, 0, { bumpMap: tejido, bumpScale: 0.013 }),
             lino: material(0xc9b59e, 0.89, 0, { bumpMap: tejido, bumpScale: 0.016 }),
-            organza: material(0xb4a695, 0.9, 0, { side: THREE.DoubleSide, bumpMap: tejido, bumpScale: 0.011 }),
+            organza: material(0xf7eadd, 0.81, 0, { side: THREE.DoubleSide, bumpMap: tejido, bumpScale: 0.011 }),
             loza: material(0xf4ece0, 0.24),
-            petalo: material(0xffffff, 0.62, 0, { side: THREE.DoubleSide, vertexColors: true, emissive: 0xf7d6ab, emissiveIntensity: 0.04 }),
+            petalo: material(0xffffff, 0.47, 0, { side: THREE.DoubleSide, vertexColors: true, emissive: 0xf7d6ab, emissiveIntensity: 0.123 }),
             follaje: material(0xffffff, 0.65, 0, { side: THREE.DoubleSide }),
             tallo: material(0x5b5d3c, 0.87),
             madera: material(0x6b4531, 0.55, 0, { bumpMap: veta, bumpScale: 0.018 }),
@@ -269,10 +272,10 @@ function crearRecursos(repintar) {
             mora: material(0x432735, 0.86, 0, { bumpMap: tejido, bumpScale: 0.014 }),
             ciruela: material(0x352831),
             lavanda: material(0x73505b, 0.78, 0, { bumpMap: tejido, bumpScale: 0.012 }),
-            conferencia: material(0x31303b, 0.92, 0, { bumpMap: tejido, bumpScale: 0.014 }),
+            conferencia: material(0x3d4146, 0.83, 0, { bumpMap: tejido, bumpScale: 0.014 }),
             bordeEscenario: material(0x4d4854, 0.95, 0, { bumpMap: tejido, bumpScale: 0.01 }),
-            cristal: material(0xf6e2c6, 0.22, 0.17, { opacity: 0.32, transparent: true, depthWrite: false }),
-            bordeCristal: material(0xd4bea3, 0.22, 0.23),
+            cristal: material(0xfff4eb, 0.17, 0.18, { opacity: 0.25, transparent: true, depthWrite: false }),
+            bordeCristal: material(0xfff4e1, 0.16, 0.18, {opacity:.64,transparent:true,depthWrite:false}),
             bebida: material(0xd99b64, 0.33),
             vino: material(0x673d45, 0.41),
             filamento: luminoso(0xffe1b8),
@@ -487,13 +490,22 @@ function silla(m, x, z, giro, asiento, estructura, detalle = true) {
         liston([dx, 0.42, -0.16], [dx * 1.07, 0.904, -0.25], 0.018);
         if (detalle) liston([dx * 1.04, 0.218, 0.195], [dx * 1.04, 0.229, -0.197], 0.010);
     }
-    local('cojin', asiento, 0, 0.45, 0, 0.447, 0.062, 0.428);
+    local('cojin', estructura, 0, 0.417, 0, 0.432, 0.034, 0.407);
+    local('cojin', asiento, 0, 0.453, 0, 0.457, 0.063, 0.428);
+    if (detalle) {
+        for (const lado of [-1, 1]) {
+            local('tubo', 'negro', lado*.209,.015,-.24,.019,.027,.019);
+            local('tubo', 'negro', lado*.213,.015,.23,.018,.027,.018);
+        }
+    }
     if (estructura === 'madera') {
         local('cojin', estructura, 0, 0.905, -0.246, 0.445, 0.074, 0.045, -0.14);
         liston([-0.181, 0.489, -0.162], [0.172, 0.863, -0.24], 0.014);
         liston([0.181, 0.489, -0.156], [-0.172, 0.863, -0.234], 0.014);
     } else {
-        local('cojin', asiento, 0, 0.779, -0.208, 0.445, 0.297, 0.067, -0.17);
+        local('cojin', estructura, 0, 0.775, -0.254, 0.457, 0.306, 0.044, -0.17);
+        local('cojin', asiento, 0, 0.779, -0.225, 0.445, 0.297, 0.061, -0.17);
+        for (const lado of [-1, 1]) local('bola','acero',lado*.182,.806,-.283,.009,.009,.005);
     }
     m.anclaje = anterior;
 }
@@ -509,8 +521,8 @@ function vela(m, x, z, y, altura, radio, farol = false) {
     m.colocar('plano', 'destello', x, base + altura * 0.32, z + 0.08, 0.27, 0.27, 1);
 }
 
-const PALETA_FLORES = [0xffefda, 0xe1c8a9, 0xfff5e7, 0xe8c5bb, 0xf1debc];
-const PALETA_HOJAS = [0x585f42, 0x74775b, 0x888967, 0x46543d];
+const PALETA_FLORES = [0xfff4d2, 0xd37b69, 0xfffbeb, 0xffe8e3, 0xe9b879];
+const PALETA_HOJAS = [0x365235, 0x698154, 0x839136, 0x364a3e];
 
 function flor(m, x, y, z, escala, indice, chica = false) {
     const angulo = indice * ANGULO_AUREO;
@@ -548,7 +560,7 @@ function mesaDeGala(m, x, z, giro, detalle) {
     m.sombra(x, z, 3.91, 3.86);
     m.colocar('mantel', 'mantel', x, 0.368, z, 1.19, 0.92, 1.19);
     m.colocar('anillo', 'laton', x, 0.8, z, 0.36, 0.36, 1, 0, GIRO_PLANO);
-    flores(m, x, z, 0.80, 1.23, Math.round((x + 9.5) * 3));
+    flores(m, x, z, 0.80, 1.46, Math.round((x + 9.5) * 3));
     for (let i = 0; i < 6; i++) {
         const angulo = giro + i * Math.PI / 3;
         const dx = Math.sin(angulo);
@@ -642,7 +654,20 @@ function boda(recursos) {
     m.anclar(0, altarZ, 'escenario');
     m.sombra(0, altarZ, 7, 4.3);
     m.colocar('disco', 'lino', 0, 0.077, altarZ, 2.95, 0.15, 1.24);
-    m.colocar('cortina', 'organza', 0, 1.87, altarZ - 0.94, 5.65, 3.44, 1.66);
+    m.colocar('cortina', 'organza', 0, 2.19, altarZ - 0.98, 6.18, 4.20, 2.55);
+    for (const lado of [-1, 1]) {
+        m.colocar('cortina', 'lino', 2.89 * lado, 2.19, altarZ - 0.78, 1.40, 4.21, 2.36);
+        m.colocar('tubo', 'latonOscuro', 3.47 * lado, 2.2, altarZ - 0.82, 0.048, 4.26, 0.048);
+        m.colocar('plano', 'destello', 2.03 * lado, 2.87, altarZ - 0.71, 3.8, 4.4, 1);
+        for(let j=0;j<11;j++){
+            const x = (0.12 + j * 0.257) * lado;
+            const y = 3.9 - 0.31 * Math.sin(j * 0.65 + lado) - 0.16 * j % 0.29;
+            m.colocar('tubo', 'laton', x, (y + 4.28) / 2, altarZ - 0.64, 0.005, 4.29-y, 0.005);
+            m.colocar('bulbo', 'filamento', x, y, altarZ - 0.64, 0.027, 0.043, 0.027);
+            m.colocar('plano', 'destello', x, y, altarZ - 0.56, 0.59, 0.59, 1);
+        }
+    }
+    m.colocar('caja', 'latonOscuro', 0, 4.3, altarZ - 0.82, 7.13, 0.083, 0.083);
     arcoFloral(m, -1.31, altarZ - 0.51, 1.38, 2.02, 4);
     arcoFloral(m, 1.28, altarZ - 0.39, 1.45, 2.16, 43);
     m.colocar('cojin', 'mantel', 0, 0.62, altarZ + 0.06, 1.73, 0.085, 0.59);
@@ -713,7 +738,10 @@ function periquera(m, x, z, giro) {
     m.sombra(x, z, 2.93, 2.93);
     m.colocar('disco', 'latonOscuro', x, 0.04, z, 0.32, 0.075, 0.32);
     m.colocar('tubo', 'laton', x, 0.545, z, 0.061, 1.06, 0.061);
-    m.colocar('plato', 'madera', x, 1.097, z, 0.52, 0.065, 0.52);
+    m.colocar('tablero', 'madera', x, 1.092, z, .519, .072, .519);
+    m.colocar('disco', 'latonOscuro', x, 1.028, z, .18, .052, .18);
+    m.colocar('aro', 'latonOscuro', x, 1.088, z, .514, .514, .25, 0, GIRO_PLANO);
+    m.colocar('disco', 'laton', x, .092, z, .15, .044, .15);
     m.colocar('anillo', 'latonOscuro', x, 1.133, z, 0.515, 0.515, 1, 0, GIRO_PLANO);
     for (const lado of [-1, 1]) {
         const dx = Math.cos(giro) * lado;
@@ -722,16 +750,24 @@ function periquera(m, x, z, giro) {
         const tz = z + 0.97 * dz;
         m.colocar('disco', 'latonOscuro', tx, 0.038, tz, 0.2, 0.066, 0.2);
         m.colocar('tubo', 'laton', tx, 0.36, tz, 0.033, 0.67, 0.033);
-        m.colocar('disco', 'mora', tx, 0.719, tz, 0.25, 0.11, 0.25);
-        m.colocar('anillo', 'laton', tx, 0.258, tz, 0.213, 0.213, 1, 0, GIRO_PLANO);
+        m.colocar('tapizado', 'mora', tx, .719, tz, .25, .11, .25);
+        m.colocar('aro', 'lavanda', tx, .733, tz, .249, .249, .162, 0, GIRO_PLANO);
+        m.colocar('disco', 'latonOscuro', tx, .658, tz, .17, .026, .17);
+        m.colocar('aro', 'laton', tx, .258, tz, .213, .213, .213, 0, GIRO_PLANO);
+        m.colocar('tubo', 'laton', tx, .258, tz, .009, .42, .009, giro, Math.PI/2);
         const copaX = x + dx * 0.305;
         const copaZ = z + dz * 0.305;
-        m.colocar('tubo', 'bordeCristal', copaX, 1.17, copaZ, 0.005, 0.078, 0.005);
+        m.colocar('disco','bordeCristal',copaX,1.131,copaZ,.036,.006,.036);
+        m.colocar('tubo', 'bordeCristal', copaX, 1.17, copaZ, 0.004, 0.078, 0.004);
+        m.colocar('disco','latonOscuro',copaX,1.129,copaZ,.068,.003,.068);
         m.colocar('caliz', 'cristal', copaX, 1.242, copaZ, 0.063, 0.082, 0.063);
-        m.colocar('copa', 'bebida', copaX, 1.239, copaZ, 0.047, 0.031, 0.047);
+        m.colocar('copa', lado>0?'bebida':'vino', copaX, 1.23, copaZ, .052, .039, .052);
+        m.colocar('hoja','follaje',copaX+.033,1.274,copaZ-.014,.043,.1,.065,giro,-.78,.56,0x9cb84e);
+        m.colocar('disco','bebida',copaX+.045,1.277,copaZ,.021,.006,.021,giro,.39,1.45);
         m.colocar('anillo', 'bordeCristal', copaX, 1.284, copaZ, 0.056, 0.056, 1, 0, GIRO_PLANO);
     }
-    vela(m, x, z, 1.111, 0.145, 0.051, true);
+    vela(m, x, z, 1.128, 0.149, 0.046, true);
+    flores(m, x+.156*Math.sin(giro), z-.156*Math.cos(giro), 1.129, .51, Math.round(Math.abs(x*10)));
 }
 
 function barra(m, x, z) {
@@ -834,8 +870,49 @@ function coctel(recursos) {
     return m.terminar();
 }
 
+// Iluminación del montaje en metros del patio. Instancias de un mismo lote
+// comparten el programa, incluso al entrar y salir en distinto orden.
+function iluminarMontajes(materiales) {
+    const hora = { value: new THREE.Vector2() };
+    for (const material of Object.values(materiales)) {
+        if (!material.isMeshStandardMaterial) continue;
+        material.onBeforeCompile = shader => {
+            shader.uniforms.velas = hora;
+            shader.vertexShader = 'varying vec3 puntoPatio;\n' + shader.vertexShader.replace(
+                '#include <project_vertex>',
+                'puntoPatio=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+            shader.fragmentShader = 'varying vec3 puntoPatio; uniform vec2 velas;\n' + shader.fragmentShader.replace(
+                '#include <opaque_fragment>', `
+                    vec3 q=puntoPatio;
+                    vec2 p=vec2(abs(q.x),q.z);
+                    float cerca=min(min(distance(p,vec2(3.98,3.64)),distance(p,vec2(8.4,5.45))),
+                        min(distance(p,vec2(7.9,1.05)),distance(p,vec2(7.9,-3.17))));
+                    cerca=min(cerca,min(distance(p,vec2(4.56,-5.53)),distance(p,vec2(8.52,-7.67))));
+                    float vela=exp(-2.3*cerca*cerca-5.*abs(q.y-1.01));
+                    float altar=exp(-.078*q.x*q.x-.33*abs(q.z+9.1));
+                    float esBarra=exp(-.13*(p.x-4.42)*(p.x-4.42)-.7*abs(q.z+9.3));
+                    vec3 n=inverseTransformDirection(normal,viewMatrix);
+                    vec3 v=normalize(cameraPosition-q);
+                    vec3 reflejo=reflect(-v,n);
+                    float filo=pow(1.-max(0.,dot(v,n)),3.);
+                    float especular=pow(max(0.,reflejo.y),24.);
+                    vec3 calida=vec3(1.0,.622,.276);
+                    vec3 acento=velas.x*(vec3(1.,.72,.47)*(.22+.83*altar+vela*1.75));
+                    acento+=velas.y*(vec3(.47,.22,.38)+calida*.86*esBarra);
+                    outgoingLight+=(diffuseColor.rgb+.035)*acento*(.65+.42*n.y+.21*n.z);
+                    outgoingLight+=vec3(1.,.82,.61)*(.4*especular+.34*filo)*pow(1.-roughnessFactor,2.);
+                    outgoingLight+=metalnessFactor*vec3(.41,.34,.26)*(.19+.66*abs(reflejo.x));
+                    outgoingLight*=mix(.57,1.,smoothstep(.0,.69,q.y));
+                    #include <opaque_fragment>`);
+        };
+        material.customProgramCacheKey = () => 'iluminacion-patio';
+    }
+    return hora;
+}
+
 export function crearMontajes(repintar) {
     const recursos = crearRecursos(repintar);
+    const luz = iluminarMontajes(recursos.acabado);
     const banquete = boda(recursos);
     const auditorio = conferencia(recursos);
     const fiesta = coctel(recursos);
@@ -847,6 +924,7 @@ export function crearMontajes(repintar) {
         conferencia: auditorio.grupo,
         coctel: fiesta.grupo,
         animar(t) {
+            luz.value.set(1 - THREE.MathUtils.smoothstep(t, 5.11, 5.91), THREE.MathUtils.smoothstep(t, 6.09, 6.95));
             const a = banquete.animar(t);
             const b = auditorio.animar(t);
             const c = fiesta.animar(t);

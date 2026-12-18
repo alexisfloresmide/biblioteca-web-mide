@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {sobrePlano} from './planos.js'
+import {sobrePlano} from './planos.js?v=4'
 const {smoothstep:s,lerp:L,clamp}=THREE.MathUtils
 const grados=180/Math.PI
 
@@ -14,13 +14,13 @@ function toma(camara,w,h,fov,cx,cy,x,y,z,ox,oy,oz,giro){
 export function calle(camara,w,h,t,giro){
   const movil=w<=h
   const abre=s(t,-.04,1.09),entra=s(t,.92,2.05),cruza=s(t,1.96,2.52)
-  const x=L(movil?1.85:.52,movil?-1.5:-7.2,abre)*(1-entra)
+  const x=L(movil?1.85:.52,movil?26.4:25.6,abre)*(1-entra)
   const y=L(movil?4.18:4.45,2.5,abre)-.69*entra
-  const z=L(movil?5.73:4.94,movil?17:15.45,abre)-(movil?12.36:10.81)*entra-11.64*cruza
+  const z=L(movil?5.73:4.94,movil?23.6:19.6,abre)-(movil?18.96:14.96)*entra-11.64*cruza
   const cx=movil?L(.7,.5,abre):L(.735,.387,abre)+.28*entra-.167*cruza
   const cy=movil?.407-.057*abre+.07*entra+.08*cruza:.447+.043*abre
-  const fov=movil?L(66,74,abre):clamp(83*h/w,36,69)
-  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre),6.16-.2*abre-3.64*entra-.51*cruza,
+  const fov=movil?66+8*entra:clamp(83*h/w,36,69)
+  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)+(movil?9.45:9)*abre*(1-entra),6.16-.2*abre-3.64*entra-.51*cruza,
     .5-.75*abre-7.3*cruza,giro*.32*(1-cruza))
 }
 
@@ -61,21 +61,21 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   let x,y,z,ox,oy,oz,u,v
   if(salon){
     const editorial=s(t,10.98,12.1),libro=s(t,12,12.82)
-    x=L(1.06,-.78,editorial)*(1-libro)
-    y=2.34-.49*editorial+.33*libro
-    z=5.12-.28*editorial-9.18*libro
+    x=L(.32,-.24,editorial)*(1-libro)
+    y=1.59-.04*editorial+.63*libro
+    z=5.36-.13*editorial-9.57*libro
     ox=0
-    oy=1.01+.37*editorial+.795*libro
+    oy=1.06+.39*editorial+.725*libro
     oz=-2.28-2.54*libro
     u=movil?.5:.366+.27*editorial-.136*libro
     v=movil?.336+.164*libro:.49
   }else{
     const auditorio=s(t,4.91,6.09),fiesta=s(t,5.97,7.11)
     x=2.74-6.48*auditorio+7.55*fiesta-3.9*flotar
-    y=2.77+1.74*auditorio-2.13*fiesta+2.48*flotar
+    y=1.64+1.59*auditorio-1.57*fiesta+2.74*flotar
     z=8.83+1.41*auditorio-2.1*fiesta
     ox=0
-    oy=1.68+.47*auditorio-.45*fiesta
+    oy=1.83+.14*auditorio-.13*fiesta
     oz=-2.56
     u=movil?.5:.632-.273*auditorio+.273*fiesta
     v=movil?.345:.48
