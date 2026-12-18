@@ -1,149 +1,155 @@
 import * as THREE from 'three'
 
-// Los dos acabados se calculan en las mismas coordenadas que las aristas del modelo.
-// Así el barrido puede detenerse o recorrerse al revés sin desalinear el dibujo.
-const parametros = `
+// Proyección en coordenadas del edificio. La piedra conserva la misma escala en
+// todos los sillares. El recorte fotográfico procede de la fachada de Bolívar.
+const texturas = `
   varying vec3 lugar;
-  uniform float corte;
-  uniform float tinta;
-  uniform float noche;
+  varying vec3 lado;
+  uniform sampler2D roca;
+  uniform float materialMide;
   uniform float fiesta;
-  uniform float salon;
-  uniform float alto;
-  float papel(vec3 p) {
-    return smoothstep(tinta - 0.55, tinta + 0.55, p.x - 0.52 * p.z);
+  uniform float tarde;
+  float azar(vec2 v) {
+    vec3 h = fract(vec3(v.xyx)*.1031);
+    h += dot(h,h.yzx+33.33);
+    return fract((h.x+h.y)*h.z);
   }
-  bool ocultar(vec3 p) {
-    vec2 limite = mix(vec2(10.69),vec2(3.78,4.86),salon);
-    vec2 borde = smoothstep(limite, limite+vec2(.23), p.xz);
-    float nivel = mix(10.0, 4.1, salon);
-    float h = mix(nivel, .54, corte*max(borde.x,borde.y));
-    return p.y > min(h,alto);
-  }
-`
-const colorEscena = `
-  if(ocultar(lugar)) discard;
-  vec2 p = abs(lugar.xz);
-  float radio = max(p.x,p.y);
-  float suelo = 1.0 - smoothstep(0.,.06,lugar.y);
-  vec2 modulos = mod(p+3.,6.)-3.;
-  float columna = min(length(vec2(modulos.x,p.y-12.)), length(vec2(p.x-12.,modulos.y)));
-  float penumbra = smoothstep(10.4,14.,radio);
-  float pie = 1.0 - smoothstep(.12,1.6,columna);
-  float fuente = 1.0 - smoothstep(2.07,2.85,length(p));
-  float sombra = 1.0-.44 * penumbra - suelo*(.47*pie+.50*fuente);
-  float altura = max(lugar.y,0.);
-  float foco = exp(-columna*columna / (.39+altura*.21)) * exp(-altura*.24);
-  float banio = 1. - smoothstep(11.6,15.2,radio);
-  float rayos = .36 + .64 * cos(0.52 * (lugar.x + lugar.z));
-  vec3 lampara = mix(vec3(1.,.42,.095),vec3(.64,.09,1.15),fiesta);
-  vec3 destello = lampara * (1.6*foco+.2*rayos*(1.-banio));
-  vec3 patio = outgoingLight * sombra + noche * destello * (1. - .82 * suelo);
-  float borde = max(p.x/4.,p.y/5.);
-  float contacto = 1.0 - .38 * smoothstep(.83,1.,borde) * (1.0-smoothstep(.0,1.4,altura));
-  float franja = .5+.5*cos(lugar.z*2.25);
-  vec3 sala = outgoingLight * contacto * (.9+.12*franja) + vec3(.115,.081,.043)*franja*smoothstep(1.9,3.9,altura);
-  outgoingLight = max(vec3(.0025,.0023,.0035),mix(patio,sala,salon));
-  float grano = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-  outgoingLight *= (.946+grano*.108);
-  float azul = papel(lugar);
-  vec3 linea = vec3(.006,.029,.111) + min(outgoingLight,vec3(.9))*vec3(.09,.23,.46);
-  float tramado = step(.90, fract((gl_FragCoord.x-gl_FragCoord.y)*.16));
-  linea += vec3(.018,.03,.046) * tramado * (1.-suelo);
-  outgoingLight = mix(outgoingLight, linea, azul);
 `
 
-function inyectar(material, variables, acabado) {
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, variables)
-    shader.vertexShader = 'uniform float origen; varying vec3 lugar;\n' + shader.vertexShader.replace(
-      '#include <project_vertex>',
-      'lugar = (modelMatrix * vec4(transformed,1.)).xyz - vec3(origen,0.,0.);\n#include <project_vertex>'
-    )
-    shader.fragmentShader = parametros + shader.fragmentShader.replace(
-      '#include <opaque_fragment>', acabado+'\n#include <opaque_fragment>'
-    )
+const superficie = `
+  vec3 p = lugar;
+  vec3 n = abs(lado);
+  vec2 st = n.y>.7 ? p.xz : vec2(n.z>n.x?p.x:p.z,p.y);
+  float irregular = texture2D(roca,st*.61).r;
+  float polvo = texture2D(roca,st*3.61).g;
+  float grano = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+  float relieve = clamp(.10 + 1.72*irregular + 1.24*polvo,.51,1.43);
+  if (materialMide==1.) {
+    vec3 veta=texture2D(roca,st*vec2(.82,.6)).rgb;
+    outgoingLight*=max(vec3(.28),veta*vec3(3.2,3.72,4.18))*relieve;
+  } else if (materialMide==2.) {
+    outgoingLight*=relieve*(.91+.22*smoothstep(.0,1.,p.y));
+  } else if (materialMide==3.) {
+    float tablas=texture2D(roca,st*vec2(4.6,.36)).r;
+    outgoingLight*=.46+1.79*tablas+.35*irregular;
+  } else if (materialMide==4.) {
+    vec2 losa=st/vec2(1.12,.89);
+    vec2 canto=abs(fract(losa)-.5);
+    float junta=smoothstep(.493-fwidth(losa.y)*.65,.499,max(canto.x,canto.y));
+    outgoingLight*=mix(.65,1.14,azar(floor(losa))) * (.51+.93*irregular+.68*polvo) * (1.-junta*.68);
+  } else if (materialMide==5.) {
+    outgoingLight+=vec3(.80,.50,.20)*(.42+.53*tarde);
+  } else if (materialMide==6.) {
+    float ref=texture2D(roca,vec2(st.x*.35,st.y*.73)).r;
+    outgoingLight=mix(outgoingLight,vec3(.18,.24,.3),smoothstep(.04,.46,ref)*.8);
+  } else if(materialMide==7.){
+    float diam=length(fract(st*7.8)-.5);
+    outgoingLight=mix(vec3(.035,.055,.084),vec3(.29,.31,.29),smoothstep(.27,.29,diam));
   }
-  material.customProgramCacheKey = () => acabado
+  outgoingLight*=.965+.07*grano;
+`
+const patio = `
+  vec2 q=abs(p.xz);
+  float radio=max(q.x,q.y);
+  float suelo=1.-smoothstep(.01,.07,p.y);
+  vec2 modulos=mod(q+3.,6.)-3.;
+  float columna=min(length(vec2(modulos.x,q.y-12.)),length(vec2(q.x-12.,modulos.y)));
+  float soportal=smoothstep(10.6,14.,radio);
+  float base=1.-smoothstep(.3,1.45,columna);
+  float fuente=1.-smoothstep(1.95,2.64,length(q));
+  float esquina=smoothstep(10.,13.,min(q.x,q.y));
+  float sombra=1.-.39*soportal-.19*esquina-suelo*(.43*base+.64*fuente);
+  float y=max(p.y,0.);
+  float luz=exp(-columna*columna/(.15+y*.22))*exp(-y*.19);
+  float alto=smoothstep(8.,9.,y);
+  vec3 lampara=mix(vec3(1.5,.53,.085),vec3(.82,.115,1.46),fiesta);
+  vec3 reflejo=mix(vec3(.37,.16,.035),vec3(.32,.055,.52),fiesta);
+  float halo=exp(-pow(abs(y-4.2)*.51,2.))*(.5+.5*cos(1.047*(p.x+p.z+3.)));
+  outgoingLight*=sombra*(.78+.22*smoothstep(0.,.88,p.y)+suelo*.16);
+  outgoingLight+=tarde*(lampara*(1.6*luz+.15*alto+.16*soportal*halo)*(1.-.94*suelo)
+    +reflejo*suelo*(.15+.16*irregular)*smoothstep(3.2,11.,radio));
+  if(materialMide==5. && p.y<7.)outgoingLight+=vec3(.9,.65,.25);
+`
+const calle = `
+  float portal=1.-smoothstep(1.15,2.3,abs(p.x));
+  float profundidad=smoothstep(-.35,2.,-p.z);
+  float altura=smoothstep(0.,3.1,p.y);
+  float contacto=smoothstep(-.3,1.2,p.z);
+  float hoja=texture2D(roca,(st+vec2(1.4,.65))*.162).g;
+  float sombra=1.-.42*(1.-altura)*(1.-contacto)-.23*smoothstep(.21,.4,hoja)*smoothstep(3.,8.,abs(p.x));
+  outgoingLight*=sombra*(1.-.7*profundidad*portal);
+  outgoingLight+=vec3(.23,.093,.029)*portal*profundidad*exp(-abs(p.y-3.5)*.91);
+  outgoingLight+=vec3(.048,.023,.012)*altura*smoothstep(1.,8.,p.y);
+`
+const salon=`
+  float borde=max(abs(p.x)/3.,abs(p.z)/6.);
+  float luz=pow(.5+.5*cos((p.z+.1)*2.88),3.);
+  float pared=smoothstep(.74,.99,borde);
+  float techo=smoothstep(2.0,3.82,p.y);
+  float sombra=1.-pared*(.53*(1.-smoothstep(.02,1.1,p.y))+.36*techo);
+  outgoingLight*=sombra*(.84+.19*luz+.12*irregular);
+  outgoingLight+=vec3(.32,.215,.114)*luz*techo*pared;
+  if(materialMide==5.) outgoingLight=vec3(1.0,.963,.81);
+`
+
+function tipo(nombre) {
+  if(/Tezontle/.test(nombre))return 1
+  if(/Cantera|Basalto|Cal |Cal$|Acera|Calle/.test(nombre))return 2
+  if(/Duela|Roble|Madera/.test(nombre))return 3
+  if(/Loseta/.test(nombre))return 4
+  if(/Cristal ámbar|_Luz/.test(nombre))return 5
+  if(/Vidrio/.test(nombre))return 6
+  if(/Talavera/.test(nombre))return 7
+  return 0
 }
 
-export function iluminar(escena, patio, sala, perfiles) {
-  const sol = new THREE.DirectionalLight(0xffe6c7, 2.6)
-  const cielo = new THREE.HemisphereLight(0xfff8ed,0xe6c9c4,1.65)
-  const relleno = new THREE.DirectionalLight(0xb2caff, .68)
-  sol.position.set(-8,24,12)
+export function iluminar(escena,modelo,nombre,roca) {
+  const exterior=nombre==='fachada', interior=nombre==='sala'
+  const sol=new THREE.DirectionalLight(0xffedd0,exterior?2.48:1.9)
+  const cielo=new THREE.HemisphereLight(0xfff5e9,0xe6c2a8,interior?1.74:1.09)
+  const relleno=new THREE.DirectionalLight(0xb3c5ff,.56)
+  sol.position.set(exterior?-16:-9,exterior?15:23,exterior?18:12)
   relleno.position.set(8,12,-14)
-  sol.castShadow = true
-  const sombra = sol.shadow
-  const tamano = window.innerWidth < 800 ? 1024 : 2048
-  sombra.mapSize.set(tamano,tamano)
-  sombra.normalBias = .022
-  sombra.bias = -.00024
-  Object.assign(sombra.camera,{left:-23,right:23,bottom:-23,top:23,near:.5,far:65})
-  sombra.camera.updateProjectionMatrix()
-  escena.add(sol, sol.target, cielo, relleno)
-
-  const comunes = {
-    origen:{value:0}, tinta:{value:-27}, noche:{value:0}, fiesta:{value:0},
-    corte:{value:1}, salon:{value:0}, alto:{value:10},
+  escena.add(sol,cielo,relleno)
+  if (!interior) {
+    sol.castShadow=true
+    const sombra=sol.shadow
+    const tamano=window.innerWidth<760?1024:1536
+    sombra.mapSize.set(tamano,tamano)
+    sombra.normalBias=.015
+    sombra.bias=-.0002
+    Object.assign(sombra.camera,{left:-21,right:21,bottom:-20,top:22,near:.5,far:62})
+    sombra.camera.updateProjectionMatrix()
   }
-  const cuarto = {...comunes, origen:{value:32}, corte:{value:1}, salon:{value:1}, tinta:{value:30}}
-  for (const espacio of [patio,sala]) {
-    const materiales = new Set()
-    espacio.traverse(objeto=>{
-      if (!objeto.isMesh) return
-      objeto.castShadow = true
-      objeto.receiveShadow = true
-      const material = objeto.material
-      if (materiales.has(material)) return
-      materiales.add(material)
-      inyectar(material, espacio===sala?cuarto:comunes, colorEscena)
-    })
-  }
-
-  const geometria = new THREE.BufferGeometry()
-  const vertices = new THREE.Int16BufferAttribute(perfiles,3)
-  geometria.setAttribute('position',vertices)
-  const pluma = new THREE.LineBasicMaterial({color:0xdbf1ff,transparent:true,depthWrite:false})
-  inyectar(pluma,comunes,`
-    if (ocultar(lugar)) discard;
-    float azul = papel(lugar);
-    diffuseColor.a = azul * .67;
-    if(diffuseColor.a < .005) discard;
-  `)
-  const lineas = new THREE.LineSegments(geometria,pluma)
-  lineas.scale.setScalar(1/1800)
-  lineas.frustumCulled = false
-  // Adelantar los trazos una fracción de la profundidad para resolver las caras coplanares.
-  const aristas = pluma.onBeforeCompile
-  pluma.onBeforeCompile = shader => {
-    aristas(shader)
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\ngl_Position.z -= .000009 * gl_Position.w;')
-  }
-  patio.add(lineas)
-  const calida = new THREE.Color(0xffba78)
-  const mediodia = new THREE.Color(0xfff5dd)
-  const violeta = new THREE.Color(0xa791fc)
-  const dia = new THREE.Color(0xf8faff)
-  const tarde = new THREE.Color(0xffcda5)
-  const noche = new THREE.Color(0x9074d2)
-  return ({tinta,corte,altura,corteSala,dusk,party,room})=>{
-    comunes.origen.value=patio.position.x
-    cuarto.origen.value=sala.position.x
-    comunes.tinta.value = tinta
-    comunes.corte.value = corte
-    comunes.noche.value = dusk
-    comunes.fiesta.value = party
-    comunes.alto.value = altura
-    cuarto.corte.value = corteSala
-    lineas.visible = tinta<25
-    sol.position.x = -8 + 32 * room
-    sol.target.position.x = 32 * room
-    sol.color.copy(mediodia).lerp(calida,dusk).lerp(violeta,party)
-    cielo.color.copy(dia).lerp(tarde,dusk).lerp(noche,party)
-    cielo.intensity = 1.40 - .51*dusk + .2*room
-    sol.intensity = 2.25 - 1.21*dusk - .65*room
-    relleno.intensity = .72-.29*dusk
+  const variables={roca:{value:roca},tarde:{value:0},fiesta:{value:0}}
+  const acabado=exterior?calle:interior?salon:patio
+  const listos=new Set()
+  modelo.traverse(m=>{
+    if(!m.isMesh)return
+    m.receiveShadow=m.castShadow=!interior
+    const mat=m.material
+    if(listos.has(mat)||mat.isMeshBasicMaterial)return
+    listos.add(mat)
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,variables,{materialMide:{value:tipo(mat.name)}})
+      shader.vertexShader='varying vec3 lugar; varying vec3 lado;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>',
+        'lugar = (modelMatrix * vec4(transformed,1.)).xyz; lado = normalize(mat3(modelMatrix)*objectNormal);\n#include <project_vertex>')
+      shader.fragmentShader=texturas+shader.fragmentShader.replace('#include <opaque_fragment>',
+        superficie+acabado+'\n#include <opaque_fragment>')
+    }
+    mat.customProgramCacheKey=()=>nombre
+  })
+  const dia=new THREE.Color(0xfff8e6), oro=new THREE.Color(0xffba72), rosa=new THREE.Color(0xb99ae3)
+  const blanco=new THREE.Color(0xf8faff), tarde=new THREE.Color(0xffcb92), noche=new THREE.Color(0x9787ed)
+  return (atardecer,coctel)=>{
+    if(nombre!=='claustro')return
+    variables.tarde.value=atardecer
+    variables.fiesta.value=coctel
+    sol.color.copy(dia).lerp(oro,atardecer).lerp(rosa,coctel)
+    cielo.color.copy(blanco).lerp(tarde,atardecer).lerp(noche,coctel)
+    cielo.intensity=1.32-.69*atardecer
+    sol.intensity=2.07-1.38*atardecer
+    relleno.intensity=.49-.28*atardecer
   }
 }

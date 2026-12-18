@@ -1,18 +1,17 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js'
+import {etapas, fotos, espacios} from './espacios.js?v=2'
 
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
 const viaje = buscar('#viaje')
 const escenario = buscar('.escena')
-const punto = buscar('#punto')
+const lienzo = buscar('#museo')
 const fondos = buscar('.respaldo')
-const velo = buscar('.velo')
 const menu = buscar('#menu')
 const galeria = buscar('#galeria')
 const solicitud = buscar('#solicitud')
 const ficha = buscar('#ficha')
-const planta = buscar('.tablero img')
+const portada=buscar('#portadaFoto')
 const formulario = buscar('#datos')
 const elegir = formulario.elements.evento
 const siguiente = buscar('#siguiente')
@@ -22,143 +21,159 @@ const ultimo = etapas.length-1
 const limitar = gsap.utils.clamp(0,ultimo)
 const dos = i=>String(i).padStart(2,'0')
 let indice=0, valor=0, foto=0, render, distancia, tramo, navegacion
-let cargando=true
-const entrada={avance:1}
+let intento=false, album=0
+const piezas=[buscar('.portada')]
 
-function crearPaginas() {
-  const capitulos=[buscar('.portada')]
-  for(const [i,evento] of etapas.entries()) {
-    if (i>0) {
-      const capa = document.createElement('section')
-      capa.className = 'capitulo' + (evento.aerea?' aerea':'') + (evento.titulo.length>10?' largo':'')
-      capa.innerHTML = `
-        <p class="tipo">${evento.tipo||evento.espacio}</p>
-        <h2>${evento.titulo}<span>.</span></h2>
-        <p class="detalle">${evento.texto}</p>
-        ${evento.aforo?`<button class="aforo" aria-haspopup="dialog" aria-label="${evento.aforo}. Ver aforos y servicios de ${evento.espacio}">${icono('personas')}<span>${evento.aforo}</span>${icono('info')}</button>`:''}
-        <div class="acciones">
-          <button class="principal cotizar">Cotizar evento ${icono('flecha','salir')}</button>
-          <button class="fotos">${icono('foto')}Ver fotos</button>
+function crearPaginas(){
+  for (const [i,vista] of etapas.entries()){
+    const {titulo,estilo,tipo,espacio,mapa,avanzar,aforo}=vista
+    if(i>0){
+      const capa=document.createElement('section')
+      capa.className='capitulo '+estilo+(titulo.length>10?' largo':'')
+      const ubicacion=espacio&&!mapa?'MIDE  /  '+espacio:tipo
+      const cta = avanzar ? `<button class="principal" data-ir="${i+1}">${avanzar} ${icono('flecha')}</button>`
+        : `<button class="principal cotizar">Cotizar evento ${icono('flecha','salir')}</button>`
+      const datos = espacio ? `
+        <button class="aforo" aria-haspopup="dialog" aria-label="Superficie estimada de ${espacios[espacio].m2} metros cuadrados. ${aforo}. Ver ficha de ${espacio}">
+          <b>≈ ${espacios[espacio].m2} m²</b> <span>${aforo}</span> ${icono('info')}
+        </button>` : ''
+      capa.innerHTML=`
+        ${mapa?`<button class="planta" data-ir="${i+1}" aria-label="Entrar a ${titulo}">
+          <span class="plano-dibujo"><img alt="" width="1452" height="924">
+          <span class="zona"></span><i></i></span>
+          <span class="escala">${espacios[espacio].lados} aprox. · Superficie estimada</span>
+        </button>`:''}
+        <div class="copia">
+          <p class="tipo">${ubicacion}</p>
+          <h2>${titulo}</h2>
+          ${datos}
+          <p class="detalle">${vista.texto}</p>
+          <div class="acciones">
+            ${cta}
+            <button class="fotos">${icono('foto')}Ver fotos</button>
+          </div>
         </div>`
       buscar('#capitulos').append(capa)
-      capitulos.push(capa)
+      piezas.push(capa)
     }
-    if (evento.aerea) {
-      const piso=document.createElement('small')
-      piso.textContent=evento.tipo
-      buscar('#opciones').append(piso)
+    if (vista.grupo) {
+      const grupo=document.createElement('small')
+      grupo.textContent=vista.grupo
+      buscar('#opciones').append(grupo)
     }
-    const boton = document.createElement('button')
-    boton.dataset.ir = i
-    boton.innerHTML = (i===ultimo?'Consultar fecha':evento.titulo)+icono('flecha','derecha')
+    const boton=document.createElement('button')
+    boton.dataset.ir=i
+    boton.innerHTML=(i===ultimo?'Consultar fecha':titulo)+icono('flecha','derecha')
     buscar('#opciones').append(boton)
-    if (evento.espacio) {
-      const texto = evento.aerea?evento.espacio:evento.espacio+' · '+evento.titulo
-      elegir.add(new Option(texto,i))
-    }
+    if (mapa||vista.montaje) elegir.add(new Option(mapa?titulo:espacio+' · '+titulo,i))
   }
-  return capitulos
 }
+crearPaginas()
 
-const paginas=crearPaginas()
-const capas = new Map()
-function imagenFondo(id) {
-  if (!capas.has(id)) {
-    const img = new Image()
-    img.src='assets/'+id+'.webp'
+// Una foto visible mientras se carga la siguiente. Solo la portada se descarga al abrir.
+const fotosListas=new Map()
+function prepararFoto(i){
+  if(i<1||i>ultimo)return
+  const {fondo,mapa}=etapas[i]
+  if(mapa){
+    const plano=piezas[i].querySelector('img')
+    if(!plano.hasAttribute('src')) plano.src='assets/'+mapa+'.svg'
+  }
+  if(!fotosListas.has(fondo)){
+    const img=new Image()
     img.alt=''
+    img.decoding='async'
+    img.src='assets/'+fondo+'.webp'
+    img.onload=()=>{ if(etapas[indice].fondo===fondo) fondoActivo(img) }
     fondos.append(img)
-    capas.set(id,img)
+    fotosListas.set(fondo,img)
   }
-  return capas.get(id)
+  return fotosListas.get(fondo)
 }
-function mostrarFotos(t) {
-  const a=Math.floor(t), b=Math.ceil(t)
-  const imagen=imagenFondo(etapas[a].fotos[0])
-  const llegada=imagenFondo(etapas[b].fotos[0])
-  for(const img of capas.values()) img.style.opacity=img===imagen?1:0
-  if (imagen!==llegada) {
-    fondos.append(llegada)
-    llegada.style.opacity=t-a
-  }
+let visible
+function fondoActivo(img){
+  if(visible===img)return
+  visible?.classList.remove('presente')
+  img?.classList.add('presente')
+  visible=img
 }
 function estadoActual(n) {
-  const direccion = Math.sign(n-indice)
-  for (const [i,capa] of paginas.entries()) {
-    capa.inert=i!==n
-    capa.style.visibility=i===n?'visible':'hidden'
-    capa.style.opacity=i===n?1:0
-    if (!direccion || reducido.matches) continue
-    capa.getAnimations().filter(a=>a.id==='cambio').forEach(a=>a.cancel())
-    if (i===indice) {
-      capa.animate({visibility:['visible','visible'],opacity:[1,0],translate:['0 0','0 '+(-14*direccion)+'px']},
-        {id:'cambio',duration:140,easing:'ease-in'})
-    } else if (i===n) {
-      capa.animate({opacity:[0,1],translate:['0 '+(18*direccion)+'px','0 0']},
-        {id:'cambio',duration:330,delay:130,fill:'backwards',easing:'ease-out'})
-    }
-  }
+  const anteriorIndice=indice
   indice=n
-  const etapa = etapas[n]
-  buscar('#numero').innerHTML=dos(n+1)+'<small> / '+dos(etapas.length)+'</small>'
+  const etapa=etapas[n]
+  const img=prepararFoto(n)
+  if(!img||img.naturalWidth)fondoActivo(img)
+  piezas.forEach((capa,i)=>{
+    capa.inert=i!==n
+    capa.classList.toggle('actual',i===n)
+    if (i!==n || reducido.matches || n===anteriorIndice)return
+    const texto=capa.querySelectorAll('.copia > *, .firma, .presentacion, .previsualizar')
+    texto.forEach((item,k)=>{
+      item.getAnimations().filter(a=>a.id==='entrada').forEach(a=>a.cancel())
+      item.animate({opacity:[0,1],translate:['0 '+(Math.sign(n-anteriorIndice)*22)+'px','0 0']},
+        {id:'entrada',duration:410,delay:80+32*k,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'})
+    })
+  })
+  escenario.dataset.alinear=etapa.estilo?.split(' ')[0]||'inicio'
+  buscar('#numero').innerHTML=dos(n+1)+' <small>/ '+dos(etapas.length)+'</small>'
   anterior.disabled=n===0
-  siguiente.setAttribute('aria-label', n===ultimo?'Volver al inicio':'Vista siguiente')
+  siguiente.setAttribute('aria-label',n===ultimo?'Volver al inicio':'Vista siguiente')
   siguiente.querySelector('use').setAttribute('href',n===ultimo?'#inicio':'#flecha')
-  buscar('#estado').textContent = etapa.titulo
-  for (const boton of menu.querySelectorAll('[data-ir]')) {
-    if(Number(boton.dataset.ir)===n) boton.setAttribute('aria-current','step')
+  buscar('#estado').textContent=etapa.titulo
+  for(const boton of menu.querySelectorAll('[data-ir]')){
+    if(Number(boton.dataset.ir)===n)boton.setAttribute('aria-current','step')
     else boton.removeAttribute('aria-current')
   }
 }
-const rampa = (t,inicio,fin)=>gsap.parseEase('power1.inOut')(gsap.utils.clamp(0,1,(t-inicio)/(fin-inicio)))
-function pintar(posicion) {
-  const t = reducido.matches ? Math.round(posicion) : limitar(posicion)
+const barra=buscar('.progreso')
+function pintar(posicion){
+  const t=limitar(reducido.matches?Math.round(posicion):posicion)
   valor=t
   const n=Math.round(t)
-  if (t>0 || reducido.matches) {
-    gsap.killTweensOf(entrada)
-    entrada.avance=1
+  if(n!==indice)estadoActual(n)
+  if(t>0){
+    prepararFoto(Math.ceil(t))
+    if(!intento)cargar()
   }
-  if(n!==indice) estadoActual(n)
-  const final=rampa(t,7.12,7.94)
-  const enPlano= rampa(t,1.04,1.65) - rampa(t,4.12,4.5)+rampa(t,5.15,5.88)
-  const opacidad = render ? final : (cargando && t===0 ? 0 : 1)
-  if(opacidad>0) mostrarFotos(render?ultimo:t)
-  fondos.style.opacity=opacidad
-  planta.hidden=!cargando || t>0
-  const lienzo=buscar('#museo')
-  lienzo.style.opacity = render ? 1-final : 0
-  lienzo.style.pointerEvents = render&&t<7.75?'auto':'none'
-  const oscuro = .77 + .17 * rampa(t,1.02,1.95)
-  const cruce = rampa(t,4.46,4.67)-rampa(t,4.84,4.99)
-  velo.style.opacity=render?Math.max(enPlano*oscuro,final,cruce):opacidad*.97
-  escenario.style.setProperty('--cielo',enPlano)
-  const luz = rampa(t,1.2,2)-rampa(t,2.16,2.94)
-  const violeta = rampa(t,3.14,3.95)-rampa(t,4.1,4.57)
-  escenario.style.setProperty('--atardecer',luz)
-  escenario.style.setProperty('--violeta',violeta)
-  if(render && final<1) render(t,entrada.avance)
-  punto.style.visibility = render && t<.41?'visible':'hidden'
-  punto.style.opacity = (1-rampa(t,.03,.4))*rampa(entrada.avance,.52,1)
+  barra.style.transform='scaleX('+t/ultimo+')'
+  if(t<=1)portada.style.transform='scale('+(1+t*.18)+')'
+  if(visible)visible.style.transform='scale('+(1.05+.083*(t-n))+')'
+  if(etapas[n].mapa){
+    const p=piezas[n].querySelector('.plano-dibujo')
+    p.style.transform='scale('+(1+(t-n)*.23)+')'
+  }
+  // Completar el fundido incluso si el usuario se detiene entre dos vistas.
+  if(render){
+    try {
+      const modelo= n===1 || n===2 || etapas[n].montaje || (t>=2.5 && t<2.78)
+      const listo=render(t,Boolean(modelo))
+      lienzo.style.opacity=listo?1:0
+      lienzo.style.pointerEvents=listo?'auto':'none'
+    }catch(error){ respaldo(error) }
+  }
 }
-
-function ir(n) {
-  const destino = limitar(n)*distancia
+function ir(n,directo=false){
+  n=limitar(n)
+  const destino=n*distancia
   navegacion?.kill()
-  if (reducido.matches) {
+  if(n>0){
+    prepararFoto(n)
+    if(!intento)cargar()
+  }
+  if(reducido.matches||directo||Math.abs(n-valor)>2){
     window.scrollTo(0,destino)
+    tramo.scrollTrigger.update()
+    tramo.scrollTrigger.getTween()?.progress?.(1)
+    pintar(n)
     return
   }
-  const scroll = {y: window.scrollY}
-  navegacion=gsap.to(scroll,{
-    y:destino,
-    ease:'power2.inOut', duration:Math.min(2.6,.91+Math.abs(n-valor)*.26),
-    onUpdate:()=>window.scrollTo(0,scroll.y)
-  })
+  const scroll={y:window.scrollY}
+  navegacion=gsap.to(scroll,{y:destino,ease:'power2.inOut',duration:n===2?1.62:1.13,
+    onUpdate:()=>window.scrollTo(0,scroll.y)})
 }
 function preparar() {
   const anterior=distancia?window.scrollY/distancia:0
-  distancia=Math.max(500,Math.round(window.innerHeight*1.18))
+  distancia=Math.max(500,Math.round(window.innerHeight*1.04))
   viaje.style.setProperty('--ruta',distancia*ultimo+'px')
   if (tramo) {
     tramo.scrollTrigger?.kill(false)
@@ -169,12 +184,12 @@ function preparar() {
   tramo = gsap.to(progreso,{
     v:ultimo,ease:'none',onUpdate:()=>pintar(progreso.v),
     scrollTrigger:{trigger:viaje,start:'top top',end:()=>'+='+distancia*ultimo,
-      invalidateOnRefresh:true,scrub:reducido.matches?true:.35}
+      invalidateOnRefresh:true,scrub:reducido.matches?true:.28}
   })
   pintar(limitar(window.scrollY/distancia))
 }
 function mostrarFoto(incremento=0) {
-  const lista=etapas[indice].fotos
+  const lista=etapas[album].fotos
   foto=(foto+incremento+lista.length)%lista.length
   const id=lista[foto]
   buscar('#imagen').src='assets/'+id+'.webp'
@@ -183,19 +198,22 @@ function mostrarFoto(incremento=0) {
 }
 function mostrarFicha() {
   const nombre=etapas[indice].espacio
-  const {m2,aforos,servicios}=espacios[nombre]
+  const {m2,lados,nota,aforos,servicios}=espacios[nombre]
   buscar('#tituloFicha').textContent=nombre
   buscar('#ficha tbody').innerHTML=aforos.map(([montaje,personas])=>
     `<tr><td>${montaje}</td><td>${personas}</td></tr>`).join('')
   buscar('#servicios').innerHTML=servicios.map(s=>`<p>${s}</p>`).join('')
-  buscar('#medidas').textContent=m2 ? `Superficie útil de ${m2} m².` :
-    'El montaje en 3D es ilustrativo. Al cotizar, solicita los m² útiles para tu evento.'
+  buscar('#medidas').textContent=`Superficie estimada de ${m2} m² (${lados}). ${nota} El montaje es ilustrativo.`
   ficha.showModal()
 }
 
 function cotizar() {
   if(ficha.open) ficha.close()
-  elegir.value=String(indice===ultimo?1:indice)
+  const vista=etapas[indice]
+  if (vista.espacio) {
+    const espacio=etapas.findIndex(paso=>paso.mapa&&paso.espacio===vista.espacio)
+    elegir.value=String(vista.montaje?indice:espacio)
+  }
   solicitud.showModal()
 }
 
@@ -204,13 +222,15 @@ document.addEventListener('click',event=>{
   if(!boton) return
   if(boton.dataset.ir!==undefined) {
     const n=Number(boton.dataset.ir)
+    const directo=menu.open
     menu.close()
-    ir(n)
+    ir(n,directo)
   }
   if(boton.matches('.cerrar')) boton.closest('dialog').close()
   if(boton.matches('.aforo')) mostrarFicha()
   if(boton.matches('.cotizar')) cotizar()
   if(boton.matches('.fotos')) {
+    album=indice
     foto=0
     mostrarFoto()
     galeria.showModal()
@@ -272,25 +292,20 @@ window.addEventListener('resize',()=>{
 })
 reducido.addEventListener('change',preparar)
 
-function respaldo() {
-  cargando=false
+
+function respaldo(error){
   render=null
-  pintar(valor)
+  lienzo.style.opacity=0
+  lienzo.style.pointerEvents='none'
+  console.warn('Recorrido en fotografías',error)
 }
-buscar('#museo').addEventListener('webglcontextlost',respaldo)
-async function cargar() {
+lienzo.addEventListener('webglcontextlost',respaldo)
+async function cargar(){
+  intento=true
+  if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js')
-    render=await iniciarVisor(buscar('#museo'),punto,()=>pintar(valor))
-    cargando=false
-    if (!reducido.matches && valor===0) {
-      entrada.avance=0
-      gsap.to(entrada,{avance:1,duration:1.5,ease:'power2.inOut',onUpdate:()=>pintar(valor)})
-    }
+    const {iniciarVisor}=await import('./visor.js?v=2')
+    render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
-  } catch(error) {
-    console.warn('Recorrido en fotografías',error)
-    respaldo()
-  }
+  } catch(error){respaldo(error)}
 }
-cargar()

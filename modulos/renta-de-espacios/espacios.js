@@ -1,7 +1,15 @@
 export const fotos = {
+  portada: 'Flores y mesas de banquete bajo las arcadas del MIDE',
+  fachada: 'El antiguo convento en la esquina de Tacuba y Bolívar',
+  tacuba: 'La puerta de entrada al MIDE en Tacuba 17',
+  arcos: 'Vista del patio central y su fuente',
+  reflejo: 'Reflejo de las arcadas en la fuente',
+  mesa: 'Montaje de una cena junto al jardín del evento',
+  recepcion: 'Recepción en el patio iluminado',
   arcadas: 'Iluminación de las arcadas del Claustro Principal',
   patio: 'Mesas alrededor de la fuente del Claustro',
   fuente: 'Ceremonia junto a la fuente',
+  'fuente-floral': 'Flores blancas sobre la fuente del Claustro en una boda',
   boda: 'Banquete de bodas en el Claustro',
   gala: 'Cena de gala en el Claustro',
   auditorio: 'Iluminación y montaje de auditorio en el patio',
@@ -14,10 +22,9 @@ const sala = 'Sala Aristóteles'
 const claustro = ['arcadas', 'patio', 'fuente', 'boda', 'gala', 'auditorio']
 const aristoteles = ['taller', 'editorial']
 
-// Completar m2 solo con la superficie útil validada por Eventos.
 export const espacios = {
   [patio]: {
-    m2: null,
+    m2: 460, lados: '21.5 × 21.5 m', nota: 'La estimación incluye la fuente y excluye los corredores.',
     aforos: [['Auditorio', 'Hasta 500'], ['Cóctel', 'Hasta 500'], ['Banquete', '350 a 400']],
     servicios: [
       'La cubierta retráctil protege del sol y la lluvia. Hay un área de cocina y un espacio privado que puede funcionar como camerino.',
@@ -25,7 +32,7 @@ export const espacios = {
     ],
   },
   [sala]: {
-    m2: null,
+    m2: 72, lados: '12 × 6 m', nota: 'Estimación basada en el recinto que el plano identifica como Auditorio I. Confirma con Eventos que corresponde a esta sala.',
     aforos: [['Auditorio', 'Hasta 30'], ['Cóctel', 'Hasta 30'], ['Cena', 'Hasta 30']],
     servicios: [
       'La sala cuenta con wifi, proyector, Apple TV, sonido e iluminación básica.',
@@ -34,47 +41,72 @@ export const espacios = {
   },
 }
 
-// Los modelos solo ilustran los montajes. Las capacidades son independientes del número de sillas dibujadas.
+const todo = ['portada', 'fachada', 'tacuba', 'arcos', ...claustro, 'recepcion', ...aristoteles]
 export const etapas = [
-  { titulo: 'Inicio', fotos: [...claustro, ...aristoteles] },
+  {titulo:'Inicio', grupo:'El museo', fotos:todo},
   {
-    titulo: patio, espacio: patio, tipo: 'Planta baja',
-    texto: 'Dieciséis arcos rodean la fuente del antiguo convento de Betlemitas. Una cubierta retráctil permite aprovechar la luz natural y resguardarse de la lluvia.',
-    fotos: claustro, aforo: 'Hasta 500 personas según el montaje', aerea: true,
+    titulo:'Tacuba 17', tipo:'MIDE  /  Ciudad de México', estilo:'derecha', fondo:'fachada',
+    texto:'En pleno Centro Histórico, los pendones del MIDE señalan la entrada al antiguo convento de Betlemitas.',
+    fotos:['fachada','tacuba','arcos'], avanzar:'Acércate a la puerta',
   },
   {
-    titulo: 'Boda', espacio: patio,
-    texto: 'Recibe a tus invitados junto a la fuente y reúne a todos a cenar bajo las arcadas iluminadas.',
-    fotos: ['boda', 'fuente', 'gala'], aforo: 'De 350 a 400 personas en banquete',
+    titulo:'Pasa al museo', tipo:'Museo Interactivo de Economía', estilo:'izquierda umbral', fondo:'tacuba',
+    texto:'Cruza el portón de Tacuba. El Claustro te espera en la planta baja y la Sala Aristóteles, en el tercer piso.',
+    fotos:['tacuba','arcos','taller'], avanzar:'Ver el plano',
   },
   {
-    titulo: 'Conferencia', espacio: patio,
-    texto: 'Monta una tarima para los ponentes y proyecta tu presentación en las pantallas que rodean el patio.',
-    fotos: ['auditorio', 'arcadas'], aforo: 'Hasta 500 personas en auditorio',
+    titulo:patio, grupo:'Planta baja', tipo:'MIDE  /  Planta baja', espacio:patio, estilo:'plano', mapa:'planta-baja', fondo:'arcos',
+    texto:'La fuente marca el centro del patio. Bajo las arcadas puedes separar la recepción, el banquete y la pista de baile.',
+    aforo:'Hasta 500 personas', fotos:['arcos','reflejo',...claustro], avanzar:'Entrar al Claustro',
   },
   {
-    titulo: 'Cóctel', espacio: patio,
-    texto: 'Distribuye barras y mesas altas alrededor de la fuente para un brindis, una recepción o un lanzamiento de marca.',
-    fotos: ['arcadas', 'patio', 'gala'], aforo: 'Hasta 500 personas en cóctel',
+    titulo:'A cielo abierto', tipo:'Planta baja', estilo:'centro', espacio:patio, fondo:'reflejo',
+    texto:'Deja entrar la luz de la tarde. Si cambia el tiempo, la cubierta retráctil protege a tus invitados del sol y de la lluvia.',
+    aforo:'Hasta 500 personas', fotos:['reflejo','arcos','arcadas'], avanzar:'Ver montajes',
   },
   {
-    titulo: sala, espacio: sala, tipo: 'Tercer piso',
-    texto: 'Una sala privada con luz natural y espacio para una pausa de café. Ideal para trabajar en grupos pequeños.',
-    fotos: aristoteles, aforo: 'Hasta 30 personas', aerea: true,
+    titulo:'Boda', tipo:'Banquete', espacio:patio, estilo:'izquierda', fondo:'boda', montaje:true,
+    texto:'Recibe a tus invitados junto a la fuente. Al caer la noche, enciende las guirnaldas y reúne a todos a cenar.',
+    aforo:'350 a 400 personas', fotos:['boda','portada','fuente','fuente-floral','gala'],
   },
   {
-    titulo: 'Taller', espacio: sala,
-    texto: 'Con las mesas en cuadro, todos pueden verse, compartir ideas y trabajar en equipo.',
-    fotos: aristoteles, aforo: 'Aforo según la distribución de las mesas',
+    titulo:'Conferencia', tipo:'Auditorio', espacio:patio, estilo:'derecha', fondo:'auditorio', montaje:true,
+    texto:'Lleva la presentación más allá del escenario. Puedes contratar hasta 16 pantallas HD distribuidas alrededor del patio.',
+    aforo:'Hasta 500 personas', fotos:['auditorio','arcadas'],
   },
   {
-    titulo: 'Presentación editorial', espacio: sala,
-    texto: 'Orienta las filas hacia la mesa de autores y suma proyección y sonido para la lectura y la conversación con el público.',
-    fotos: ['editorial','taller'], aforo: 'Hasta 30 personas en auditorio',
+    titulo:'Cóctel', tipo:'Recepción', espacio:patio, estilo:'izquierda', fondo:'recepcion', montaje:true,
+    texto:'Abre paso entre las mesas altas y las barras para que tus invitados puedan brindar, conversar y descubrir tu marca.',
+    aforo:'Hasta 500 personas', fotos:['recepcion','arcadas','patio'],
   },
   {
-    titulo: 'Tu fecha en el MIDE', tipo: 'Tacuba 17 · Centro Histórico, CDMX',
-    texto: 'Cuéntanos qué vas a celebrar. El equipo de Eventos te ayudará a confirmar la disponibilidad, el montaje y los servicios para tu fecha.',
-    fotos: ['boda', 'arcadas', 'fuente', 'gala', 'patio', 'auditorio', ...aristoteles],
+    titulo:'Detrás de la celebración', grupo:'Servicios del Claustro', tipo:'Servicios', espacio:patio, aforo:'Hasta 500 personas', estilo:'derecha servicios', fondo:'mesa',
+    texto:'Tu equipo cuenta con cocina y camerino. Para ampliar la pista, pregunta por la cubierta de la fuente.',
+    fotos:['mesa','gala','portada'], avanzar:'Subir al tercer piso',
+  },
+  {
+    titulo:sala, grupo:'Tercer piso', tipo:'MIDE  /  Tercer piso', espacio:sala, estilo:'plano inverso', mapa:'tercer-piso', fondo:'taller',
+    texto:'Sube al tercer piso. Con las puertas cerradas, el grupo tiene privacidad para debatir, escribir o ensayar una presentación.',
+    aforo:'Hasta 30 personas', fotos:aristoteles, avanzar:'Entrar a la sala',
+  },
+  {
+    titulo:'Todos a la mesa', tipo:'Tercer piso', espacio:sala, estilo:'centro', fondo:'taller',
+    texto:'Reúne al equipo en un solo lugar. La sala cuenta con wifi, proyector y sonido, además de espacio para servir café durante la pausa.',
+    aforo:'Hasta 30 personas', fotos:aristoteles, avanzar:'Ver montajes',
+  },
+  {
+    titulo:'Taller', tipo:'Sesión de trabajo', espacio:sala, estilo:'derecha', fondo:'taller', montaje:true,
+    texto:'Distribuye las mesas en cuadro para intercambiar ideas cara a cara. Usa los rotafolios para recoger las propuestas del grupo.',
+    aforo:'Hasta 30 según montaje', fotos:aristoteles,
+  },
+  {
+    titulo:'Presentación editorial', tipo:'Auditorio', espacio:sala, estilo:'izquierda', fondo:'editorial', montaje:true,
+    texto:'Coloca las sillas frente a la mesa de autores y proyecta fragmentos de la obra para acompañar la lectura y las preguntas.',
+    aforo:'Hasta 30 personas', fotos:['editorial','taller'],
+  },
+  {
+    titulo:'Tu evento en el MIDE', grupo:'Contacto', tipo:'Tacuba 17  /  Centro Histórico, CDMX', estilo:'centro cierre', fondo:'gala',
+    texto:'Al rentar un espacio apoyas la labor educativa del museo. Cuéntanos tu idea y consulta las fechas disponibles.',
+    fotos:todo,
   },
 ]

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-function proyector(repintar) {
+export function proyector(repintar) {
   const lienzo = document.createElement('canvas')
   lienzo.width = 1280
   lienzo.height = 512
@@ -51,30 +51,4 @@ function proyector(repintar) {
     new THREE.MeshBasicMaterial({map}))
   pantalla.position.set(0,2.174,-4.824)
   return pantalla
-}
-
-export function ambientarSala(sala,editorial,repintar) {
-  const cubierta=new THREE.Group()
-  const cielo=new THREE.Mesh(new THREE.PlaneGeometry(8.25,10.25),
-    new THREE.MeshBasicMaterial({color:0xb39b82}))
-  cielo.rotation.x=Math.PI/2
-  cielo.position.y=3.825
-  cubierta.add(cielo)
-  const vigas=new THREE.InstancedMesh(new THREE.BoxGeometry(7.74,.17,.116),
-    new THREE.MeshStandardMaterial({color:0x643e2c}),11)
-  const luces=new THREE.InstancedMesh(new THREE.BoxGeometry(2.13,.036,.105),
-    new THREE.MeshBasicMaterial({color:0xfff4da}),10)
-  const matriz=new THREE.Matrix4()
-  for (let i=0;i<11;i++) {
-    const z=4.36-i*.91
-    vigas.setMatrixAt(i,matriz.makeTranslation(0,3.735,z))
-    if (i%2===0 && i<10) {
-      luces.setMatrixAt(i,matriz.makeTranslation(1.88,3.789,z-.44))
-      luces.setMatrixAt(i+1,matriz.makeTranslation(-1.88,3.789,z-.44))
-    }
-  }
-  cubierta.add(vigas,luces)
-  sala.add(cubierta)
-  editorial.add(proyector(repintar))
-  return cubierta
 }

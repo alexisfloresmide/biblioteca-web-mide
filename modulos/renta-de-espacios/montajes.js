@@ -3,6 +3,7 @@ import * as THREE from 'three';
 const GIRO_PLANO = -Math.PI / 2;
 const EJE_Y = new THREE.Vector3(0, 1, 0);
 const LOGOTIPO_MIDE = new URL('./assets/mide-blanco.svg', import.meta.url);
+const ANGULO_AUREO = Math.PI * (3 - Math.sqrt(5));
 
 function crearTexturaRadial(tamano, opacidad) {
     const datos = new Uint8Array(tamano * tamano * 4);
@@ -135,52 +136,154 @@ function crearCojin() {
     return cojin;
 }
 
+function crearTrama(esMadera) {
+    const tamano = 64;
+    const datos = new Uint8Array(tamano * tamano * 4);
+    for (let y = 0; y < tamano; y++) {
+        for (let x = 0; x < tamano; x++) {
+            const a = x / tamano * Math.PI * 2;
+            const b = y / tamano * Math.PI * 2;
+            const ruido = ((x * 7919 + y * 104729 + x * y * 313) % 97) / 97 - 0.5;
+            const patron = esMadera
+                ? Math.cos(a * 14 + 0.7 * Math.sin(b) + 0.2 * Math.cos(b * 3)) * 28 + Math.sin(a * 5 + b) * 13
+                : Math.cos(a * 8) * 19 + Math.cos(b * 8) * 20 + Math.cos((a + b) * 4) * 10;
+            const indice = (y * tamano + x) * 4;
+            const tono = 151 + patron + ruido * 26;
+            datos.set([tono, tono, tono, 255], indice);
+        }
+    }
+    const textura = new THREE.DataTexture(datos, tamano, tamano);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    textura.repeat.set(esMadera ? 3 : 6, esMadera ? 1 : 6);
+    textura.generateMipmaps = true;
+    textura.minFilter = THREE.LinearMipmapLinearFilter;
+    textura.magFilter = THREE.LinearFilter;
+    textura.needsUpdate = true;
+    return textura;
+}
+
+function crearFlor(petalos, vueltas) {
+    const posiciones = [];
+    const indices = [];
+    const colores = [];
+    for (let vuelta = 0; vuelta < vueltas; vuelta++) {
+        const tamano = 1 - vuelta * 0.33;
+        const alto = vuelta * 0.15;
+        for (let petalo = 0; petalo < petalos; petalo++) {
+            const angulo = petalo * Math.PI * 2 / petalos + vuelta * 0.39;
+            const coseno = Math.cos(angulo);
+            const seno = Math.sin(angulo);
+            const inicio = posiciones.length / 3;
+            const forma = [
+                [0, 0.11, 0.01, 0.66], [-0.27, 0.28, 0.51, 0.75], [-0.39, 0.52, 0.83, 0.91],
+                [0, 0.48, 1, 1], [0.39, 0.49, 0.83, 0.93], [0.30, 0.26, 0.49, 0.81],
+                [0, 0.29, 0.68, 0.88],
+            ];
+            forma.forEach(([x, y, z, luz]) => {
+                posiciones.push((x * coseno + z * seno) * tamano, y * tamano + alto, (z * coseno - x * seno) * tamano);
+                colores.push(luz, luz, luz);
+            });
+            for (let borde = 0; borde < 6; borde++) indices.push(inicio + 6, inicio + borde, inicio + (borde + 1) % 6);
+        }
+    }
+    const flor = new THREE.BufferGeometry();
+    flor.setAttribute('position', new THREE.Float32BufferAttribute(posiciones, 3));
+    flor.setAttribute('color', new THREE.Float32BufferAttribute(colores, 3));
+    flor.setIndex(indices);
+    flor.computeVertexNormals();
+    return flor;
+}
+
+function crearHoja() {
+    const hoja = new THREE.BufferGeometry();
+    hoja.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, 0, 0, -0.32, 0.07, 0.29, -0.22, 0.13, 0.69,
+        0, 0.19, 1, 0.22, 0.13, 0.69, 0.32, 0.08, 0.29, 0, 0.27, 0.49,
+    ], 3));
+    hoja.setIndex([6, 0, 1, 6, 1, 2, 6, 2, 3, 6, 3, 4, 6, 4, 5, 6, 5, 0]);
+    hoja.computeVertexNormals();
+    return hoja;
+}
+
+function crearCortina() {
+    const geometria = new THREE.PlaneGeometry(1, 1, 96, 5);
+    const posiciones = geometria.getAttribute('position');
+    for (let i = 0; i < posiciones.count; i++) {
+        const x = posiciones.getX(i);
+        const y = posiciones.getY(i);
+        const ancho = 0.98 + Math.sin((y + 0.5) * Math.PI) * 0.055;
+        const pliegue = Math.cos(x * Math.PI * 31 + y * 0.83) * 0.026 + Math.sin(x * Math.PI * 57) * 0.008;
+        posiciones.setXYZ(i, x * ancho, y + (1 - y - 0.5) * 0.021 * Math.sin(x * Math.PI * 15), pliegue);
+    }
+    geometria.computeVertexNormals();
+    return geometria;
+}
+
+function perfilRedondo(puntos, segmentos = 18) {
+    return new THREE.LatheGeometry(puntos.map(([radio, altura]) => new THREE.Vector2(radio, altura)), segmentos);
+}
+
 function crearRecursos() {
-    const material = (color, roughness = 0.76, metalness = 0) =>
-        new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const material = (color, roughness = 0.76, metalness = 0, extras = {}) =>
+        new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extras });
     const luminoso = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
     const radial = crearTexturaRadial(64, 0.76);
+    const tejido = crearTrama(false);
+    const veta = crearTrama(true);
     return {
         geometria: {
             caja: new THREE.BoxGeometry(1, 1, 1),
             disco: new THREE.CylinderGeometry(1, 1, 1, 24),
             anillo: new THREE.RingGeometry(0.81, 1, 18),
             bola: new THREE.SphereGeometry(1, 10, 7),
+            bulbo: new THREE.SphereGeometry(1, 7, 5),
             tubo: new THREE.CylinderGeometry(1, 1, 1, 6),
+            rama: new THREE.CylinderGeometry(0.75, 1, 1, 5),
             plano: new THREE.PlaneGeometry(1, 1),
             copa: new THREE.CylinderGeometry(1, 0.44, 1, 8),
+            vaso: perfilRedondo([[0.03, -0.49], [0.81, -0.49], [0.90, -0.35], [0.99, 0.47], [0.96, 0.5], [0.80, -0.36]], 10),
+            caliz: perfilRedondo([[0.02, -0.50], [0.52, -0.44], [0.82, -0.19], [1.00, 0.20], [0.88, 0.50], [0.82, 0.48], [0.91, 0.19], [0.49, -0.38]], 9),
+            botella: perfilRedondo([[0, -0.5], [0.72, -0.5], [0.95, -0.44], [1, -0.31], [0.96, 0.14], [0.85, 0.22], [0.42, 0.31], [0.36, 0.49], [0, 0.49]], 8),
+            plato: perfilRedondo([[0, -0.5], [0.61, -0.5], [0.93, -0.18], [1, 0.38], [0.94, 0.5], [0.68, 0.08], [0, 0.08]], 12),
             mantel: crearMantel(),
             cojin: crearCojin(),
+            flor: crearFlor(5, 2),
+            florChica: crearFlor(5, 1),
+            hoja: crearHoja(),
+            cortina: crearCortina(),
         },
         acabado: {
-            mantel: material(0xf3e6d4),
-            lino: material(0xe7d8bc),
-            loza: material(0xfbefe0, 0.28),
-            blanco: material(0xffe3cb),
-            petalo: material(0xd5848b),
-            follaje: material(0x606e3e),
-            madera: material(0x764e3c),
-            laton: material(0xdab881, 0.43, 0.36),
-            latonOscuro: material(0x9e6e3d, 0.46, 0.3),
-            negro: material(0x251e2c),
-            mora: material(0x522743),
-            ciruela: material(0x32253b),
-            lavanda: material(0x605279),
-            conferencia: material(0x443957),
-            bordeEscenario: material(0x645477),
-            cristal: material(0xc0d4d0, 0.26, 0.17),
-            bebida: material(0xbc7450, 0.32),
-            vino: material(0x6f384b),
-            filamento: luminoso(0xffd993),
-            llama: luminoso(0xffb761),
-            ciruelaLuz: luminoso(0xdc8abf),
+            mantel: material(0xe3d7c4, 0.88, 0, { bumpMap: tejido, bumpScale: 0.013 }),
+            lino: material(0xc9b59e, 0.89, 0, { bumpMap: tejido, bumpScale: 0.016 }),
+            organza: material(0xb4a695, 0.9, 0, { side: THREE.DoubleSide, bumpMap: tejido, bumpScale: 0.011 }),
+            loza: material(0xf4ece0, 0.24),
+            petalo: material(0xffffff, 0.62, 0, { side: THREE.DoubleSide, vertexColors: true, emissive: 0xf7d6ab, emissiveIntensity: 0.04 }),
+            follaje: material(0xffffff, 0.65, 0, { side: THREE.DoubleSide }),
+            tallo: material(0x5b5d3c, 0.87),
+            madera: material(0x6b4531, 0.55, 0, { bumpMap: veta, bumpScale: 0.018 }),
+            laton: material(0xc9a275, 0.39, 0.36),
+            latonOscuro: material(0x98704c, 0.43, 0.31),
+            acero: material(0xb3ab9d, 0.3, 0.47),
+            negro: material(0x211e23),
+            mora: material(0x432735, 0.86, 0, { bumpMap: tejido, bumpScale: 0.014 }),
+            ciruela: material(0x352831),
+            lavanda: material(0x73505b, 0.78, 0, { bumpMap: tejido, bumpScale: 0.012 }),
+            conferencia: material(0x31303b, 0.92, 0, { bumpMap: tejido, bumpScale: 0.014 }),
+            bordeEscenario: material(0x4d4854, 0.95, 0, { bumpMap: tejido, bumpScale: 0.01 }),
+            cristal: material(0xf6e2c6, 0.22, 0.17, { opacity: 0.32, transparent: true, depthWrite: false }),
+            bordeCristal: material(0xd4bea3, 0.22, 0.23),
+            bebida: material(0xd99b64, 0.33),
+            vino: material(0x673d45, 0.41),
+            filamento: luminoso(0xffe1b8),
+            llama: luminoso(0xffc36a),
+            ciruelaLuz: luminoso(0xc78eaa),
             pantalla: new THREE.MeshBasicMaterial({ map: crearPantallaMide(), toneMapped: false }),
             sombra: new THREE.MeshBasicMaterial({
-                map: radial, color: 0x2b2055, transparent: true, depthWrite: false,
+                map: radial, color: 0x271b15, transparent: true, depthWrite: false,
                 polygonOffset: true, polygonOffsetFactor: -1,
             }),
             destello: new THREE.MeshBasicMaterial({
-                map: radial, color: 0xffb667, transparent: true, opacity: 0.55,
+                map: radial, color: 0xffae58, transparent: true, opacity: 0.29,
                 depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
             }),
         },
@@ -196,31 +299,33 @@ class Mobiliario {
         this.pieza = new THREE.Object3D();
     }
 
-    guardar(geometria, acabado) {
+    guardar(geometria, acabado, tono = null) {
         const clave = `${geometria}/${acabado}`;
         let lote = this.lotes.get(clave);
         if (!lote) {
-            lote = { geometria, acabado, matrices: [] };
+            lote = { geometria, acabado, matrices: [], tonos: [] };
             this.lotes.set(clave, lote);
         }
         this.pieza.updateMatrix();
         lote.matrices.push(this.pieza.matrix.clone());
+        lote.tonos.push(tono);
     }
 
-    colocar(geometria, acabado, x, y, z, ancho, alto, fondo, giroY = 0, giroX = 0, giroZ = 0) {
+    colocar(geometria, acabado, x, y, z, ancho, alto, fondo, giroY = 0, giroX = 0, giroZ = 0, tono = null) {
         this.pieza.position.set(x, y, z);
         this.pieza.rotation.set(giroX, giroY, giroZ);
         this.pieza.scale.set(ancho, alto, fondo);
-        this.guardar(geometria, acabado);
+        this.guardar(geometria, acabado, tono);
     }
 
-    varilla(acabado, inicio, fin, radio) {
+    varilla(acabado, inicio, fin, radio, geometria = 'tubo') {
         const direccion = fin.clone().sub(inicio);
         const longitud = direccion.length();
+        if (longitud < 0.000001) return;
         this.pieza.position.copy(inicio).addScaledVector(direccion, 0.5);
         this.pieza.quaternion.setFromUnitVectors(EJE_Y, direccion.multiplyScalar(1 / longitud));
         this.pieza.scale.set(radio, longitud, radio);
-        this.guardar('tubo', acabado);
+        this.guardar(geometria, acabado);
     }
 
     sombra(x, z, ancho, fondo) {
@@ -228,6 +333,7 @@ class Mobiliario {
     }
 
     terminar() {
+        const color = new THREE.Color();
         for (const [clave, lote] of this.lotes) {
             const instancias = new THREE.InstancedMesh(
                 this.recursos.geometria[lote.geometria],
@@ -236,8 +342,13 @@ class Mobiliario {
             );
             instancias.name = clave;
             lote.matrices.forEach((matriz, indice) => instancias.setMatrixAt(indice, matriz));
+            if (lote.tonos.some(tono => tono !== null)) {
+                lote.tonos.forEach((tono, indice) => instancias.setColorAt(indice, color.setHex(tono ?? 0xffffff)));
+                instancias.instanceColor.needsUpdate = true;
+            }
             instancias.instanceMatrix.needsUpdate = true;
             instancias.computeBoundingSphere();
+            instancias.userData.omitirSombra = ['petalo', 'follaje', 'tallo', 'cristal', 'bordeCristal'].includes(lote.acabado);
             if (lote.acabado === 'sombra') instancias.renderOrder = 1;
             if (lote.acabado === 'destello') instancias.renderOrder = 2;
             this.grupo.add(instancias);
@@ -246,69 +357,110 @@ class Mobiliario {
     }
 }
 
-function silla(m, x, z, giro, asiento, estructura) {
+function silla(m, x, z, giro, asiento, estructura, detalle = true) {
     const cos = Math.cos(giro);
     const sen = Math.sin(giro);
     const local = (geometria, color, dx, y, dz, ancho, alto, fondo, inclinacion = 0) =>
         m.colocar(geometria, color, x + dx * cos + dz * sen, y, z - dx * sen + dz * cos,
             ancho, alto, fondo, giro, inclinacion);
-
+    const punto = (dx, y, dz) => new THREE.Vector3(x + dx * cos + dz * sen, y, z - dx * sen + dz * cos);
+    const liston = (a, b, radio) => m.varilla(estructura, punto(...a), punto(...b), radio, 'rama');
     for (const dx of [-0.19, 0.19]) {
-        local('caja', estructura, dx, 0.225, 0.18, 0.028, 0.45, 0.028);
-        local('caja', estructura, dx, 0.46, -0.18, 0.029, 0.92, 0.029);
+        liston([dx * 1.12, 0.016, 0.23], [dx, 0.45, 0.168], 0.016);
+        liston([dx * 1.1, 0.016, -0.24], [dx, 0.43, -0.16], 0.017);
+        liston([dx, 0.42, -0.16], [dx * 1.07, 0.904, -0.25], 0.018);
+        if (detalle) liston([dx * 1.04, 0.218, 0.195], [dx * 1.04, 0.229, -0.197], 0.010);
     }
-    local('cojin', asiento, 0, 0.455, 0, 0.46, 0.085, 0.46);
-    local('cojin', asiento, 0, 0.815, -0.18, 0.43, 0.26, 0.058, -0.08);
+    local('cojin', asiento, 0, 0.45, 0, 0.447, 0.062, 0.428);
+    if (estructura === 'madera') {
+        local('cojin', estructura, 0, 0.905, -0.246, 0.445, 0.074, 0.045, -0.14);
+        liston([-0.181, 0.489, -0.162], [0.172, 0.863, -0.24], 0.014);
+        liston([0.181, 0.489, -0.156], [-0.172, 0.863, -0.234], 0.014);
+    } else {
+        local('cojin', asiento, 0, 0.779, -0.208, 0.445, 0.297, 0.067, -0.17);
+    }
 }
 
-function vela(m, x, z, y, altura, radio) {
-    m.colocar('disco', 'loza', x, y + altura / 2, z, radio, altura, radio);
-    m.colocar('bola', 'llama', x, y + altura + 0.025, z, radio * 0.28, 0.031, radio * 0.28);
+function vela(m, x, z, y, altura, radio, farol = false) {
+    const base = farol ? y + altura * 0.52 : y;
+    if (farol) {
+        m.colocar('vaso', 'cristal', x, y + altura * 0.58, z, radio * 1.35, altura * 1.18, radio * 1.35);
+        m.colocar('anillo', 'bordeCristal', x, y + altura * 1.15, z, radio * 1.3, radio * 1.3, 1, 0, GIRO_PLANO);
+    }
+    m.colocar('disco', 'loza', x, base + altura * 0.14, z, radio, altura * 0.28, radio);
+    m.colocar('bulbo', 'llama', x, base + altura * 0.32, z, 0.011, 0.029, 0.010, 0, 0, 0.08);
+    m.colocar('plano', 'destello', x, base + altura * 0.32, z + 0.08, 0.27, 0.27, 1);
 }
 
-function flores(m, x, z, y, escala = 1) {
-    m.colocar('copa', 'laton', x, y + 0.09 * escala, z, 0.145 * escala, 0.18 * escala, 0.145 * escala);
-    for (let i = 0; i < 9; i++) {
-        const angulo = i * 2.39996;
-        const radio = Math.sqrt(i) * 0.081 * escala;
+const PALETA_FLORES = [0xffefda, 0xe1c8a9, 0xfff5e7, 0xe8c5bb, 0xf1debc];
+const PALETA_HOJAS = [0x585f42, 0x74775b, 0x888967, 0x46543d];
+
+function flor(m, x, y, z, escala, indice, chica = false) {
+    const angulo = indice * ANGULO_AUREO;
+    const tono = PALETA_FLORES[indice % PALETA_FLORES.length];
+    m.colocar(chica ? 'florChica' : 'flor', 'petalo', x, y, z, escala, escala, escala,
+        angulo, Math.sin(angulo) * 0.74, Math.cos(angulo) * 0.55, tono);
+}
+
+function hoja(m, x, y, z, escala, indice) {
+    const angulo = indice * ANGULO_AUREO;
+    m.colocar('hoja', 'follaje', x, y, z, escala * 0.78, escala, escala,
+        angulo, Math.sin(angulo) * 0.65, Math.cos(angulo) * 0.49, PALETA_HOJAS[indice % PALETA_HOJAS.length]);
+}
+
+function flores(m, x, z, y, escala = 1, semilla = 0) {
+    m.colocar('copa', 'latonOscuro', x, y + 0.062 * escala, z, 0.158 * escala, 0.124 * escala, 0.158 * escala);
+    m.colocar('anillo', 'laton', x, y + 0.128 * escala, z, 0.157 * escala, 0.157 * escala, 1, 0, GIRO_PLANO);
+    for (let i = 0; i < 16; i++) {
+        const angulo = (i + semilla) * ANGULO_AUREO;
+        const radio = Math.sqrt(i) * 0.069 * escala;
         const puntaX = x + Math.cos(angulo) * radio;
-        const puntaZ = z + Math.sin(angulo) * radio;
-        const altura = (0.285 + (i % 3) * 0.043) * escala;
-        m.colocar('bola', 'follaje', puntaX, y + altura - 0.08 * escala, puntaZ,
-            0.13 * escala, 0.045 * escala, 0.077 * escala, angulo);
-        m.colocar('bola', i % 3 === 0 ? 'petalo' : 'blanco', puntaX, y + altura, puntaZ,
-            0.089 * escala, 0.067 * escala, 0.084 * escala);
-        m.colocar('bola', 'loza', puntaX, y + altura + 0.048 * escala, puntaZ,
-            0.047 * escala, 0.032 * escala, 0.04 * escala);
+        const puntaZ = z + Math.sin(angulo) * radio * 0.82;
+        const altura = (0.29 + 0.07 * Math.sin(i * 2.4 + semilla) - radio * 0.28) * escala;
+        m.varilla('tallo', new THREE.Vector3(x, y + 0.11 * escala, z),
+            new THREE.Vector3(puntaX, y + altura, puntaZ), 0.005 * escala, 'rama');
+        hoja(m, puntaX, y + altura - 0.10 * escala, puntaZ, 0.142 * escala, i + semilla);
+        flor(m, puntaX, y + altura, puntaZ, (0.045 + 0.032 * ((i * 3 + 1) % 4) / 3) * escala, i + semilla);
+        flor(m, puntaX - 0.052 * escala, y + altura + 0.044 * escala, puntaZ,
+            0.023 * escala, i + semilla + 1, true);
     }
 }
 
-function mesaDeGala(m, x, z, giro) {
-    m.sombra(x, z, 4.3, 4.1);
+function mesaDeGala(m, x, z, giro, detalle) {
+    m.sombra(x, z, 3.91, 3.86);
     m.colocar('mantel', 'mantel', x, 0.368, z, 1.19, 0.92, 1.19);
     m.colocar('anillo', 'laton', x, 0.8, z, 0.36, 0.36, 1, 0, GIRO_PLANO);
-    flores(m, x, z, 0.8, 1.25);
+    flores(m, x, z, 0.80, 1.23, Math.round((x + 9.5) * 3));
     for (let i = 0; i < 6; i++) {
         const angulo = giro + i * Math.PI / 3;
         const dx = Math.sin(angulo);
         const dz = Math.cos(angulo);
         const plazaX = x + 0.80 * dx;
         const plazaZ = z + 0.80 * dz;
-        silla(m, x + 1.46 * dx, z + 1.46 * dz, angulo + Math.PI, 'lino', 'laton');
-        m.colocar('disco', 'laton', plazaX, 0.805, plazaZ, 0.151, 0.015, 0.151);
-        m.colocar('disco', 'loza', plazaX, 0.819, plazaZ, 0.123, 0.014, 0.123);
-        m.colocar('caja', 'lino', plazaX, 0.833, plazaZ, 0.105, 0.011, 0.047, angulo);
-        m.colocar('caja', 'latonOscuro', plazaX + 0.18 * dz, 0.807, plazaZ - 0.18 * dx,
-            0.018, 0.011, 0.17, angulo);
-        const copaX = x + 0.6 * dx + 0.16 * dz;
-        const copaZ = z + 0.6 * dz - 0.16 * dx;
-        m.colocar('tubo', 'cristal', copaX, 0.861, copaZ, 0.009, 0.106, 0.009);
-        m.colocar('copa', 'cristal', copaX, 0.937, copaZ, 0.047, 0.064, 0.047);
+        silla(m, x + 1.43 * dx, z + 1.43 * dz, angulo + Math.PI + Math.sin(giro + i) * 0.037,
+            'lino', 'madera', detalle);
+        m.colocar('plato', 'laton', plazaX, 0.812, plazaZ, 0.15, 0.025, 0.15);
+        m.colocar('plato', 'loza', plazaX, 0.827, plazaZ, 0.123, 0.026, 0.123);
+        m.colocar('cojin', 'lino', plazaX, 0.843, plazaZ, 0.118, 0.014, 0.063, angulo + 0.12);
+        if (detalle) {
+            for (const lado of [-1, 1]) {
+                m.colocar('cojin', 'acero', plazaX + lado * 0.173 * dz, 0.809, plazaZ - lado * 0.173 * dx,
+                    0.014, 0.009, 0.15, angulo);
+            }
+        }
+        for (const [paso, alto] of detalle ? [[0.154, 0.21], [0.245, 0.16]] : [[0.154, 0.21]]) {
+            const copaX = x + 0.62 * dx + paso * dz;
+            const copaZ = z + 0.62 * dz - paso * dx;
+            m.colocar('disco', 'bordeCristal', copaX, 0.806, copaZ, 0.029, 0.009, 0.029);
+            m.colocar('tubo', 'bordeCristal', copaX, 0.8 + alto * 0.25, copaZ, 0.004, alto * 0.52, 0.004);
+            m.colocar('caliz', 'cristal', copaX, 0.8 + alto * 0.77, copaZ, 0.043, alto * 0.5, 0.043);
+            m.colocar('anillo', 'bordeCristal', copaX, 0.8 + alto * 1.02, copaZ, 0.037, 0.037, 1, 0, GIRO_PLANO);
+        }
     }
     for (let i = 0; i < 3; i++) {
         const angulo = giro + i * Math.PI * 2 / 3;
         vela(m, x + 0.46 * Math.sin(angulo), z + 0.46 * Math.cos(angulo), 0.81,
-            0.12 + 0.047 * i, 0.028);
+            0.13 + 0.054 * i, 0.038, true);
     }
 }
 
@@ -319,55 +471,75 @@ function guirnaldas(m) {
             const x = -11.8 + i * 23.6 / 33;
             const y = 5.4 - 0.94 * (1 - (x / 11.8) ** 2);
             const punto = new THREE.Vector3(x, y, z + 0.13 * Math.sin(i * 0.4));
-            if (anterior) m.varilla('negro', anterior, punto, 0.015);
+            if (anterior) m.varilla('negro', anterior, punto, 0.008);
             anterior = punto;
             if (i === 0 || i === 33) continue;
-            m.colocar('tubo', 'latonOscuro', x, y - 0.038, punto.z, 0.024, 0.069, 0.024);
-            m.colocar('bola', 'filamento', x, y - 0.094, punto.z, 0.034, 0.052, 0.034);
-            m.colocar('plano', 'destello', x, y - 0.094, punto.z + 0.066, 0.35, 0.35, 1);
+            const caida = i % 4 === 0 ? 0.23 + 0.25 * (1 + Math.sin(i * 2.14 + z)) / 2 : 0.046;
+            m.colocar('tubo', 'negro', x, y - caida / 2, punto.z, 0.007, caida, 0.007);
+            m.colocar('tubo', 'latonOscuro', x, y - caida - 0.019, punto.z, 0.022, 0.039, 0.022);
+            m.colocar('bulbo', 'filamento', x, y - caida - 0.069, punto.z, 0.021, 0.034, 0.021);
+            if (i % 4 === 0) m.colocar('caliz', 'cristal', x, y - caida - 0.067, punto.z,
+                0.038, 0.102, 0.038, 0, Math.PI);
+            m.colocar('plano', 'destello', x, y - caida - 0.069, punto.z + 0.05, 0.27, 0.27, 1);
         }
     }
+}
+
+function arcoFloral(m, centro, z, radio, alto, semilla) {
+    const apoyo = 1.28;
+    const puntos = [];
+    for (let i = 0; i < 8; i++) puntos.push(new THREE.Vector3(centro + radio, 0.16 + i * 0.14, z));
+    for (let i = 0; i <= 32; i++) {
+        const angulo = i * Math.PI / 32;
+        puntos.push(new THREE.Vector3(centro + Math.cos(angulo) * radio, apoyo + Math.sin(angulo) * alto, z));
+    }
+    for (let i = 1; i <= 8; i++) puntos.push(new THREE.Vector3(centro - radio, apoyo - i * 0.14, z));
+
+    puntos.forEach((punto, i) => {
+        if (i > 0) m.varilla('latonOscuro', puntos[i - 1], punto, 0.031);
+        const cantidad = Math.sin(i * 0.58 + semilla) > 0.15 ? 6 : 4;
+        for (let j = 0; j < cantidad; j++) {
+            const indice = i * 7 + j + semilla;
+            const angulo = indice * ANGULO_AUREO;
+            const escala = 0.057 + 0.049 * (1 + Math.cos(angulo * 1.3)) / 2;
+            const dispersion = 0.09 + j * 0.042;
+            const x = punto.x + Math.sin(angulo) * dispersion;
+            const y = punto.y + Math.cos(angulo) * dispersion * 0.68;
+            const fondo = punto.z + 0.035 + 0.15 * Math.sin(j * 1.8 + i * 0.86);
+            flor(m, x, Math.max(y, 0.07), fondo, escala, indice, j % 3 !== 0);
+            if (j % 2 === 0) hoja(m, x, Math.max(y - 0.083, 0.08), fondo - 0.045, escala * 1.9, indice);
+        }
+    });
 }
 
 function boda(recursos) {
     const m = new Mobiliario('Boda', recursos);
     for (const lado of [-1, 1]) {
-        for (const [x,z] of [[7.88,-7.6], [7.88,-2.6], [7.88,2.5], [7.88,7.6],
-            [3.5,-5.05], [3.5,4.4], [3.5,8.45]]) {
-            mesaDeGala(m, lado*x, z, (lado*x+z)*.13);
+        for (const [x, z] of [[3.98, 3.64], [8.4, 5.45], [7.9, 1.05], [7.9, -3.17], [4.56, -5.53], [8.52, -7.67]]) {
+            mesaDeGala(m, lado * x, z, (lado * x + z) * 0.13, x < 5);
         }
     }
     const altarZ = -8.75;
-    m.sombra(0, altarZ, 6.6, 4.8);
-    m.colocar('disco', 'lino', 0, 0.073, altarZ, 2.22, 0.14, 1.3);
-    for (const radio of [1.66, 1.84]) {
-        let anterior;
-        for (let i = 0; i <= 20; i++) {
-            const angulo = i * Math.PI / 20;
-            const punto = new THREE.Vector3(Math.cos(angulo) * radio, 1.36 + Math.sin(angulo) * radio, altarZ - 0.5);
-            if (anterior) m.varilla('laton', anterior, punto, 0.025);
-            anterior = punto;
-        }
-        for (const x of [-radio, radio]) {
-            m.colocar('tubo', 'laton', x, 0.744, altarZ - 0.5, 0.03, 1.23, 0.03);
-        }
+    m.sombra(0, altarZ, 7, 4.3);
+    m.colocar('disco', 'lino', 0, 0.077, altarZ, 2.95, 0.15, 1.24);
+    m.colocar('cortina', 'organza', 0, 1.87, altarZ - 0.94, 5.65, 3.44, 1.66);
+    arcoFloral(m, -1.31, altarZ - 0.51, 1.38, 2.02, 4);
+    arcoFloral(m, 1.28, altarZ - 0.39, 1.45, 2.16, 43);
+    m.colocar('cojin', 'mantel', 0, 0.62, altarZ + 0.06, 1.73, 0.085, 0.59);
+    for (const x of [-0.62, 0.62]) {
+        m.colocar('tubo', 'laton', x, 0.38, altarZ + 0.06, 0.034, 0.43, 0.034);
+        flores(m, x, altarZ + 0.15, 0.663, 1.1, x < 0 ? 15 : 20);
     }
-    for (let i = 0; i < 13; i++) {
-        const angulo = (0.32 + i * 0.072) * Math.PI;
-        const x = Math.cos(angulo) * 1.82;
-        const y = 1.34 + Math.sin(angulo) * 1.82;
-        m.colocar('bola', 'follaje', x, y, altarZ - 0.44, 0.25, 0.195, 0.164, i);
-        m.colocar('bola', i % 3 === 0 ? 'petalo' : 'blanco', x, y + 0.09, altarZ - 0.32, 0.13, 0.13, 0.125);
-    }
-    for (const x of [-1.65, 1.65]) flores(m, x, altarZ + 0.52, 0.15, 1.3);
+    for (const x of [-2.64, 2.62]) flores(m, x, altarZ + 0.46, 0.155, 1.48, 13);
     guirnaldas(m);
     return m.terminar();
 }
 
 function iluminacionDeEscenario(m, x, z) {
     m.colocar('caja', 'negro', x, 0.1, z, 0.34, 0.18, 0.35);
-    m.colocar('tubo', 'negro', x, 0.37, z, 0.049, 0.6, 0.049);
-    m.colocar('tubo', 'ciruelaLuz', x, 0.7, z, 0.08, 0.15, 0.08, 0, 0.5);
+    m.colocar('tubo', 'negro', x, 0.35, z, 0.052, 0.43, 0.052);
+    m.colocar('disco', 'negro', x, 0.57, z, 0.11, 0.23, 0.11, 0, 0.79);
+    m.colocar('disco', 'filamento', x, 0.65, z + 0.083, 0.073, 0.023, 0.073, 0, 0.79);
 }
 
 function conferencia(recursos) {
@@ -375,7 +547,7 @@ function conferencia(recursos) {
     m.sombra(0, -8.1, 14.2, 6.4);
     m.colocar('caja', 'negro', 0, 0.185, -8.42, 10.9, 0.36, 4.2);
     m.colocar('caja', 'bordeEscenario', 0, 0.358, -8.42, 10.96, 0.053, 4.26);
-    m.colocar('caja', 'ciruelaLuz', 0, 0.24, -6.297, 10.74, 0.017, 0.023);
+    m.colocar('caja', 'latonOscuro', 0, 0.24, -6.297, 10.74, 0.017, 0.023);
     m.colocar('caja', 'negro', 0, 0.09, -5.99, 2.45, 0.18, 0.7);
     m.colocar('caja', 'bordeEscenario', 0, 0.194, -5.99, 2.45, 0.03, 0.7);
 
@@ -383,20 +555,29 @@ function conferencia(recursos) {
     m.colocar('plano', 'pantalla', 0, 2.38, -9.71, 7.1, 3.4, 1);
     for (const lado of [-1, 1]) {
         const x = 4.28 * lado;
-        m.colocar('caja', 'ciruela', x, 1.85, -9.81, 0.98, 2.89, 0.3);
-        m.colocar('caja', 'ciruelaLuz', x + lado * 0.28, 1.85, -9.64, 0.025, 2.75, 0.017);
-        m.colocar('caja', 'negro', 5.02 * lado, 0.64, -7.17, 0.47, 0.57, 0.52);
+        m.colocar('cortina', 'conferencia', x, 1.91, -9.81, 1.20, 3.04, 0.86);
+        const altavozX = 5.02 * lado;
+        m.colocar('caja', 'negro', altavozX, 0.5, -7.47, 0.52, 0.23, 0.41);
+        m.colocar('tubo', 'negro', altavozX, 0.96, -7.47, 0.027, 0.71, 0.027);
+        m.colocar('cojin', 'negro', altavozX, 1.62, -7.47, 0.36, 0.70, 0.38);
+        for (const y of [1.49, 1.73]) {
+            m.colocar('disco', 'bordeEscenario', altavozX, y, -7.275, 0.105, 0.018, 0.105, 0, Math.PI / 2);
+            m.colocar('disco', 'negro', altavozX, y, -7.261, 0.077, 0.018, 0.077, 0, Math.PI / 2);
+        }
         iluminacionDeEscenario(m, 3.9 * lado, -7.12);
     }
     m.colocar('caja', 'negro', -3.69, 0.431, -7.84, 0.83, 0.12, 0.59);
-    m.colocar('caja', 'lavanda', -3.69, 0.897, -7.84, 0.62, 0.97, 0.45);
+    m.colocar('cojin', 'madera', -3.69, 0.897, -7.84, 0.54, 0.97, 0.39);
     m.colocar('caja', 'negro', -3.69, 1.4, -7.84, 0.83, 0.09, 0.65, 0, 0.09);
     m.colocar('tubo', 'negro', -3.47, 1.54, -7.98, 0.014, 0.23, 0.014, 0, 0.3);
     m.colocar('bola', 'negro', -3.47, 1.65, -8.02, 0.028, 0.026, 0.049);
+    m.colocar('plato', 'negro', 2.9, 0.744, -7.92, 0.31, 0.035, 0.30);
+    m.colocar('tubo', 'acero', 2.9, 0.557, -7.92, 0.028, 0.36, 0.028);
+    m.colocar('vaso', 'cristal', 2.9, 0.807, -7.92, 0.043, 0.091, 0.043);
 
     for (const lado of [-1, 1]) {
         for (const z of [-5.0, -3.86, -2.72, -1.58, 0.2, 1.34, 2.48, 3.62, 4.76, 5.9, 7.04]) {
-            m.sombra(lado * 5.55, z, 4.25, 1.5);
+            m.sombra(lado * 5.17, z, 7.05, 1.25);
             for (let i = 0; i < 9; i++) {
                 const x = 1.23 + i * 0.87;
                 if (Math.abs(z) < 3.1 && x < 3.25) continue;
@@ -411,9 +592,8 @@ function periquera(m, x, z, giro) {
     m.sombra(x, z, 2.93, 2.93);
     m.colocar('disco', 'latonOscuro', x, 0.04, z, 0.32, 0.075, 0.32);
     m.colocar('tubo', 'laton', x, 0.545, z, 0.061, 1.06, 0.061);
-    m.colocar('disco', 'mora', x, 1.095, z, 0.54, 0.092, 0.54);
-    m.colocar('disco', 'latonOscuro', x, 1.139, z, 0.54, 0.014, 0.54);
-    m.colocar('disco', 'ciruela', x, 1.153, z, 0.507, 0.024, 0.507);
+    m.colocar('plato', 'madera', x, 1.097, z, 0.52, 0.065, 0.52);
+    m.colocar('anillo', 'latonOscuro', x, 1.133, z, 0.515, 0.515, 1, 0, GIRO_PLANO);
     for (const lado of [-1, 1]) {
         const dx = Math.cos(giro) * lado;
         const dz = Math.sin(giro) * lado;
@@ -423,19 +603,22 @@ function periquera(m, x, z, giro) {
         m.colocar('tubo', 'laton', tx, 0.36, tz, 0.033, 0.67, 0.033);
         m.colocar('disco', 'mora', tx, 0.719, tz, 0.25, 0.11, 0.25);
         m.colocar('anillo', 'laton', tx, 0.258, tz, 0.213, 0.213, 1, 0, GIRO_PLANO);
-        m.colocar('tubo', 'cristal', x + dx * 0.3, 1.234, z + dz * 0.3, 0.009, 0.104, 0.009);
-        m.colocar('copa', 'bebida', x + dx * 0.3, 1.321, z + dz * 0.3, 0.061, 0.07, 0.061);
+        const copaX = x + dx * 0.305;
+        const copaZ = z + dz * 0.305;
+        m.colocar('tubo', 'bordeCristal', copaX, 1.17, copaZ, 0.005, 0.078, 0.005);
+        m.colocar('caliz', 'cristal', copaX, 1.242, copaZ, 0.063, 0.082, 0.063);
+        m.colocar('copa', 'bebida', copaX, 1.239, copaZ, 0.047, 0.031, 0.047);
+        m.colocar('anillo', 'bordeCristal', copaX, 1.284, copaZ, 0.056, 0.056, 1, 0, GIRO_PLANO);
     }
-    vela(m, x, z, 1.165, 0.102, 0.05);
-    m.colocar('plano', 'destello', x, 1.296, z + 0.088, 0.54, 0.54, 1);
+    vela(m, x, z, 1.111, 0.145, 0.051, true);
 }
 
 function barra(m, x, z) {
     m.sombra(x, z, 6.4, 3.4);
     m.colocar('caja', 'negro', x, 0.5, z, 4.9, 1, 0.89);
-    m.colocar('caja', 'mora', x, 0.56, z + 0.466, 4.87, 0.88, 0.07);
+    m.colocar('caja', 'ciruela', x, 0.56, z + 0.466, 4.87, 0.88, 0.07);
     for (let i = 0; i < 45; i++) {
-        m.colocar('caja', 'ciruela', x - 2.37 + i * 0.108, 0.55, z + 0.51, 0.058, 0.8, 0.061);
+        m.colocar('cojin', 'madera', x - 2.37 + i * 0.108, 0.55, z + 0.51, 0.058, 0.8, 0.061);
     }
     m.colocar('caja', 'latonOscuro', x, 0.143, z + 0.56, 4.85, 0.039, 0.053);
     m.colocar('caja', 'filamento', x, 0.988, z + 0.54, 4.88, 0.024, 0.041);
@@ -445,12 +628,15 @@ function barra(m, x, z) {
         m.colocar('caja', 'latonOscuro', x, y, z - 1, 4.62, 0.06, 0.36);
         m.colocar('caja', 'filamento', x, y - 0.025, z - 0.807, 4.58, 0.016, 0.024);
         for (let i = 0; i < 15; i++) {
-            const botellaX = x - 2.04 + i * 0.29;
-            const altura = 0.17 + (i % 4) * 0.047;
+            const botellaX = x - 2.04 + i * 0.29 + Math.sin(i * 3.71 + y) * 0.059;
+            const altura = 0.24 + (i % 4) * 0.057;
+            const fondo = z - 0.96 + Math.sin(i * 1.7) * 0.082;
+            const radio = 0.066 + 0.018 * (i % 3);
             const color = i % 3 === 0 ? 'vino' : 'bebida';
-            m.colocar('tubo', color, botellaX, y + 0.028 + altura / 2, z - 0.94, 0.055, altura, 0.055);
-            m.colocar('tubo', color, botellaX, y + altura + 0.056, z - 0.94, 0.029, 0.057, 0.029);
-            m.colocar('tubo', 'laton', botellaX, y + altura + 0.085, z - 0.94, 0.028, 0.025, 0.028);
+            m.colocar('botella', color, botellaX, y + 0.028 + altura / 2, fondo, radio, altura, radio);
+            m.colocar('tubo', 'laton', botellaX, y + altura + 0.029, fondo, radio * 0.39, 0.022, radio * 0.39);
+            m.colocar('cojin', 'lino', botellaX, y + altura * 0.48, fondo + radio * 0.93,
+                radio * 1.45, altura * 0.28, 0.006, Math.sin(i * 3.74) * 0.37);
         }
     }
     for (const dx of [-1.88, 1.88]) {
@@ -473,27 +659,30 @@ function salaCoctel(m, x, z) {
     m.colocar('disco', 'laton', x, 0.06, z + 1.15, 0.37, 0.12, 0.37);
     m.colocar('tubo', 'laton', x, 0.29, z + 1.15, 0.073, 0.48, 0.073);
     m.colocar('disco', 'madera', x, 0.525, z + 1.15, 0.59, 0.095, 0.59);
-    vela(m, x - 0.18, z + 1.15, 0.58, 0.17, 0.06);
-    vela(m, x + 0.09, z + 1.15, 0.58, 0.22, 0.062);
+    vela(m, x - 0.18, z + 1.15, 0.58, 0.17, 0.06, true);
+    vela(m, x + 0.09, z + 1.15, 0.58, 0.22, 0.062, true);
 }
 
 function coctel(recursos) {
     const m = new Mobiliario('Cóctel', recursos);
     barra(m, -4.42, -8.65);
     barra(m, 4.42, -8.65);
-    salaCoctel(m, -6.9, 7.5);
-    salaCoctel(m, 6.9, 7.5);
+    salaCoctel(m, -5.5, 4.8);
+    salaCoctel(m, 5.5, 4.8);
 
     for (const lado of [-1, 1]) {
-        for (const [x, z] of [[7.7, -4.65], [4.65, -3.32], [8.6, 0.3], [5.08, 2.25], [8.2, 4.51], [2.95, 5.7], [1.75,-5.5]]) {
+        for (const [x, z] of [[8.1, -5.5], [4.82, -2.94], [8.55, -0.06], [4.28, 1.95], [8.9, 5.05], [2.89, 6.44], [1.85, -5.45]]) {
             periquera(m, lado * x, z, (x + z) * 0.45);
         }
         for (const z of [-7.4, -3.57, 0.24, 4.05, 7.86]) {
             const x = 10.72 * lado;
             m.sombra(x, z, 1.5, 1.5);
-            m.colocar('disco', 'negro', x, 0.066, z, 0.195, 0.13, 0.195);
-            m.colocar('tubo', 'ciruelaLuz', x, 0.827, z, 0.034, 1.48, 0.034);
-            m.colocar('plano', 'destello', x, 0.82, z + 0.083, 0.43, 1.58, 1);
+            m.colocar('cojin', 'negro', x, 0.065, z, 0.29, 0.13, 0.29);
+            m.colocar('tubo', 'negro', x, 0.57, z, 0.027, 0.94, 0.027);
+            m.colocar('copa', 'latonOscuro', x, 1.09, z, 0.119, 0.15, 0.119);
+            m.colocar('vaso', 'cristal', x, 1.19, z, 0.082, 0.16, 0.082);
+            m.colocar('bola', 'ciruelaLuz', x, 1.17, z, 0.033, 0.054, 0.033);
+            m.colocar('plano', 'destello', x, 1.17, z + 0.09, 0.42, 0.44, 1);
         }
     }
     return m.terminar();
