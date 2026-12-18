@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
-import {optica} from './optica.js?v=4'
-import {iluminar} from './luz.js?v=4'
-import {arquitectura,cargarPlanos,encuadre,papel} from './planos.js?v=4'
-import {calle,edificio} from './camara.js?v=4'
+import {optica} from './optica.js?v=5'
+import {iluminar} from './luz.js?v=5'
+import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=5'
+import {calle,edificio,enlace,umbral} from './camara.js?v=5'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -29,16 +29,11 @@ function vestirSala(modelo,modulo,repintar,portal){
   }
   editorial.add(pantalla)
   modelo.scale.set(.75,1,1.2)
-  function mover(grupo,p){
-    grupo.visible=p>.001
-    grupo.scale.y=Math.max(p,.001)
-    grupo.position.y=(1-p)*-.12
-  }
-  return t=>{
-    const a=s(t,10.22,10.95)-s(t,11.1,11.5),b=s(t,11.5,11.93)
-    mover(taller,a)
-    mover(editorial,b)
-    portal.ocupacion.value.set(a,b)
+  // Un montaje por toma. Se disuelven en la óptica sin deformar la geometría.
+  return modo=>{
+    taller.visible=modo===1
+    editorial.visible=modo===2
+    portal.ocupacion.value.set(+taller.visible,+editorial.visible)
   }
 }
 
@@ -58,11 +53,12 @@ export function iniciarVisor(canvas,repintar){
   detalle.wrapS=detalle.wrapT=THREE.RepeatWrapping
   detalle.anisotropy=4
   const lente=optica(renderer,camara)
+  const medir=acotar(canvas)
   const escenas=new Map()
   const portal={ocupacion:{value:new THREE.Vector2()},patio:{value:null},abrir:{value:0},ventana:{value:null},resolucion:{value:new THREE.Vector2()}}
   let proyeccion
   let planos,ancho,alto,giro=0,inicio,origen,ultimo=-1,anterior,marcos
-  let cursor=0,brisa=0,peticion=0,ultimoPuntero=0
+  let cursor=0,peticion=0,ultimoPuntero=0
   const pixels=matchMedia('(pointer: coarse)').matches?1000000:1750000
   const quieto=matchMedia('(prefers-reduced-motion: reduce)')
   const preparar=async nombre=>{
@@ -70,17 +66,17 @@ export function iniciarVisor(canvas,repintar){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=4'):
-        nombre==='claustro'?import('./montajes.js?v=4'):import('./sala.js?v=4')
+      const pieza=callejon?import('./fachada.js?v=5'):
+        nombre==='claustro'?import('./montajes.js?v=5'):import('./sala.js?v=5')
       if(!callejon)planos??=cargarPlanos(repintar)
-      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=4'),pieza])
+      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=5'),pieza])
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)
       escena.add(modelo)
       const luz=iluminar(escena,modelo,nombre,roca,detalle,lente.superficie,
         nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp',repintar)}}:{})
       let animar,trazar
-      if(callejon)await modulo.vestirFachada(modelo,repintar,portal.patio)
+      if(callejon)animar=await modulo.vestirFachada(modelo,repintar,portal.patio)
       else trazar=arquitectura(escena,nombre,planos,repintar)
       if(nombre==='claustro'){
         const montajes=modulo.crearMontajes(repintar)
@@ -110,7 +106,6 @@ export function iniciarVisor(canvas,repintar){
     if(quieto.matches||document.hidden)return
     const diferencia=ultimoPuntero-cursor
     cursor+=diferencia*.19
-    brisa+=Math.abs(diferencia)*.09
     if(Math.abs(diferencia)>.0015){
       repintar()
       peticion=requestAnimationFrame(seguir)
@@ -134,44 +129,47 @@ export function iniciarVisor(canvas,repintar){
   canvas.addEventListener('lostpointercapture',()=>{inicio=undefined})
 
   const cielo=new THREE.Color()
-  // La vista al fondo del zaguán es una ventana al mismo claustro de la visita.
-  // El frustum parte del ojo del visitante y pasa por las esquinas del vano.
+  // Se proyecta el patio al fondo del zaguán. La cámara auxiliar se desplaza
+  // en paralelo a la principal, hasta que las dos ocupan el mismo encuadre.
   const acceso=new THREE.PerspectiveCamera()
   let fondo
   function zaguan(t){
     const patio=escenas.get('claustro')
-    if(t<.72||t>2.32||!patio){
-      fondo?.dispose()
-      fondo=portal.patio.value=null
-      return
+    if(t<1.58||!patio)return
+    if(!fondo){
+      renderer.shadowMap.needsUpdate=true
+      const escala=Math.min(1,1130/Math.max(ancho,alto))
+      fondo=new THREE.WebGLRenderTarget(Math.ceil(ancho*escala),Math.ceil(alto*escala))
     }
-    fondo??=new THREE.WebGLRenderTarget(448,448)
-    const {x,y,z}=camara.position
-    acceso.position.set(3+x,y,11.58+z+7.25)
-    acceso.projectionMatrix.makePerspective(-4.5-x,4.5-x,6.31-y,-2.69-y,z+7.25,88)
-    acceso.projectionMatrixInverse.copy(acceso.projectionMatrix).invert()
+    acceso.copy(camara)
+    acceso.position.x+=enlace.x
+    acceso.position.z+=enlace.z
+    acceso.near=Math.max(.06,camara.position.z+7.22)
+    acceso.updateProjectionMatrix()
+    acceso.updateMatrixWorld()
     patio.trazar(5,1,1)
     patio.modelo.visible=true
-    patio.animar(3)
+    if(patio.animar(3))renderer.shadowMap.needsUpdate=true
     patio.luz(0,0)
-    patio.escena.background.setRGB(.75,.81,.88)
+    patio.escena.background.setRGB(.636,.692,.795)
     renderer.setRenderTarget(fondo)
     renderer.render(patio.escena,acceso)
     renderer.setRenderTarget(null)
     portal.patio.value=fondo.texture
   }
-  function proyectar(t,w,h,desvio){
-    const patio=escenas.get('claustro')
-    if(!patio)return
-    // La copia conserva el antialias y reutiliza los programas ya compilados
-    // para la pantalla. El patio y la sala se dibujan en el mismo fotograma.
+  function copiar(){
     const res=renderer.getDrawingBufferSize(portal.resolucion.value)
     if(!proyeccion||proyeccion.image.width!==res.x||proyeccion.image.height!==res.y){
       proyeccion?.dispose()
       proyeccion=new THREE.FramebufferTexture(res.x,res.y)
-      portal.ventana.value=proyeccion
     }
-    portal.abrir.value=.85*s(t,12.15,12.64)
+    renderer.copyFramebufferToTexture(proyeccion)
+    return proyeccion
+  }
+  function proyectar(t,w,h,desvio){
+    const patio=escenas.get('claustro')
+    if(!patio)return
+    portal.abrir.value=.84*s(t,12.17,12.715)
     patio.modelo.visible=true
     patio.trazar(5,1,1)
     patio.luz(1,0,100,1,100,t)
@@ -179,13 +177,13 @@ export function iniciarVisor(canvas,repintar){
     if(patio.animar(5))renderer.shadowMap.needsUpdate=true
     edificio(camara,w,h,t,desvio,false,marcos[0])
     lente.mostrar(patio.escena,'claustro',1,1)
-    renderer.copyFramebufferToTexture(proyeccion)
+    portal.ventana.value=copiar()
   }
-  return t=>{
-    const nombre=t<2.52?'fachada':t<8.55||t>12.76?'claustro':'sala'
+  return (t,manual=1)=>{
+    const nombre=t<umbral?'fachada':t<8.55||t>12.76?'claustro':'sala'
     const salon=nombre==='sala'
     preparar(nombre)
-    if((t>.55&&t<2.52)||t>11.88)preparar('claustro')
+    if((t>.55&&t<umbral)||t>11.88)preparar('claustro')
     if(t>6.56&&t<8.55)preparar('sala')
     const datos=escenas.get(nombre)
     if(!datos)return false
@@ -198,6 +196,8 @@ export function iniciarVisor(canvas,repintar){
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(pixels/(w*h))))
       renderer.setSize(w,h,false)
       lente.encuadrar()
+      fondo?.dispose()
+      fondo=portal.patio.value=null
       marcos=[encuadre(false,w,h),encuadre(true,w,h)]
       renderer.shadowMap.needsUpdate=true
     }
@@ -210,38 +210,63 @@ export function iniciarVisor(canvas,repintar){
     }
     giro*=Math.exp(-Math.abs(t-ultimo)*3.2)
     const desvio=giro+cursor*(nombre==='fachada'?.135:.17)
-    if(salon&&t>12.15)proyectar(t,w,h,desvio)
+    const fuente=t>2.633&&t<2.734
+    const transicion=salon&&t>12.15
+    const barrido=salon?s(t,10.085,10.89)+s(t,11.075,11.96):0
+    const doble=(barrido>0&&barrido<1)||(barrido>1&&barrido<2)
+    if(transicion)proyectar(t,w,h,desvio)
     else {
       portal.abrir.value=0
-      if(proyeccion){
+      portal.ventana.value=null
+      if(proyeccion&&!doble&&!fuente){
         proyeccion.dispose()
-        portal.ventana.value=proyeccion=null
+        proyeccion=null
       }
     }
     let color=1,noche=0
     if(nombre==='fachada'){
       calle(camara,w,h,t,desvio)
-      luz(0,0,100,1,100,t+brisa)
+      luz(0,0,100,1,100,t)
       zaguan(t)
+      if(animar(t,manual))renderer.shadowMap.needsUpdate=true
     }else{
-      const construccion=salon?s(t,9.06,10.07):
-        s(t,3.06,4.03)-s(t,7.94,8.47)+s(t,12.3,12.72)
-      color=salon?s(t,9.77,10.67):
-        s(t,3.8,4.63)-s(t,7.55,8.17)+s(t,12.3,12.72)
+      const construccion=salon?s(t,9.01,10.04):
+        1-s(t,2.581,2.778)+s(t,3.023,4.017)-s(t,7.972,8.368)+s(t,12.3,12.72)
+      color=salon?s(t,9.833,10.656):
+        1-s(t,2.452,2.715)+s(t,3.85,4.665)-s(t,7.438,8.119)+s(t,12.3,12.72)
       const nivel=trazar(t,construccion,color)
       modelo.visible=construccion>.0001
       const fiesta=s(t,6.08,6.94)-s(t,7.26,7.88)
       noche=.94*(s(t,4.18,5)-s(t,5.06,5.98))+fiesta+s(t,12.3,12.72)
       // El techo de madera se cierra después de que la cámara entre en la sala.
-      const corte=salon?3.6+.35*s(t,10.82,10.98):100
+      const corte=salon?3.6+.49*s(t,10.59,10.86):100
       luz(noche,fiesta,nivel+(salon?4*s(t,10.6,10.8):0),color,corte,t)
+      const adentro=salon?s(t,10.4,10.94):t<3||t>12?1:s(t,4.335,4.823)-s(t,7.27,7.652)
       cielo.setRGB(.036+.6*(1-noche),.022+.67*(1-noche),.065+.73*(1-noche))
-      escena.background.setHex(papel).lerp(cielo,s(color,.34,1))
+      escena.background.setHex(papel).lerp(cielo,s(color,.34,1)*adentro)
       edificio(camara,w,h,t,desvio,salon,marcos[+salon])
-      const cambio=animar(t>12.76?5:t)
-      if(cambio)renderer.shadowMap.needsUpdate=true
+      if(salon){
+        if(doble){
+          animar(Math.floor(barrido))
+          lente.mostrar(escena,nombre,color,noche)
+          copiar()
+        }
+        animar(Math.ceil(barrido))
+      }else{
+        if(animar(t>12.76?5:t))renderer.shadowMap.needsUpdate=true
+        if(fuente){
+          lente.mostrar(escena,nombre,color,noche)
+          copiar()
+        }
+        if(t>2.633&&t<3){
+          modelo.visible=false
+          trazar(t,0,0)
+        }
+      }
     }
-    lente.mostrar(escena,nombre,color,noche)
+    lente.mostrar(escena,nombre,color,noche,proyeccion,doble?barrido%1:0,
+      transicion&&portal.ventana.value?s(t,12.61,12.754):fuente?1-s(t,2.633,2.734):0)
+    medir(camara,t,w,h)
     ultimo=t
     anterior=nombre
     return true

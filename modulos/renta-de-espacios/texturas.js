@@ -1,13 +1,14 @@
 // Las coordenadas se miden en metros del edificio. El grano se mantiene fijo
 // en la piedra al girar la maqueta y la veta sigue la dirección de la duela.
 export const texturas=`
+  varying vec3 coordenada;
   varying vec3 lugar;
   varying vec3 lado;
   uniform sampler2D roca;
   uniform sampler2D detalle;
   uniform sampler2D espejo;
   uniform vec2 resolucionMide;
-  uniform float planoReflejo, materialMide, fiesta, tarde, limite, acabado, corte, viento;
+  uniform float planoReflejo, materialMide, fiesta, tarde, limite, acabado, corte, viento, pulso;
   float azar(vec2 v){
     vec3 h=fract(vec3(v.xyx)*.1031);
     h+=dot(h,h.yzx+33.33);
@@ -40,9 +41,13 @@ export const texturas=`
 
 export const superficie=`
   vec3 p=lugar;
-  if(p.y>limite||p.y>corte||p.y<planoReflejo)discard;
+  float nivel=limite+pulso*dot(p.xz,vec2(.103,.091));
+  if(p.y>nivel||p.y>corte||p.y<planoReflejo)discard;
   vec3 n=abs(lado);
-  vec2 st=n.y>.7?p.xz:vec2(n.z>n.x?p.x:p.z,p.y);
+  vec2 st=n.y>.7?coordenada.xz:vec2(n.z>n.x?coordenada.x:coordenada.z,coordenada.y);
+  #ifdef CARPINTERIA
+    st=coordenada.xy;
+  #endif
   vec3 grano=texture2D(detalle,st*.76).rgb;
   float poro=texture2D(detalle,st*2.67).g;
   float irregular=texture2D(detalle,st*.29).b;
@@ -89,6 +94,9 @@ export const superficie=`
   }else if(materialMide==9.){
     diffuseColor.rgb*=vec3(.97,.996,1.04)*(.945+.115*grano.b+.033*(poro-.5)+.09*(irregular-.5));
     relieve=.00047*(poro+grano.b);
+  }else if(materialMide==15.){
+    roughnessFactor=max(.82,roughnessFactor);
+    diffuseColor.rgb*=.95+.09*grano.g;
   }else if(materialMide==11.){
     diffuseColor.rgb*=.835+.24*grano.g;
     relieve=.00033*poro;
@@ -127,11 +135,12 @@ export const reflejos=`
     outgoingLight*=1.-.45*smoothstep(1.28,1.71,r);
   }else if(materialMide==13.){
     float rebote=pow(abs(reflect(-ojo,lado).y),6.);
-    outgoingLight+=vec3(.19,.166,.145)*rebote+.07*fresnel;
+    outgoingLight+=(vec3(.16,.133,.119)*rebote+.056*fresnel)*(1.-roughnessFactor);
   }
 `
 
 export function tipo(nombre){
+  if(/^Aristoteles_(Patina|Pintura_)/.test(nombre))return 15
   if(/Agua de la fuente/.test(nombre))return 12
   if(/costura/.test(nombre))return 14
   if(/Pendón/.test(nombre))return 8

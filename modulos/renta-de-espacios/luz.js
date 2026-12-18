@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {texturas,superficie,reflejos,tipo} from './texturas.js?v=4'
+import {texturas,superficie,reflejos,tipo} from './texturas.js?v=5'
 
 const patio=`
   vec2 q=abs(p.xz);
@@ -41,9 +41,9 @@ const maqueta = `
     vec3 yeso=papel*orientacion;
     float interior=1.-smoothstep(.025,.44,p.y);
     yeso*=1.-.09*interior;
-    float frente=smoothstep(limite-.09,limite,p.y);
+    float frente=smoothstep(nivel-.12,nivel,p.y)*smoothstep(.09,.35,limite);
     yeso=mix(yeso,vec3(.4,.74,.075),frente*.8);
-    float barniz=smoothstep(-.17,.22,acabado*1.64-.44-.43*p.y/10.-.014*p.x);
+    float barniz=smoothstep(-.31,.31,acabado*1.66-.34-.42*p.y/10.-.014*p.x-.009*p.z);
     outgoingLight=mix(yeso,outgoingLight,barniz);
   }
 `
@@ -58,10 +58,7 @@ const calle=`
   outgoingLight*=sombra*(1.-.72*profundidad*portal);
   outgoingLight+=vec3(.052,.029,.017)*profundidad*portal*exp(-abs(p.y-3.42)*1.6);
   outgoingLight+=vec3(.09,.055,.037)*smoothstep(5.,12.,p.y)*smoothstep(-3.,8.,p.x);
-  if(materialMide==8.){
-    float eje=p.x>14.6?-p.z:p.x;
-    outgoingLight=outgoingLight*.86+diffuseColor.rgb*(.26+.069*cos(14.*eje+.6*p.y+viento*3.));
-  }
+  if(materialMide==8.)outgoingLight=outgoingLight*.85+diffuseColor.rgb*.265;
   if(profundidad>.01&&portal>0.){
     float tramo=min(abs(p.z+2.7),abs(p.z+4.75));
     float distancia=length(vec3(p.x,p.y-3.71,tramo));
@@ -81,13 +78,15 @@ const salon=`
   float sombra=1.-pared*(.43*(1.-smoothstep(.0,.84,y))+.44*techo);
   float rebote=.18*(1.-smoothstep(.25,2.3,y));
   outgoingLight*=sombra*(1.-.38*esquina)*(.83+.19*focos+.07*irregular+rebote);
-  outgoingLight+=vec3(.28,.23,.165)*focos*techo*pared*(1.-.73*esquina);
+  if(materialMide==9.||materialMide==3.){
+    outgoingLight+=vec3(.28,.23,.165)*focos*techo*pared*(1.-.73*esquina);
+  }
   if(materialMide==10.){
-    vec2 contacto=texture2D(sombras,vec2(.5+p.x/6.,.5-p.z/12.)).rg;
+    vec2 contacto=texture2D(sombras,vec2(.5+p.x/6.,.5+p.z/12.)).rg;
     float peso=dot(contacto,smoothstep(vec2(.12),vec2(1.),ocupacion));
     outgoingLight*=clamp(1.-1.07*peso,.085,1.);
   }
-  if(materialMide==5.) outgoingLight=vec3(2.8,2.57,2.25);
+  if(materialMide==5.) outgoingLight=mix(vec3(.63,.61,.58),vec3(2.35,2.14,1.94),smoothstep(10.58,10.92,viento));
 `
 
 export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,muebles) {
@@ -108,9 +107,17 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
     Object.assign(sombra.camera,{left:-21,right:21,bottom:-20,top:22,near:.5,far:62})
     sombra.camera.updateProjectionMatrix()
   }
-  const variables={...muebles,...superficieOptica,detalle:{value:detalle},roca:{value:roca},tarde:{value:0},fiesta:{value:0},
+  const variables={pulso:{value:0},...muebles,...superficieOptica,detalle:{value:detalle},roca:{value:roca},tarde:{value:0},fiesta:{value:0},
     limite:{value:100},acabado:{value:1},corte:{value:100},viento:{value:0}}
   const acabado=exterior?calle:interior?salon:patio
+  // En los batientes la veta pertenece a la hoja y gira con ella.
+  if(exterior)for(const id of ['HojaIzquierda_MIDE','HojaDerecha_MIDE']){
+    modelo.getObjectByName(id)?.traverse(m=>{
+      if(!m.isMesh||tipo(m.material.name)!==3)return
+      m.material=m.material.clone()
+      m.material.defines={...m.material.defines,CARPINTERIA:1}
+    })
+  }
   const listos=new Set()
   modelo.traverse(m=>{
     if(!m.isMesh)return
@@ -121,16 +128,15 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
     listos.add(mat)
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,variables,{materialMide:{value:tipo(mat.name)}})
-      shader.vertexShader='varying vec3 lugar; varying vec3 lado; uniform float viento; uniform float materialMide;\n'+shader.vertexShader.replace(
+      shader.vertexShader='varying vec3 lugar; varying vec3 lado; varying vec3 coordenada;\n'+shader.vertexShader.replace(
         '#include <project_vertex>',
         `lugar = (modelMatrix * vec4(transformed,1.)).xyz;
-        lado = normalize(mat3(modelMatrix)*objectNormal);
-        if(materialMide==8.||materialMide==14.){
-          float suelto=sin(3.14159*clamp((8.04-lugar.y)/3.42,0.,1.));
-          float onda=suelto*(.056*sin(lugar.y*4.+viento*7.+lugar.x*3.1)+.027*cos(viento*11.+lugar.x*5.));
-          if(lugar.x>14.6)transformed.x+=onda/max(.00001,length(modelMatrix[0].xyz));
-          else transformed.z+=onda/max(.00001,length(modelMatrix[2].xyz));
-        }
+        lado = inverseTransformDirection(normalMatrix*objectNormal,viewMatrix);
+        #ifdef CARPINTERIA
+          coordenada = transformed*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+        #else
+          coordenada = lugar;
+        #endif
         #include <project_vertex>`)
       shader.fragmentShader=(interior?'uniform sampler2D sombras; uniform vec2 ocupacion;\n':'')+texturas+shader.fragmentShader
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+superficie)
@@ -141,6 +147,8 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
   const dia=new THREE.Color(0xfff8e6), oro=new THREE.Color(0xffd69d), rosa=new THREE.Color(0xc792ff)
   const blanco=new THREE.Color(0xf8faff), tarde=new THREE.Color(0xffcb92), noche=new THREE.Color(0xa397ed)
   return (atardecer,coctel,nivel=100,color=1,corte=100,viento=0)=>{
+    const maximo=interior?3.61:13.1
+    variables.pulso.value=nivel<maximo?Math.sin(Math.PI*nivel/maximo):0
     variables.limite.value=nivel
     variables.acabado.value=color
     variables.corte.value=corte

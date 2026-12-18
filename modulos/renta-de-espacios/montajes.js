@@ -298,6 +298,7 @@ function crearRecursos(repintar) {
 // partes de un mueble (incluida su sombra) para moverlas como un solo cuerpo.
 const movimientos = {
     escenario: { demora: 0, giro: 0, recorrido: 0 },
+    proyeccion: { demora: 0, giro: 0, recorrido: 0 },
     mesa: { demora: 0, giro: 0.32, recorrido: 0.64 },
     silla: { demora: 1.8, giro: 0.71, recorrido: 0.85 },
     barra: { demora: 0, giro: 0.09, recorrido: 0.86 },
@@ -400,6 +401,13 @@ class Mobiliario {
         // Cada mueble espera a que su zona quede libre en la escena anterior.
         // La primera entrada y la última salida disponen del intervalo completo.
         for (const ancla of this.anclajes) {
+            if (ancla.perfil === movimientos.proyeccion) {
+                ancla.entrada = inicio + .18;
+                ancla.llegada = inicio + .58;
+                ancla.salida = salida;
+                ancla.retirada = salida + .29;
+                continue;
+            }
             const f = ancla.fase;
             ancla.entrada = inicio + (listo - inicio) * (abre ? 0.62 * f : 0.20 + 0.49 * f);
             ancla.llegada = ancla.entrada + (listo - inicio) * (abre ? 0.38 : 0.31);
@@ -425,6 +433,12 @@ class Mobiliario {
             if (!ancla.cambio) continue;
             mover = true;
             ancla.escala = escala;
+            if (ancla.perfil === movimientos.proyeccion) {
+                // La gráfica se descubre con la lona, sin estirar la marca.
+                const textura = this.recursos.acabado.pantalla.map;
+                textura.repeat.y = escala;
+                textura.offset.y = 1 - escala;
+            }
             if (escala > 0) transformar(ancla);
         }
         this.grupo.visible = visible;
@@ -462,6 +476,9 @@ const matriz = new THREE.Matrix4();
 const escalaLocal = new THREE.Vector3();
 function transformar({ x, z, perfil, escala, matriz }) {
     if (escala === 1) return matriz.identity();
+    if (perfil === movimientos.proyeccion) {
+        return matriz.makeScale(1, escala, 1).setPosition(0, 4.18 * (1 - escala), 0);
+    }
     if (perfil === movimientos.cable) {
         // El tendido se despliega entre dos anclajes a 5.4 m sin soltar los extremos.
         return matriz.makeScale(1, escala, escala).setPosition(0, 5.4 * (1 - escala), z * (1 - escala));
@@ -697,8 +714,11 @@ function conferencia(recursos) {
     m.colocar('caja', 'negro', 0, 0.09, -5.99, 2.45, 0.18, 0.7);
     m.colocar('caja', 'bordeEscenario', 0, 0.194, -5.99, 2.45, 0.03, 0.7);
 
+    const tarima = m.anclaje;
+    m.anclar(0, -9.82, 'proyeccion');
     m.colocar('caja', 'negro', 0, 2.38, -9.82, 7.3, 3.6, 0.2);
     m.colocar('plano', 'pantalla', 0, 2.38, -9.71, 7.1, 3.4, 1);
+    m.anclaje = tarima;
     for (const lado of [-1, 1]) {
         const x = 4.28 * lado;
         m.colocar('cortina', 'conferencia', x, 1.91, -9.81, 1.20, 3.04, 0.86);

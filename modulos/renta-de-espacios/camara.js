@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {sobrePlano} from './planos.js?v=4'
+import {sobrePlano} from './planos.js?v=5'
 const {smoothstep:s,lerp:L,clamp}=THREE.MathUtils
 const grados=180/Math.PI
 
@@ -11,17 +11,42 @@ function toma(camara,w,h,fov,cx,cy,x,y,z,ox,oy,oz,giro){
   camara.updateMatrixWorld()
 }
 
+export const umbral=2.34
+export const enlace={x:.56,z:18.83}
+
 export function calle(camara,w,h,t,giro){
   const movil=w<=h
-  const abre=s(t,-.04,1.09),entra=s(t,.92,2.05),cruza=s(t,1.96,2.52)
+  const abre=s(t,-.04,1.1),entra=s(t,.86,1.98)
+  const avance=clamp((t-1.97)/(umbral-1.97),0,1)
+  // Salir del zaguán con velocidad para empalmar con el avance por el patio.
+  const cruza=avance*avance*(2.43-1.43*avance)
   const x=L(movil?1.85:.52,movil?26.4:25.6,abre)*(1-entra)
   const y=L(movil?4.18:4.45,2.5,abre)-.69*entra
-  const z=L(movil?5.73:4.94,movil?23.6:19.6,abre)-(movil?18.96:14.96)*entra-11.64*cruza
-  const cx=movil?L(.7,.5,abre):L(.735,.387,abre)+.28*entra-.167*cruza
-  const cy=movil?.407-.057*abre+.07*entra+.08*cruza:.447+.043*abre
+  const z=L(L(movil?5.73:4.94,movil?23.6:19.6,abre),movil?6.15:5.15,entra)-(movil?13.25:12.25)*cruza
+  const centro=s(t,1.985,2.29)
+  const cx=movil?L(.7,.5,abre):L(L(.735,.387,abre)+.276*entra,.5,centro)
+  const cy=movil?.407-.057*abre+.042*entra+.108*centro:L(.447,.5,abre)
   const fov=movil?66+8*entra:clamp(83*h/w,36,69)
-  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)+(movil?9.45:9)*abre*(1-entra),6.16-.2*abre-3.64*entra-.51*cruza,
-    .5-.75*abre-7.3*cruza,giro*.32*(1-cruza))
+  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)+(movil?9.45:9)*abre*(1-entra),
+    6.16-.2*abre-3.65*entra-.5*centro,.5-.75*abre-10.5*cruza,giro*.32*(1-centro))
+}
+
+// Al elevarse sobre la fuente, la cámara conserva el centro de los anillos.
+// El último fotograma cenital es la proyección del plano a idéntica escala.
+function fuente(camara,w,h,t,radioPlano,cenital,cx,cy){
+  const giro=s(t,umbral,2.64)
+  const vuelo=s(t,2.418,2.739)
+  const trazo=s(t,2.551,2.951)
+  const fov=L(w<=h?74:clamp(83*h/w,36,69),cenital,vuelo)
+  const radio=4.9+6.83*Math.pow(1-clamp((t-umbral)/.321,0,1),1.64)
+  const z=radio*Math.cos(vuelo*Math.PI*.5)
+  const x=enlace.x*(1-giro)+.54*Math.sin(Math.PI*giro)
+  const y=L(1.81,5.7,vuelo)*Math.pow(radioPlano/5.7,trazo)
+  const objetivo=L(enlace.x,0,s(t,umbral,2.481))
+  const hacia=L(1.81,.35,s(t,umbral,2.56))
+  camara.up.set(0,1-vuelo,-vuelo)
+  toma(camara,w,h,fov,cx,cy,x,y,z,objetivo,hacia,0,0)
+  camara.up.set(0,1,0)
 }
 
 // La proyección cenital y la vista interior comparten el mismo pivote.
@@ -32,18 +57,23 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   const t=regreso?5:tiempo
   const mapa=sobrePlano(salon,t,w,h,marco)
   const intro=salon?t-9:Math.min(t-3,(8.5-t)*1.64)
-  const maqueta=s(intro,.015,1.035)
-  const descenso=s(intro,.92,1.97)
-  const punto=s(intro,.93,1.54)
+  const maqueta=s(intro,-.026,1.08)
+  const descenso=s(intro,.91,1.999)
+  // Alcanzar el interior del perímetro antes de bajar del nivel de la cornisa.
+  const punto=1-Math.pow(1-descenso,salon?3.24:5.34)
   const flotar=s(t,7,8.04)
   const retorna=!salon&&t>7
   const apertura=salon?6.9:17.5
   const cenital=clamp(48*h/w,26,55)
   const fovLocal=salon?(movil?69:clamp(75*h/w,38,62)):(movil?78:clamp(96*h/w,44,72))
   const fov=L(L(cenital,movil?65:50,maqueta),fovLocal,descenso)
-  const anchoVista=salon?(movil?Math.max(18,35.7*w/h):Math.max(30,21.4*w/h)):
+  const anchoVista=salon?(movil?Math.max(16.6,31*w/h):Math.max(26,19.6*w/h)):
     (movil?Math.max(57,112*w/h):Math.max(85,68*w/h))
   const radio0=mapa.ancho*h/w/(2*Math.tan(cenital/2/grados))
+  if(t<3&&!regreso){
+    fuente(camara,w,h,t,radio0,cenital,mapa.centro,mapa.altura)
+    return
+  }
   const radio1=anchoVista*h/w/(2*Math.tan(fov/2/grados))
   const radio=Math.exp(L(Math.log(radio0),Math.log(Math.max(radio1,apertura)),maqueta))
   // Giro de cuarto de vuelta al entrar en la sala. El rectángulo largo
@@ -60,12 +90,12 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   const eje=L(mapa.altura,movil?ejeMovil:.418,maqueta)
   let x,y,z,ox,oy,oz,u,v
   if(salon){
-    const editorial=s(t,10.98,12.1),libro=s(t,12,12.82)
-    x=L(.32,-.24,editorial)*(1-libro)
-    y=1.59-.04*editorial+.63*libro
-    z=5.36-.13*editorial-9.57*libro
+    const editorial=s(t,10.97,12.06),libro=s(t,12.04,12.9)
+    x=L(.11,-.27,editorial)*(1-libro)+.58*Math.sin(editorial*Math.PI)
+    y=1.395+.15*editorial+.63*libro+.27*Math.sin(editorial*Math.PI)
+    z=5.48-.34*editorial-9.52*libro
     ox=0
-    oy=1.06+.39*editorial+.725*libro
+    oy=1.22+.23*editorial+.725*libro
     oz=-2.28-2.54*libro
     u=movil?.5:.366+.27*editorial-.136*libro
     v=movil?.336+.164*libro:.49
@@ -90,11 +120,12 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
     }
   }
   // La cámara entra desde arriba antes de inclinarse a la altura de la vista.
-  const interior=s(intro,1.33,1.97)
+  const interior=s(intro,1.06,1.99)
   const fx=L(posX,x,punto),fz=L(posZ,z,punto)
-  const fy=L(posY,y,descenso)
+  const fy=(posY+2.7)*Math.pow((y+2.7)/(posY+2.7),descenso)-2.7
   camara.up.set(-Math.sin(azimut)*(1-maqueta),maqueta,-Math.cos(azimut)*(1-maqueta)).normalize()
-  toma(camara,w,h,fov,L(centro,u,descenso),L(eje,v,descenso),fx,fy,fz,
+  const acercar=salon?3.1*s(t,11,11.94):0
+  toma(camara,w,h,fov-acercar,L(centro,u,descenso),L(eje,v,descenso),fx,fy,fz,
     L(0,ox,interior),L(altura,oy,interior),L(0,oz,interior),
     giro*.53*descenso*(1-s(t,12,12.76)))
   camara.up.set(0,1,0)

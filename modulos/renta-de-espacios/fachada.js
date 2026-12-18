@@ -79,7 +79,7 @@ export async function vestirFachada(modelo,repintar,patio) {
   const marca=texturaMarca(logo)
   modelo.traverse(m=>{
     if(!m.isMesh||!m.material.name.includes('verde MIDE'))return
-    // gltfpack elimina los UV sin textura en el GLB. Se reconstruyen sobre los pliegues.
+    // gltfpack elimina los UV sin textura en el GLB. Se reconstruyen entre las barras de cada pendón.
     const posiciones=m.geometry.attributes.position
     const uv=new Float32Array(posiciones.count*2)
     const v=new THREE.Vector3()
@@ -101,39 +101,43 @@ export async function vestirFachada(modelo,repintar,patio) {
   placa.receiveShadow=true
   modelo.add(placa)
 
-  // El umbral se ilumina hasta llenar el encuadre con el papel de la planta baja.
+  // El patio entra en el hueco del zaguán con el mismo punto de fuga que la calle.
   const salida=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.ShaderMaterial({
     uniforms:{patio},
     vertexShader:`
-      varying vec2 p;
+      varying vec4 clip;
       void main(){
-        p=position.xy;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        clip=gl_Position;
       }`,
     fragmentShader:`
       uniform sampler2D patio;
-      varying vec2 p;
+      varying vec4 clip;
       void main(){
-        float distancia=length(p);
-        float zoom=smoothstep(.2,3.8,7.25+cameraPosition.z);
-        float radio=distancia/mix(.15,1.,zoom);
-        float r=abs(radio-.45);
-        r=min(r,min(abs(radio-.51),min(abs(radio-1.),abs(radio-1.12))));
-        float trazo=1.-smoothstep(.005,.005+fwidth(radio),r);
-        float guia=sin(24.*atan(p.y,p.x));
-        trazo=max(trazo,step(.964,guia)*step(1.,radio)*step(radio,1.1));
-        vec3 marfil=vec3(.9131,.8632,.7379);
-        vec3 color=mix(marfil,vec3(.045,.086,.032),trazo*zoom);
-        color=mix(color,vec3(.23,.49,.047),1.-smoothstep(.058,.072,radio));
-        float sol=1.-smoothstep(-2.,2.35,cameraPosition.z);
-        vec3 fondo=vec3(.024,.013,.007)+vec3(.046,.015,.004)*cos(p.y*.6);
-        vec3 arcos=texture2D(patio,p/9.+.5).rgb;
-        fondo+=arcos*1.34*(1.-smoothstep(5.,14.,cameraPosition.z));
-        color=mix(fondo,color,sol);
-        gl_FragColor=vec4(color,1.);
+        vec2 uv=clip.xy/clip.w*.5+.5;
+        gl_FragColor=vec4(texture2D(patio,uv).rgb,1.);
         #include <colorspace_fragment>
       }`
   }))
   salida.position.set(0,1.81,-7.25)
   modelo.add(salida)
+
+  const izquierda=modelo.getObjectByName('HojaIzquierda_MIDE')
+  const derecha=modelo.getObjectByName('HojaDerecha_MIDE')
+  const {smootherstep:suave,lerp}=THREE.MathUtils
+  const angulo=THREE.MathUtils.degToRad(86)
+  let previo
+  return (t,manual)=>{
+    // El segundo batiente se retrasa por el encuentro de las dos hojas.
+    // Una vez que el visitante deja atrás el barrido, se cierran a su espalda.
+    const cerrar=suave(t,2.215,2.375)
+    const control=suave(t,1.67,1.97)*(1-suave(t,2,2.143))
+    const a=lerp(suave(t,1.61,1.98),manual,control)*(1-suave(cerrar,.09,1))
+    const b=lerp(suave(t,1.68,2.01),manual,control)*(1-suave(cerrar,0,.91))
+    izquierda.rotation.y=angulo*a
+    derecha.rotation.y=-angulo*b
+    const cambio=previo!==a+b
+    previo=a+b
+    return cambio
+  }
 }

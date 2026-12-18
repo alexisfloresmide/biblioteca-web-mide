@@ -61,6 +61,9 @@ const revelar=`
   uniform float fuerza;
   uniform float noche;
   uniform float carta;
+  uniform sampler2D toma;
+  uniform float barrido,empalme;
+  uniform vec2 foco;
   void main(){
     vec2 uv=uvPantalla;
     vec3 rgb=texture2D(color,uv).rgb;
@@ -91,6 +94,19 @@ const revelar=`
       rgb=mix(rgb,x,fuerza);
     }else if(carta>0.){
       rgb*=mix(1.,texture2D(contacto,uv).a,carta*.25);
+    }
+    if(barrido>0.||empalme>0.){
+      vec3 anterior=sRGBTransferEOTF(texture2D(toma,uv)).rgb;
+      // El proyector cambia el montaje con una onda de luz desde el escenario.
+      // Las dos tomas usan exactamente la misma óptica, posición y escala.
+      if(barrido>0.){
+        vec2 d=uv-foco;
+        float r=length(d*vec2(.72,1.))-.09*d.y;
+        float frente=barrido*1.58-.21-r;
+        float mezcla=smoothstep(-.17,.17,frente);
+        rgb=mix(anterior,rgb,mezcla);
+        rgb+=vec3(.085,.055,.022)*(1.-smoothstep(.0,.14,abs(frente)));
+      }else rgb=mix(rgb,anterior,empalme);
     }
     gl_FragColor=vec4(rgb,1.);
     #include <colorspace_fragment>
@@ -126,6 +142,7 @@ export function optica(renderer,camara){
     color:{value:escena.texture},profundidad:{value:escena.depthTexture},
     contacto:{value:sombra.texture},inversa:{value:camara.projectionMatrixInverse},
     pixel:{value:new THREE.Vector2()},radio:{value:0},escala:{value:0},
+    toma:{value:null},barrido:{value:0},empalme:{value:0},foco:{value:new THREE.Vector2()},
     fuerza:{value:0},noche:{value:0},carta:{value:0}
   }
   const contacto=pasada(oclusion,u),acabado=pasada(revelar,u)
@@ -137,7 +154,15 @@ export function optica(renderer,camara){
     reflejo.setSize(Math.ceil(w*f),Math.ceil(h*f))
     u.pixel.value.set(1/w,1/h)
   }
-  function mostrar(mundo,nombre,color,noche){
+  const punto=new THREE.Vector3()
+  function mostrar(mundo,nombre,color,noche,copia=null,barrido=0,empalme=0){
+    u.toma.value=copia
+    u.barrido.value=barrido
+    u.empalme.value=empalme
+    if(barrido){
+      punto.set(0,2.174,-4.824*1.2).project(camara)
+      u.foco.value.set(.5+.5*punto.x,.5+.5*punto.y)
+    }
     const sala=nombre==='sala', exterior=nombre==='fachada'
     const brillo=THREE.MathUtils.smoothstep(color,.18,.92)
     // La cámara virtual bajo el espejo conserva el punto de fuga de la real.
