@@ -2,11 +2,12 @@
 
 [Explorar el recorrido](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/renta-de-espacios/)
 
-El recorrido de 14 vistas empieza con una fotografía de un banquete en el MIDE. La cámara se acerca a los pendones de Tacuba 17, atraviesa el portón y da paso al plano de la planta baja. Los planos de los dos pisos permiten entrar directamente a cada espacio. Al avanzar cambian la iluminación, el encuadre y el mobiliario. El patio muestra una boda, una conferencia y un cóctel. La Sala Aristóteles muestra un taller y una presentación editorial.
+El recorrido de 14 vistas empieza frente a un pendón del MIDE en Tacuba 17. La cámara abre el encuadre, cruza la puerta y desciende al plano de la planta baja. Alrededor de la fuente se levantan las arcadas. Aparecen los materiales, la luz y los montajes para boda, conferencia y cóctel. El patio vuelve al papel para dar paso al tercer piso. En la Sala Aristóteles, las mesas de taller ceden su lugar a una presentación editorial. La cámara atraviesa la pantalla y regresa al patio iluminado.
 
 ## Uso
 
-- Desplázate por la página o usa las flechas y las teclas de avance y retroceso. Arrastra en horizontal para cambiar el punto de vista.
+- Desplázate por la página o arrastra la barra de tiempo para construir o desmontar cada escena. Las flechas permiten avanzar por capítulos. Arrastra en horizontal sobre la maqueta para girarla.
+- Pulsa **Reproducir** para ver el recorrido completo en unos 88 segundos. Puedes pausarlo en cualquier punto, volver a controlar la cámara y reanudar desde ahí.
 - Abre **Espacios y eventos** para ir directamente a un montaje. Pulsa los m² o el aforo para consultar las dimensiones y los servicios del recinto.
 - **Ver fotos** abre imágenes del museo y de eventos reales. Dentro de la galería funcionan las flechas izquierda y derecha. Esc cierra el diálogo.
 - **Cotizar evento** prepara un correo para mievento@mide.org.mx. El visitante revisa y envía la solicitud desde su aplicación de correo. La página no guarda los datos ni confirma una reserva.
@@ -22,12 +23,13 @@ La [página 9 del folleto](https://www.mide.org.mx/api/files/file/Brochure_Renta
 - **Claustro Principal, aproximadamente 460 m²**. Se tomó el patio central de unos 21.5 × 21.5 m, incluida la fuente y sin los corredores.
 - **Sala Aristóteles, aproximadamente 72 m²**. Se tomó como referencia el recinto de unos 12 × 6 m rotulado «Auditorio I». Eventos debe confirmar la equivalencia y las medidas. El plano interactivo señala esa ubicación provisional.
 
-Estas cifras orientan la elección del espacio. Para contratar o preparar un montaje, confirma la superficie útil con Eventos. Cuando lleguen las medidas, actualiza `m2`, `lados` y `nota` en `espacios.js`, y revisa la zona de cada plano en `estilos.css`. La tarima es equipo opcional.
+Estas cifras orientan la elección del espacio. Para contratar o preparar un montaje, confirma la superficie útil con Eventos. Cuando lleguen las medidas, actualiza `m2`, `lados` y `nota` en `espacios.js`, y revisa la zona de cada plano en `estilos.css` y `planos.js`. La tarima es equipo opcional.
 
 ## Edición
 
 - `espacios.js` contiene los textos, fichas y fotografías de cada etapa. Los datos se basan en la [página de renta del MIDE](https://www.mide.org.mx/renta-de-espacios) y el [folleto del museo](https://www.mide.org.mx/api/files/file/Brochure_Renta_de_Espacios_MIDE.pdf). Para la Sala Aristóteles se usa el aforo de la página vigente.
 - Los modelos de Blender, el dibujo y las distribuciones son ilustrativos. El número de sillas dibujadas no determina el aforo. La web superpone el logotipo institucional a la tela de los pendones y a la placa del museo.
 - `recorrido.js` coordina el desplazamiento, la navegación accesible, las fotografías y el correo. `estilos.css` controla el encuadre del texto y los diálogos.
-- `visor.js` dirige la cámara y la sustitución de montajes. `luz.js` controla las texturas y la luz. `fachada.js` completa la entrada, `montajes.js` crea el mobiliario del patio y `sala.js` incorpora la proyección.
-- `lib/` incluye [Three.js](https://threejs.org/) con GLTFLoader, [Meshoptimizer](https://github.com/zeux/meshoptimizer) y [GSAP](https://gsap.com/) con ScrollTrigger. Se sirven desde el mismo sitio. La portada usa AVIF con alternativa WebP. Three.js y los tres modelos GLB comprimidos se cargan por etapas al iniciar el recorrido. El visor dibuja al cambiar la vista. Sin WebGL 2, con ahorro de datos o si falla el modelo se mantienen las fotografías y los controles. Con movimiento reducido se presentan vistas fijas.
+- `titulos.js` anima las letras con GSAP. `camara.js` define el recorrido y sincroniza la perspectiva con el plano. `planos.js` proyecta los SVG y traza las aristas extraídas de cada modelo en `assets/claustro.bin` y `assets/sala.bin`. Al sustituir los modelos hay que volver a exportar esos contornos.
+- `visor.js` coordina las escenas 3D y la proyección en vivo del patio. `luz.js` controla los materiales, el paso de maqueta a espacio y la luz. `fachada.js` completa la entrada, `montajes.js` crea el mobiliario del patio y `sala.js` incorpora la proyección.
+- `lib/` incluye [Three.js](https://threejs.org/) con GLTFLoader, [Meshoptimizer](https://github.com/zeux/meshoptimizer) y [GSAP](https://gsap.com/) con ScrollTrigger. Se sirven desde el mismo sitio. El primer fotograma del modelo se sirve en AVIF con alternativa WebP. Three.js y los tres modelos GLB comprimidos se cargan por etapas al iniciar el recorrido. El visor dibuja al cambiar la vista. Sin WebGL 2, con ahorro de datos o si falla el modelo se mantienen las fotografías y los controles. Con movimiento reducido se presentan vistas fijas.

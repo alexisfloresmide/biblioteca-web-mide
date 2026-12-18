@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#261e15">
   <link rel="preload" href="assets/SharpGrotesk-Medium20.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="assets/mide-blanco.svg">
-  <link rel="preload" as="image" type="image/avif" href="assets/portada.avif" media="(orientation: landscape)" fetchpriority="high">
-  <link rel="preload" as="image" type="image/avif" href="assets/portada-vertical.avif" media="(orientation: portrait)" fetchpriority="high">
-  <link rel="stylesheet" href="estilos.css?v=2">
+  <link rel="preload" as="image" type="image/avif" href="assets/inicio.avif" media="(orientation: landscape)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" href="assets/inicio-vertical.avif" media="(orientation: portrait)" fetchpriority="high">
+  <link rel="stylesheet" href="estilos.css?v=3">
   <script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
-  <script type="module" src="recorrido.js?v=2"></script>
+  <script type="module" src="recorrido.js?v=3"></script>
 </head>
 <body>
 <svg class="iconos" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -23,28 +23,30 @@
   <symbol id="foto" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m3 18 5-5 3 3 6-6 5 5"/></symbol>
   <symbol id="cerrar" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
   <symbol id="lista" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
-  <symbol id="personas" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 1 1 14 0v1M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
 </svg>
 <main id="viaje">
   <div class="escena" id="escena">
     <picture id="portadaFoto" aria-hidden="true">
-      <source media="(orientation: portrait)" type="image/avif" srcset="assets/portada-vertical.avif">
+      <source media="(orientation: portrait)" type="image/avif" srcset="assets/inicio-vertical.avif">
       <source media="(orientation: portrait)" srcset="assets/portada-vertical.webp">
-      <source type="image/avif" srcset="assets/portada.avif">
+      <source type="image/avif" srcset="assets/inicio.avif">
       <img width="1280" height="866" src="assets/portada.webp" fetchpriority="high" alt="">
     </picture>
     <div class="respaldo" aria-hidden="true"></div>
     <canvas id="museo" aria-hidden="true"></canvas>
     <div class="velo" aria-hidden="true"></div>
     <div class="portada">
+      <div class="instruccion" aria-hidden="true"><span>Desplázate para explorar</span><svg><use href="#flecha"/></svg></div>
       <div class="firma">
         <img width="902" height="280" src="assets/mide-blanco.svg" alt="MIDE">
         <h1>Renta de espacios<span class="lector"> en el MIDE</span></h1>
       </div>
       <div class="presentacion">
         <p class="tipo"><svg><use href="#pin"/></svg>Tacuba 17 · Centro Histórico, CDMX</p>
-        <p class="invitacion">Un museo del siglo XXI<br>en un convento del XVIII.<br>El escenario de tu evento.</p>
-        <button class="principal" data-ir="1">Iniciar recorrido <svg><use href="#flecha"/></svg></button>
+        <p class="invitacion">Tu evento en un convento<br>del siglo XVIII. Hoy, el MIDE.</p>
+        <button class="principal" data-ir="1">Entrar al museo <svg><use href="#flecha"/></svg></button>
       </div>
       <button class="fotos previsualizar" aria-label="Ver fotos de los espacios del MIDE">
         <img width="110" height="70" alt="" src="assets/inicio-mini.webp">
@@ -54,13 +56,19 @@
     <div id="capitulos"></div>
     <nav class="control" aria-label="Navegar por los espacios">
       <button id="indice" aria-haspopup="dialog"><svg><use href="#lista"/></svg><span>Espacios y eventos</span></button>
+      <div class="reproduccion">
+        <button id="reproducir" aria-label="Reproducir recorrido" title="Reproducir recorrido"><svg aria-hidden="true"><use href="#play"/></svg><span>Reproducir</span></button>
+        <div class="banda">
+          <div class="carril"><div class="progreso"></div></div>
+          <input type="range" min="0" max="13" step=".001" value="0" id="tiempo" aria-label="Posición del recorrido">
+        </div>
+      </div>
       <div class="avance">
         <span id="numero" aria-hidden="true"></span>
         <button class="redondo" id="anterior" aria-label="Vista anterior" disabled><svg class="arriba"><use href="#flecha"/></svg></button>
         <button class="redondo" id="siguiente" aria-label="Vista siguiente"><svg><use href="#flecha"/></svg></button>
       </div>
     </nav>
-    <div class="progreso" aria-hidden="true"></div>
     <span class="lector" role="status" id="estado"></span>
     <noscript><p>Para solicitar una cotización escribe a <a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a>.</p></noscript>
   </div>

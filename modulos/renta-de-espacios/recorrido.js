@@ -1,10 +1,12 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js?v=2'
+import {etapas, fotos, espacios} from './espacios.js?v=3'
+import {dirigirTextos} from './titulos.js'
 
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
 const viaje = buscar('#viaje')
 const escenario = buscar('.escena')
+const velo=buscar('.velo')
 const lienzo = buscar('#museo')
 const fondos = buscar('.respaldo')
 const menu = buscar('#menu')
@@ -16,6 +18,9 @@ const formulario = buscar('#datos')
 const elegir = formulario.elements.evento
 const siguiente = buscar('#siguiente')
 const anterior = buscar('#anterior')
+const tiempo=buscar('#tiempo')
+const reproducir=buscar('#reproducir')
+let reproduccion=null
 const reducido = matchMedia('(prefers-reduced-motion: reduce)')
 const ultimo = etapas.length-1
 const limitar = gsap.utils.clamp(0,ultimo)
@@ -43,6 +48,7 @@ function crearPaginas(){
           <span class="zona"></span><i></i></span>
           <span class="escala">${espacios[espacio].lados} aprox. · Superficie estimada</span>
         </button>`:''}
+        ${estilo.includes('relieve')?'<span class="orbitar" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M10 4C-6 7 3 18 17 18c17 0 17-11 7-13m-3 0 4-3m-4 3 3 4"/><circle cx="16" cy="10" r="2"/></svg>Arrastra para girar</span>':''}
         <div class="copia">
           <p class="tipo">${ubicacion}</p>
           <h2>${titulo}</h2>
@@ -69,6 +75,8 @@ function crearPaginas(){
   }
 }
 crearPaginas()
+const titulos=dirigirTextos(piezas)
+if(!reducido.matches)titulos.entrada()
 
 // Una foto visible mientras se carga la siguiente. Solo la portada se descarga al abrir.
 const fotosListas=new Map()
@@ -98,21 +106,11 @@ function fondoActivo(img){
   visible=img
 }
 function estadoActual(n) {
-  const anteriorIndice=indice
   indice=n
   const etapa=etapas[n]
-  const img=prepararFoto(n)
-  if(!img||img.naturalWidth)fondoActivo(img)
   piezas.forEach((capa,i)=>{
     capa.inert=i!==n
     capa.classList.toggle('actual',i===n)
-    if (i!==n || reducido.matches || n===anteriorIndice)return
-    const texto=capa.querySelectorAll('.copia > *, .firma, .presentacion, .previsualizar')
-    texto.forEach((item,k)=>{
-      item.getAnimations().filter(a=>a.id==='entrada').forEach(a=>a.cancel())
-      item.animate({opacity:[0,1],translate:['0 '+(Math.sign(n-anteriorIndice)*22)+'px','0 0']},
-        {id:'entrada',duration:410,delay:80+32*k,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'})
-    })
   })
   escenario.dataset.alinear=etapa.estilo?.split(' ')[0]||'inicio'
   buscar('#numero').innerHTML=dos(n+1)+' <small>/ '+dos(etapas.length)+'</small>'
@@ -126,65 +124,121 @@ function estadoActual(n) {
   }
 }
 const barra=buscar('.progreso')
+let en3D=false
+const rampa=(t,a,b)=>gsap.utils.clamp(0,1,(t-a)/(b-a))
 function pintar(posicion){
   const t=limitar(reducido.matches?Math.round(posicion):posicion)
   valor=t
   const n=Math.round(t)
   if(n!==indice)estadoActual(n)
-  if(t>0){
-    prepararFoto(Math.ceil(t))
-    if(!intento)cargar()
-  }
+  if(t>0&&!intento)cargar()
+  if(!tiempo.matches(':active'))tiempo.value=t
+  tiempo.setAttribute('aria-valuetext',dos(n+1)+' de '+etapas.length+' · '+etapas[n].titulo)
   barra.style.transform='scaleX('+t/ultimo+')'
-  if(t<=1)portada.style.transform='scale('+(1+t*.18)+')'
-  if(visible)visible.style.transform='scale('+(1.05+.083*(t-n))+')'
+  titulos.posicion(t,n)
+  const instruccion=piezas[n].querySelector('.orbitar')
+  if(instruccion)instruccion.style.opacity=1-rampa(Math.abs(t-n),.075,.215)
   if(etapas[n].mapa){
-    const p=piezas[n].querySelector('.plano-dibujo')
-    p.style.transform='scale('+(1+(t-n)*.23)+')'
+    const cerca=1-rampa(Math.abs(t-n),.05,.18)
+    piezas[n].querySelector('.planta i').style.opacity=cerca
   }
-  // Completar el fundido incluso si el usuario se detiene entre dos vistas.
+  let listo=false
   if(render){
-    try {
-      const modelo= n===1 || n===2 || etapas[n].montaje || (t>=2.5 && t<2.78)
-      const listo=render(t,Boolean(modelo))
-      lienzo.style.opacity=listo?1:0
-      lienzo.style.pointerEvents=listo?'auto':'none'
-    }catch(error){ respaldo(error) }
+    try { listo=render(t) } catch(error){respaldo(error)}
   }
+  if(etapas[n].mapa){
+    piezas[n].querySelector('.planta').inert=listo&&Math.abs(t-n)>.31
+    const accion=piezas[n].querySelector('.principal').firstChild
+    const texto=(listo?etapas[n].avanzar:'Ver el espacio')+' '
+    if(accion.data!==texto)accion.data=texto
+  }
+  if(listo!==en3D){
+    en3D=listo
+    escenario.classList.toggle('volumen',listo)
+    lienzo.style.opacity=listo?1:0
+    lienzo.style.pointerEvents=listo?'auto':'none'
+  }
+  if(!listo){
+    const img=prepararFoto(n)
+    if(!img||img.naturalWidth)fondoActivo(img)
+    if(t<=1)portada.style.transform='scale('+(1+.04*t)+')'
+    if(visible)visible.style.transform='scale('+(1.075+.125*(t-n))+')'
+  }
+  const claro=listo ? rampa(t,2.15,2.47)-rampa(t,4.1,4.49)
+    +rampa(t,7.48,7.85)-rampa(t,10.05,10.55) : Number(!!etapas[n].mapa)
+  escenario.classList.toggle('papel',claro>.48)
+  const atenuar=Math.max(0,1-claro)
+  velo.style.opacity=atenuar
+}
+
+function detener(){
+  navegacion?.kill()
+  navegacion=null
+  if(!reproduccion)return
+  reproduccion.kill()
+  reproduccion=null
+  actualizarBoton()
+}
+function actualizarBoton(){
+  const etiqueta=reproduccion?'Pausar':'Reproducir'
+  reproducir.querySelector('span').textContent=etiqueta
+  reproducir.querySelector('use').setAttribute('href',reproduccion?'#pause':'#play')
+  reproducir.title=etiqueta+' recorrido'
+  reproducir.setAttribute('aria-label',reproducir.title)
 }
 function ir(n,directo=false){
+  detener()
   n=limitar(n)
   const destino=n*distancia
-  navegacion?.kill()
-  if(n>0){
-    prepararFoto(n)
-    if(!intento)cargar()
-  }
+  if(n>0&&!intento)cargar()
   if(reducido.matches||directo||Math.abs(n-valor)>2){
     window.scrollTo(0,destino)
-    tramo.scrollTrigger.update()
+    ScrollTrigger.update(true)
     tramo.scrollTrigger.getTween()?.progress?.(1)
+    tramo.progress(n/ultimo,true)
     pintar(n)
     return
   }
   const scroll={y:window.scrollY}
-  navegacion=gsap.to(scroll,{y:destino,ease:'power2.inOut',duration:n===2?1.62:1.13,
+  const duracion=[3,4,8,9,10,13].includes(n)?2.55:n<=2?1.94:1.67
+  navegacion=gsap.to(scroll,{y:destino,ease:'power1.inOut',duration:duracion,
     onUpdate:()=>window.scrollTo(0,scroll.y)})
 }
+
+function pelicula(){
+  const pausa=!!reproduccion
+  detener()
+  if(pausa)return
+  if(valor>=ultimo-.02)ir(0,true)
+  if(!intento)cargar()
+  const cursor={t:valor}
+  reproduccion=gsap.to(cursor,{t:ultimo,duration:(ultimo-valor)*6.8,ease:'none',
+    onUpdate:()=>window.scrollTo(0,cursor.t*distancia),
+    onComplete:()=>{reproduccion=null;actualizarBoton()}})
+  actualizarBoton()
+}
+reproducir.addEventListener('click',pelicula)
+tiempo.addEventListener('input',()=>ir(+tiempo.value,true))
+tiempo.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key))return
+  e.preventDefault()
+  ir(indice+(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1))
+}
 function preparar() {
+  detener()
   const anterior=distancia?window.scrollY/distancia:0
-  distancia=Math.max(500,Math.round(window.innerHeight*1.04))
+  distancia=Math.max(500,Math.round(window.innerHeight*1.14))
   viaje.style.setProperty('--ruta',distancia*ultimo+'px')
   if (tramo) {
     tramo.scrollTrigger?.kill(false)
     tramo.kill()
     window.scrollTo(0,limitar(anterior)*distancia)
   }
-  const progreso = {v:0}
-  tramo = gsap.to(progreso,{
-    v:ultimo,ease:'none',onUpdate:()=>pintar(progreso.v),
+  tramo = gsap.fromTo({v:0},{v:0},{
+    v:ultimo,ease:'none',immediateRender:false,
+    onUpdate(){pintar(this.progress()*ultimo)},
     scrollTrigger:{trigger:viaje,start:'top top',end:()=>'+='+distancia*ultimo,
-      invalidateOnRefresh:true,scrub:reducido.matches?true:.28}
+      scrub:reducido.matches?true:.46}
   })
   pintar(limitar(window.scrollY/distancia))
 }
@@ -220,6 +274,8 @@ function cotizar() {
 document.addEventListener('click',event=>{
   const boton=event.target.closest('button')
   if(!boton) return
+  if(boton===siguiente||boton===anterior||boton===reproducir)return
+  detener()
   if(boton.dataset.ir!==undefined) {
     const n=Number(boton.dataset.ir)
     const directo=menu.open
@@ -249,9 +305,16 @@ for (const dialogo of document.querySelectorAll('dialog')) {
   })
 }
 document.addEventListener('keydown',ev=>{
+  if(ev.target===tiempo)return
   if(ev.altKey || ev.metaKey || ev.ctrlKey) return
   if(galeria.open && ['ArrowLeft','ArrowRight'].includes(ev.key)) mostrarFoto(ev.key==='ArrowLeft'?-1:1)
   if(document.querySelector('dialog[open]')) return
+  if(ev.key===' '&&ev.target===document.body){
+    ev.preventDefault()
+    pelicula()
+    return
+  }
+  if(['End','Home','Escape'].includes(ev.key))detener()
   const pasos = {ArrowDown:1,ArrowRight:1,PageDown:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}
   if(ev.key in pasos) {
     ev.preventDefault()
@@ -277,10 +340,26 @@ formulario.onsubmit=event=>{
 
 gsap.registerPlugin(ScrollTrigger)
 ScrollTrigger.config({ignoreMobileResize:true})
+ScrollTrigger.addEventListener('refresh',()=>{
+  requestAnimationFrame(()=>{
+    if(!tramo||navegacion?.isActive()||reproduccion)return
+    const posicion=limitar(window.scrollY/distancia)
+    tramo.progress(posicion/ultimo,true)
+    pintar(posicion)
+  })
+})
 estadoActual(0)
 preparar()
-window.addEventListener('wheel',()=>navegacion?.kill(),{passive:true})
-window.addEventListener('touchstart',()=>navegacion?.kill(),{passive:true})
+window.addEventListener('wheel',detener,{passive:true})
+window.addEventListener('touchstart',e=>{
+  if(!e.target.closest('#reproducir'))detener()
+},{passive:true})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)detener()})
+// El primer fotograma ya representa la misma cámara. Se prepara el motor
+// con la primera intención de explorar, sin bloquear el documento inicial.
+for(const evento of ['pointermove','pointerdown','keydown']){
+  window.addEventListener(evento,()=>{if(!intento)cargar()},{passive:true,once:true})
+}
 let ancho=window.innerWidth
 let alto=window.innerHeight
 window.addEventListener('resize',()=>{
@@ -295,16 +374,19 @@ reducido.addEventListener('change',preparar)
 
 function respaldo(error){
   render=null
+  en3D=false
+  escenario.classList.remove('volumen')
   lienzo.style.opacity=0
   lienzo.style.pointerEvents='none'
   console.warn('Recorrido en fotografías',error)
+  pintar(valor)
 }
 lienzo.addEventListener('webglcontextlost',respaldo)
 async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=2')
+    const {iniciarVisor}=await import('./visor.js?v=3')
     render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
   } catch(error){respaldo(error)}

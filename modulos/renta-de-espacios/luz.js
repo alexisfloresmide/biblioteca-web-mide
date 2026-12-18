@@ -9,6 +9,10 @@ const texturas = `
   uniform float materialMide;
   uniform float fiesta;
   uniform float tarde;
+  uniform float limite;
+  uniform float acabado;
+  uniform float corte;
+  uniform float viento;
   float azar(vec2 v) {
     vec3 h = fract(vec3(v.xyx)*.1031);
     h += dot(h,h.yzx+33.33);
@@ -18,6 +22,7 @@ const texturas = `
 
 const superficie = `
   vec3 p = lugar;
+  if(p.y>limite || p.y>corte) discard;
   vec3 n = abs(lado);
   vec2 st = n.y>.7 ? p.xz : vec2(n.z>n.x?p.x:p.z,p.y);
   float irregular = texture2D(roca,st*.61).r;
@@ -70,6 +75,19 @@ const patio = `
     +reflejo*suelo*(.15+.16*irregular)*smoothstep(3.2,11.,radio));
   if(materialMide==5. && p.y<7.)outgoingLight+=vec3(.9,.65,.25);
 `
+const maqueta = `
+  if(acabado<.999){
+    vec3 papel=vec3(.934,.88,.752);
+    float orientacion=.72+.21*lado.y+.08*lado.x+.04*lado.z;
+    vec3 yeso=papel*orientacion;
+    float interior=1.-smoothstep(.025,.44,p.y);
+    yeso*=1.-.09*interior;
+    float frente=smoothstep(limite-.09,limite,p.y);
+    yeso=mix(yeso,vec3(.4,.74,.075),frente*.8);
+    float barniz=smoothstep(-.17,.22,acabado*1.64-.44-.43*p.y/10.-.014*p.x);
+    outgoingLight=mix(yeso,outgoingLight,barniz);
+  }
+`
 const calle = `
   float portal=1.-smoothstep(1.15,2.3,abs(p.x));
   float profundidad=smoothstep(-.35,2.,-p.z);
@@ -80,6 +98,11 @@ const calle = `
   outgoingLight*=sombra*(1.-.7*profundidad*portal);
   outgoingLight+=vec3(.23,.093,.029)*portal*profundidad*exp(-abs(p.y-3.5)*.91);
   outgoingLight+=vec3(.048,.023,.012)*altura*smoothstep(1.,8.,p.y);
+  vec2 arboleda=vec2(p.x+.38*p.y,p.y-.24*p.x);
+  float luzArbol=texture2D(roca,(arboleda+vec2(.35*viento,0.))*.085).r;
+  outgoingLight*=mix(.72,1.13,smoothstep(.15,.31,luzArbol));
+  outgoingLight+=vec3(.44,.26,.125)*smoothstep(5.,11.,p.y)*smoothstep(-1.5,6.,p.x);
+  if(materialMide==8.)outgoingLight*=1.04+.095*cos(14.*p.x+.6*p.y+viento*3.);
 `
 const salon=`
   float borde=max(abs(p.x)/3.,abs(p.z)/6.);
@@ -93,6 +116,7 @@ const salon=`
 `
 
 function tipo(nombre) {
+  if(/Pendón/.test(nombre))return 8
   if(/Tezontle/.test(nombre))return 1
   if(/Cantera|Basalto|Cal |Cal$|Acera|Calle/.test(nombre))return 2
   if(/Duela|Roble|Madera/.test(nombre))return 3
@@ -121,7 +145,8 @@ export function iluminar(escena,modelo,nombre,roca) {
     Object.assign(sombra.camera,{left:-21,right:21,bottom:-20,top:22,near:.5,far:62})
     sombra.camera.updateProjectionMatrix()
   }
-  const variables={roca:{value:roca},tarde:{value:0},fiesta:{value:0}}
+  const variables={roca:{value:roca},tarde:{value:0},fiesta:{value:0},
+    limite:{value:100},acabado:{value:1},corte:{value:100},viento:{value:0}}
   const acabado=exterior?calle:interior?salon:patio
   const listos=new Set()
   modelo.traverse(m=>{
@@ -132,17 +157,27 @@ export function iluminar(escena,modelo,nombre,roca) {
     listos.add(mat)
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,variables,{materialMide:{value:tipo(mat.name)}})
-      shader.vertexShader='varying vec3 lugar; varying vec3 lado;\n'+shader.vertexShader.replace(
+      shader.vertexShader='varying vec3 lugar; varying vec3 lado; uniform float viento; uniform float materialMide;\n'+shader.vertexShader.replace(
         '#include <project_vertex>',
-        'lugar = (modelMatrix * vec4(transformed,1.)).xyz; lado = normalize(mat3(modelMatrix)*objectNormal);\n#include <project_vertex>')
+        `lugar = (modelMatrix * vec4(transformed,1.)).xyz;
+        lado = normalize(mat3(modelMatrix)*objectNormal);
+        if(materialMide==8.){
+          float suelto=clamp((8.04-lugar.y)/3.42,0.,1.);
+          transformed.z+=suelto*(.095*sin(lugar.y*4.+viento*7.+lugar.x*3.1)+.06*cos(viento*11.+lugar.x*5.))/max(.00001,length(modelMatrix[2].xyz));
+        }
+        #include <project_vertex>`)
       shader.fragmentShader=texturas+shader.fragmentShader.replace('#include <opaque_fragment>',
-        superficie+acabado+'\n#include <opaque_fragment>')
+        superficie+acabado+(exterior?'':maqueta)+'\n#include <opaque_fragment>')
     }
     mat.customProgramCacheKey=()=>nombre
   })
   const dia=new THREE.Color(0xfff8e6), oro=new THREE.Color(0xffba72), rosa=new THREE.Color(0xb99ae3)
   const blanco=new THREE.Color(0xf8faff), tarde=new THREE.Color(0xffcb92), noche=new THREE.Color(0x9787ed)
-  return (atardecer,coctel)=>{
+  return (atardecer,coctel,nivel=100,color=1,corte=100,viento=0)=>{
+    variables.limite.value=nivel
+    variables.acabado.value=color
+    variables.corte.value=corte
+    variables.viento.value=viento
     if(nombre!=='claustro')return
     variables.tarde.value=atardecer
     variables.fiesta.value=coctel

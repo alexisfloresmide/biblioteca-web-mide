@@ -58,10 +58,35 @@ export async function vestirFachada(modelo,repintar) {
   placa.position.set(3.425,2.88,.192)
   modelo.add(placa)
 
-  const patio=new THREE.TextureLoader().load('assets/arcos.webp',repintar)
-  patio.colorSpace=THREE.SRGBColorSpace
-  const salida=new THREE.Mesh(new THREE.PlaneGeometry(12.3,7.8),
-    new THREE.MeshBasicMaterial({map:patio}))
-  salida.position.set(0,2.35,-7.5)
+  // El umbral se ilumina hasta llenar el encuadre con el papel de la planta baja.
+  const salida=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.ShaderMaterial({
+    vertexShader:`
+      varying vec2 p;
+      void main(){
+        p=position.xy;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      void main(){
+        float distancia=length(p);
+        float zoom=smoothstep(.2,3.8,7.25+cameraPosition.z);
+        float radio=distancia/mix(.15,1.,zoom);
+        float r=abs(radio-.45);
+        r=min(r,min(abs(radio-.51),min(abs(radio-1.),abs(radio-1.12))));
+        float trazo=1.-smoothstep(.005,.005+fwidth(radio),r);
+        float guia=sin(24.*atan(p.y,p.x));
+        trazo=max(trazo,step(.964,guia)*step(1.,radio)*step(radio,1.1));
+        vec3 marfil=vec3(.9131,.8632,.7379);
+        vec3 color=mix(marfil,vec3(.045,.086,.032),trazo*zoom);
+        color=mix(color,vec3(.23,.49,.047),1.-smoothstep(.058,.072,radio));
+        float sol=1.-smoothstep(1.,5.,cameraPosition.z);
+        vec3 fondo=vec3(.024,.013,.007)+vec3(.046,.015,.004)*cos(p.y*.6);
+        color=mix(fondo,color,sol);
+        gl_FragColor=vec4(color,1.);
+        #include <colorspace_fragment>
+      }`
+  }))
+  salida.position.set(0,1.81,-7.25)
   modelo.add(salida)
 }

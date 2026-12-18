@@ -27,7 +27,7 @@ function crearTexturaRadial(tamano, opacidad) {
     return textura;
 }
 
-function crearPantallaMide() {
+function crearPantallaMide(repintar) {
     const lienzo = document.createElement('canvas');
     lienzo.width = 1024;
     lienzo.height = 512;
@@ -93,6 +93,7 @@ function crearPantallaMide() {
         ctx.fillRect(63, 150, 447, 169);
         ctx.drawImage(marca, 76, 157, 412, 412 * 279.86 / 902.4);
         textura.needsUpdate = true;
+        repintar?.();
     };
     marca.src = LOGOTIPO_MIDE.href;
     return textura;
@@ -223,7 +224,7 @@ function perfilRedondo(puntos, segmentos = 18) {
     return new THREE.LatheGeometry(puntos.map(([radio, altura]) => new THREE.Vector2(radio, altura)), segmentos);
 }
 
-function crearRecursos() {
+function crearRecursos(repintar) {
     const material = (color, roughness = 0.76, metalness = 0, extras = {}) =>
         new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extras });
     const luminoso = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -277,7 +278,7 @@ function crearRecursos() {
             filamento: luminoso(0xffe1b8),
             llama: luminoso(0xffc36a),
             ciruelaLuz: luminoso(0xc78eaa),
-            pantalla: new THREE.MeshBasicMaterial({ map: crearPantallaMide(), toneMapped: false }),
+            pantalla: new THREE.MeshBasicMaterial({ map: crearPantallaMide(repintar), toneMapped: false }),
             sombra: new THREE.MeshBasicMaterial({
                 map: radial, color: 0x271b15, transparent: true, depthWrite: false,
                 polygonOffset: true, polygonOffsetFactor: -1,
@@ -290,6 +291,17 @@ function crearRecursos() {
     };
 }
 
+// Las piezas se dibujan en lotes por material. Un anclaje reúne las distintas
+// partes de un mueble (incluida su sombra) para moverlas como un solo cuerpo.
+const movimientos = {
+    escenario: { demora: 0, giro: 0, recorrido: 0 },
+    mesa: { demora: 0, giro: 0.32, recorrido: 0.64 },
+    silla: { demora: 1.8, giro: 0.71, recorrido: 0.85 },
+    barra: { demora: 0, giro: 0.09, recorrido: 0.86 },
+    luminaria: { demora: 1.1, giro: 0, recorrido: 0.18 },
+    cable: { demora: 3.5, giro: 0, recorrido: 0 },
+};
+
 class Mobiliario {
     constructor(nombre, recursos) {
         this.grupo = new THREE.Group();
@@ -297,18 +309,32 @@ class Mobiliario {
         this.recursos = recursos;
         this.lotes = new Map();
         this.pieza = new THREE.Object3D();
+        this.anclajes = [];
+        this.mallas = [];
+    }
+
+    anclar(x, z, tipo) {
+        const perfil = movimientos[tipo];
+        // La onda viaja desde el altar hacia la cámara, del pasillo a los costados.
+        const profundidad = (z + 8.75 + Math.abs(x) * 0.28 + perfil.demora) / 20;
+        this.anclaje = {
+            x, z, perfil, fase: THREE.MathUtils.clamp(profundidad, 0, 1),
+            escala: 1, matriz: new THREE.Matrix4(),
+        };
+        this.anclajes.push(this.anclaje);
     }
 
     guardar(geometria, acabado, tono = null) {
         const clave = `${geometria}/${acabado}`;
         let lote = this.lotes.get(clave);
         if (!lote) {
-            lote = { geometria, acabado, matrices: [], tonos: [] };
+            lote = { geometria, acabado, matrices: [], tonos: [], anclajes: [] };
             this.lotes.set(clave, lote);
         }
         this.pieza.updateMatrix();
         lote.matrices.push(this.pieza.matrix.clone());
         lote.tonos.push(tono);
+        lote.anclajes.push(this.anclaje);
     }
 
     colocar(geometria, acabado, x, y, z, ancho, alto, fondo, giroY = 0, giroX = 0, giroZ = 0, tono = null) {
@@ -344,20 +370,110 @@ class Mobiliario {
             lote.matrices.forEach((matriz, indice) => instancias.setMatrixAt(indice, matriz));
             if (lote.tonos.some(tono => tono !== null)) {
                 lote.tonos.forEach((tono, indice) => instancias.setColorAt(indice, color.setHex(tono ?? 0xffffff)));
-                instancias.instanceColor.needsUpdate = true;
+                instancias.instanceColor.setUsage(THREE.DynamicDrawUsage);
             }
-            instancias.instanceMatrix.needsUpdate = true;
+            instancias.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            this.mallas.push({
+                instancias, anclajes: lote.anclajes,
+                originales: instancias.instanceMatrix.array.slice(),
+                tonos: instancias.instanceColor?.array.slice(),
+                indices: Uint32Array.from(lote.anclajes, (_, i) => i),
+            });
             instancias.computeBoundingSphere();
+            instancias.boundingSphere.radius += 1.5;
             instancias.userData.omitirSombra = ['petalo', 'follaje', 'tallo', 'cristal', 'bordeCristal'].includes(lote.acabado);
             if (lote.acabado === 'sombra') instancias.renderOrder = 1;
             if (lote.acabado === 'destello') instancias.renderOrder = 2;
             this.grupo.add(instancias);
         }
-        return this.grupo;
+        this.lotes.clear();
+        this.grupo.visible = false;
+        return this;
+    }
+
+    programar(inicio, listo, salida, fin, { abre = false, cierra = false } = {}) {
+        this.inicio = inicio;
+        this.fin = fin;
+        // Cada mueble espera a que su zona quede libre en la escena anterior.
+        // La primera entrada y la última salida disponen del intervalo completo.
+        for (const ancla of this.anclajes) {
+            const f = ancla.fase;
+            ancla.entrada = inicio + (listo - inicio) * (abre ? 0.62 * f : 0.20 + 0.49 * f);
+            ancla.llegada = ancla.entrada + (listo - inicio) * (abre ? 0.38 : 0.31);
+            ancla.salida = salida + (fin - salida) * (cierra ? 0.56 * (1 - f) : 0.52 * f);
+            ancla.retirada = ancla.salida + (fin - salida) * (cierra ? 0.44 : 0.25);
+        }
+    }
+
+    animar(t) {
+        const antes = this.grupo.visible;
+        if (t <= this.inicio || t >= this.fin) {
+            this.grupo.visible = false;
+            return antes;
+        }
+
+        let mover = false;
+        let visible = false;
+        for (const ancla of this.anclajes) {
+            const escala = THREE.MathUtils.smoothstep(t, ancla.entrada, ancla.llegada)
+                - THREE.MathUtils.smoothstep(t, ancla.salida, ancla.retirada);
+            if (escala > 0) visible = true;
+            ancla.cambio = escala !== ancla.escala;
+            if (!ancla.cambio) continue;
+            mover = true;
+            ancla.escala = escala;
+            if (escala > 0) transformar(ancla);
+        }
+        this.grupo.visible = visible;
+        if (!mover) return antes !== visible;
+
+        // Se compactan las piezas visibles al principio del lote. Así tampoco
+        // pasan las piezas ocultas por los sombreadores ni por el mapa de sombras.
+        // Las matrices y los tonos originales se mantienen intactos al retroceder.
+        for (const { instancias, anclajes, originales, tonos, indices } of this.mallas) {
+            let actualizar = false;
+            let visibles = 0;
+            for (let i = 0; i < anclajes.length; i++) {
+                const ancla = anclajes[i];
+                if (!ancla.escala) continue;
+                const posicion = visibles++;
+                if (!ancla.cambio && posicion < instancias.count && indices[posicion] === i) continue;
+                matriz.fromArray(originales, i * 16).premultiply(ancla.matriz);
+                instancias.setMatrixAt(posicion, matriz);
+                if (tonos && indices[posicion] !== i) {
+                    instancias.instanceColor.setXYZ(posicion, tonos[i * 3], tonos[i * 3 + 1], tonos[i * 3 + 2]);
+                    instancias.instanceColor.needsUpdate = true;
+                }
+                indices[posicion] = i;
+                actualizar = true;
+            }
+            instancias.visible = visibles > 0;
+            instancias.count = visibles;
+            if (actualizar) instancias.instanceMatrix.needsUpdate = true;
+        }
+        return antes || visible;
     }
 }
 
+const matriz = new THREE.Matrix4();
+const escalaLocal = new THREE.Vector3();
+function transformar({ x, z, perfil, escala, matriz }) {
+    if (escala === 1) return matriz.identity();
+    if (perfil === movimientos.cable) {
+        // El tendido se despliega entre dos anclajes a 5.4 m sin soltar los extremos.
+        return matriz.makeScale(1, escala, escala).setPosition(0, 5.4 * (1 - escala), z * (1 - escala));
+    }
+    const lado = Math.sign(x) * (1 - escala);
+    matriz.makeRotationY(lado * perfil.giro).scale(escalaLocal.setScalar(escala));
+    const c = matriz.elements[0];
+    const s = matriz.elements[8];
+    matriz.setPosition(x * (1 - c) - z * s + lado * perfil.recorrido, 0, z * (1 - c) + x * s);
+}
+
 function silla(m, x, z, giro, asiento, estructura, detalle = true) {
+    const anterior = m.anclaje;
+    m.anclar(x, z, 'silla');
+    m.sombra(x, z, 1.10, 1.14);
     const cos = Math.cos(giro);
     const sen = Math.sin(giro);
     const local = (geometria, color, dx, y, dz, ancho, alto, fondo, inclinacion = 0) =>
@@ -379,6 +495,7 @@ function silla(m, x, z, giro, asiento, estructura, detalle = true) {
     } else {
         local('cojin', asiento, 0, 0.779, -0.208, 0.445, 0.297, 0.067, -0.17);
     }
+    m.anclaje = anterior;
 }
 
 function vela(m, x, z, y, altura, radio, farol = false) {
@@ -427,6 +544,7 @@ function flores(m, x, z, y, escala = 1, semilla = 0) {
 }
 
 function mesaDeGala(m, x, z, giro, detalle) {
+    m.anclar(x, z, 'mesa');
     m.sombra(x, z, 3.91, 3.86);
     m.colocar('mantel', 'mantel', x, 0.368, z, 1.19, 0.92, 1.19);
     m.colocar('anillo', 'laton', x, 0.8, z, 0.36, 0.36, 1, 0, GIRO_PLANO);
@@ -466,6 +584,7 @@ function mesaDeGala(m, x, z, giro, detalle) {
 
 function guirnaldas(m) {
     for (const z of [-8.4, -4.2, 0, 4.2, 8.4]) {
+        m.anclar(0, z, 'cable');
         let anterior;
         for (let i = 0; i <= 33; i++) {
             const x = -11.8 + i * 23.6 / 33;
@@ -520,6 +639,7 @@ function boda(recursos) {
         }
     }
     const altarZ = -8.75;
+    m.anclar(0, altarZ, 'escenario');
     m.sombra(0, altarZ, 7, 4.3);
     m.colocar('disco', 'lino', 0, 0.077, altarZ, 2.95, 0.15, 1.24);
     m.colocar('cortina', 'organza', 0, 1.87, altarZ - 0.94, 5.65, 3.44, 1.66);
@@ -544,6 +664,7 @@ function iluminacionDeEscenario(m, x, z) {
 
 function conferencia(recursos) {
     const m = new Mobiliario('Conferencia', recursos);
+    m.anclar(0, -8.75, 'escenario');
     m.sombra(0, -8.1, 14.2, 6.4);
     m.colocar('caja', 'negro', 0, 0.185, -8.42, 10.9, 0.36, 4.2);
     m.colocar('caja', 'bordeEscenario', 0, 0.358, -8.42, 10.96, 0.053, 4.26);
@@ -577,7 +698,6 @@ function conferencia(recursos) {
 
     for (const lado of [-1, 1]) {
         for (const z of [-5.0, -3.86, -2.72, -1.58, 0.2, 1.34, 2.48, 3.62, 4.76, 5.9, 7.04]) {
-            m.sombra(lado * 5.17, z, 7.05, 1.25);
             for (let i = 0; i < 9; i++) {
                 const x = 1.23 + i * 0.87;
                 if (Math.abs(z) < 3.1 && x < 3.25) continue;
@@ -589,6 +709,7 @@ function conferencia(recursos) {
 }
 
 function periquera(m, x, z, giro) {
+    m.anclar(x, z, 'mesa');
     m.sombra(x, z, 2.93, 2.93);
     m.colocar('disco', 'latonOscuro', x, 0.04, z, 0.32, 0.075, 0.32);
     m.colocar('tubo', 'laton', x, 0.545, z, 0.061, 1.06, 0.061);
@@ -614,6 +735,7 @@ function periquera(m, x, z, giro) {
 }
 
 function barra(m, x, z) {
+    m.anclar(x, z, 'barra');
     m.sombra(x, z, 6.4, 3.4);
     m.colocar('caja', 'negro', x, 0.5, z, 4.9, 1, 0.89);
     m.colocar('caja', 'ciruela', x, 0.56, z + 0.466, 4.87, 0.88, 0.07);
@@ -622,11 +744,14 @@ function barra(m, x, z) {
     }
     m.colocar('caja', 'latonOscuro', x, 0.143, z + 0.56, 4.85, 0.039, 0.053);
     m.colocar('caja', 'filamento', x, 0.988, z + 0.54, 4.88, 0.024, 0.041);
+    m.colocar('plano', 'destello', x, 0.99, z + 0.59, 6.6, 0.65, 1);
+    m.colocar('plano', 'destello', x, 0.025, z + 0.63, 7.8, 3.4, 1, 0, GIRO_PLANO);
     m.colocar('caja', 'madera', x, 1.06, z, 5.08, 0.12, 1.04);
     m.colocar('caja', 'negro', x, 1.41, z - 1.11, 4.79, 2.8, 0.13);
     for (const y of [1.0, 1.58, 2.16]) {
         m.colocar('caja', 'latonOscuro', x, y, z - 1, 4.62, 0.06, 0.36);
         m.colocar('caja', 'filamento', x, y - 0.025, z - 0.807, 4.58, 0.016, 0.024);
+        m.colocar('plano', 'destello', x, y + 0.18, z - 0.80, 7.35, 0.91, 1);
         for (let i = 0; i < 15; i++) {
             const botellaX = x - 2.04 + i * 0.29 + Math.sin(i * 3.71 + y) * 0.059;
             const altura = 0.24 + (i % 4) * 0.057;
@@ -644,7 +769,26 @@ function barra(m, x, z) {
     }
 }
 
+function candiles(m) {
+    const z = -8.72;
+    m.anclar(0, z, 'cable');
+    m.varilla('negro', new THREE.Vector3(-11.8, 5.4, z), new THREE.Vector3(11.8, 5.4, z), 0.018);
+    for (const lado of [-1, 1]) {
+        for (let i = -3; i <= 3; i++) {
+            const x = (4.42 + i * 0.69) * lado;
+            const y = 3.43 + Math.sin(i * 2.45) * 0.36;
+            const cable = 5.4 - y - 0.31;
+            m.colocar('tubo', 'negro', x, 5.4 - cable / 2, z, 0.009, cable, 0.009);
+            m.colocar('disco', 'laton', x, y + 0.256, z, 0.078, 0.11, 0.078);
+            m.colocar('tubo', 'filamento', x, y, z, 0.048, 0.41, 0.048);
+            m.colocar('disco', 'laton', x, y - 0.222, z, 0.063, 0.038, 0.063);
+            m.colocar('plano', 'destello', x, y, z + 0.099, 1.1, 1.65, 1);
+        }
+    }
+}
+
 function salaCoctel(m, x, z) {
+    m.anclar(x, z, 'barra');
     m.sombra(x, z, 5.35, 3.7);
     m.colocar('cojin', 'ciruela', x, 0.18, z, 3.34, 0.28, 0.87);
     m.colocar('cojin', 'mora', x, 0.62, z - 0.35, 3.36, 0.61, 0.21);
@@ -667,6 +811,7 @@ function coctel(recursos) {
     const m = new Mobiliario('Cóctel', recursos);
     barra(m, -4.42, -8.65);
     barra(m, 4.42, -8.65);
+    candiles(m);
     salaCoctel(m, -5.5, 4.8);
     salaCoctel(m, 5.5, 4.8);
 
@@ -676,6 +821,7 @@ function coctel(recursos) {
         }
         for (const z of [-7.4, -3.57, 0.24, 4.05, 7.86]) {
             const x = 10.72 * lado;
+            m.anclar(x, z, 'luminaria');
             m.sombra(x, z, 1.5, 1.5);
             m.colocar('cojin', 'negro', x, 0.065, z, 0.29, 0.13, 0.29);
             m.colocar('tubo', 'negro', x, 0.57, z, 0.027, 0.94, 0.027);
@@ -688,11 +834,23 @@ function coctel(recursos) {
     return m.terminar();
 }
 
-export function crearMontajes() {
-    const recursos = crearRecursos();
+export function crearMontajes(repintar) {
+    const recursos = crearRecursos(repintar);
+    const banquete = boda(recursos);
+    const auditorio = conferencia(recursos);
+    const fiesta = coctel(recursos);
+    banquete.programar(4.16, 4.95, 5.04, 5.96, { abre: true });
+    auditorio.programar(5.04, 5.96, 6.04, 6.96);
+    fiesta.programar(6.04, 6.96, 7.28, 7.95, { cierra: true });
     return {
-        boda: boda(recursos),
-        conferencia: conferencia(recursos),
-        coctel: coctel(recursos),
+        boda: banquete.grupo,
+        conferencia: auditorio.grupo,
+        coctel: fiesta.grupo,
+        animar(t) {
+            const a = banquete.animar(t);
+            const b = auditorio.animar(t);
+            const c = fiesta.animar(t);
+            return a || b || c;
+        },
     };
 }

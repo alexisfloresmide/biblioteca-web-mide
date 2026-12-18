@@ -50,48 +50,48 @@ export const etapas = [
     fotos:['fachada','tacuba','arcos'], avanzar:'Acércate a la puerta',
   },
   {
-    titulo:'Pasa al museo', tipo:'Museo Interactivo de Economía', estilo:'izquierda umbral', fondo:'tacuba',
+    titulo:'Cruza el umbral', tipo:'Museo Interactivo de Economía', estilo:'izquierda umbral', fondo:'tacuba',
     texto:'Cruza el portón de Tacuba. El Claustro te espera en la planta baja y la Sala Aristóteles, en el tercer piso.',
     fotos:['tacuba','arcos','taller'], avanzar:'Ver el plano',
   },
   {
     titulo:patio, grupo:'Planta baja', tipo:'MIDE  /  Planta baja', espacio:patio, estilo:'plano', mapa:'planta-baja', fondo:'arcos',
-    texto:'La fuente marca el centro del patio. Bajo las arcadas puedes separar la recepción, el banquete y la pista de baile.',
-    aforo:'Hasta 500 personas', fotos:['arcos','reflejo',...claustro], avanzar:'Entrar al Claustro',
+    texto:'Encuentra la fuente en el plano. A su alrededor caben la bienvenida, el banquete y la pista de baile.',
+    aforo:'Hasta 500 personas', fotos:['arcos','reflejo',...claustro], avanzar:'Levantar el plano',
   },
   {
-    titulo:'A cielo abierto', tipo:'Planta baja', estilo:'centro', espacio:patio, fondo:'reflejo',
-    texto:'Deja entrar la luz de la tarde. Si cambia el tiempo, la cubierta retráctil protege a tus invitados del sol y de la lluvia.',
+    titulo:'Entre arcadas', tipo:'Planta baja', estilo:'izquierda relieve', espacio:patio, fondo:'reflejo',
+    texto:'El patio se abre al cielo. Si empieza a llover, la cubierta retráctil permite que el encuentro continúe.',
     aforo:'Hasta 500 personas', fotos:['reflejo','arcos','arcadas'], avanzar:'Ver montajes',
   },
   {
     titulo:'Boda', tipo:'Banquete', espacio:patio, estilo:'izquierda', fondo:'boda', montaje:true,
-    texto:'Recibe a tus invitados junto a la fuente. Al caer la noche, enciende las guirnaldas y reúne a todos a cenar.',
+    texto:'Cae la tarde. Las guirnaldas se encienden sobre la fuente y tus invitados toman asiento bajo las arcadas.',
     aforo:'350 a 400 personas', fotos:['boda','portada','fuente','fuente-floral','gala'],
   },
   {
     titulo:'Conferencia', tipo:'Auditorio', espacio:patio, estilo:'derecha', fondo:'auditorio', montaje:true,
-    texto:'Lleva la presentación más allá del escenario. Puedes contratar hasta 16 pantallas HD distribuidas alrededor del patio.',
+    texto:'Las mesas dejan paso al escenario. Hasta 16 pantallas HD opcionales acercan al ponente a las últimas filas.',
     aforo:'Hasta 500 personas', fotos:['auditorio','arcadas'],
   },
   {
     titulo:'Cóctel', tipo:'Recepción', espacio:patio, estilo:'izquierda', fondo:'recepcion', montaje:true,
-    texto:'Abre paso entre las mesas altas y las barras para que tus invitados puedan brindar, conversar y descubrir tu marca.',
+    texto:'Se apagan los reflectores del escenario. Entre las barras y las mesas altas, la conversación sigue de pie.',
     aforo:'Hasta 500 personas', fotos:['recepcion','arcadas','patio'],
   },
   {
-    titulo:'Detrás de la celebración', grupo:'Servicios del Claustro', tipo:'Servicios', espacio:patio, aforo:'Hasta 500 personas', estilo:'derecha servicios', fondo:'mesa',
+    titulo:'Tras bambalinas', grupo:'Servicios del Claustro', tipo:'Servicios', espacio:patio, aforo:'Hasta 500 personas', estilo:'derecha relieve servicios', fondo:'mesa',
     texto:'Tu equipo cuenta con cocina y camerino. Para ampliar la pista, pregunta por la cubierta de la fuente.',
     fotos:['mesa','gala','portada'], avanzar:'Subir al tercer piso',
   },
   {
     titulo:sala, grupo:'Tercer piso', tipo:'MIDE  /  Tercer piso', espacio:sala, estilo:'plano inverso', mapa:'tercer-piso', fondo:'taller',
     texto:'Sube al tercer piso. Con las puertas cerradas, el grupo tiene privacidad para debatir, escribir o ensayar una presentación.',
-    aforo:'Hasta 30 personas', fotos:aristoteles, avanzar:'Entrar a la sala',
+    aforo:'Hasta 30 personas', fotos:aristoteles, avanzar:'Levantar el plano',
   },
   {
-    titulo:'Todos a la mesa', tipo:'Tercer piso', espacio:sala, estilo:'centro', fondo:'taller',
-    texto:'Reúne al equipo en un solo lugar. La sala cuenta con wifi, proyector y sonido, además de espacio para servir café durante la pausa.',
+    titulo:'Todos a la mesa', tipo:'Tercer piso', espacio:sala, estilo:'derecha relieve', fondo:'taller',
+    texto:'Deja el ruido de la calle atrás. La sala cuenta con wifi, proyector, sonido y espacio para una pausa de café.',
     aforo:'Hasta 30 personas', fotos:aristoteles, avanzar:'Ver montajes',
   },
   {
@@ -101,7 +101,7 @@ export const etapas = [
   },
   {
     titulo:'Presentación editorial', tipo:'Auditorio', espacio:sala, estilo:'izquierda', fondo:'editorial', montaje:true,
-    texto:'Coloca las sillas frente a la mesa de autores y proyecta fragmentos de la obra para acompañar la lectura y las preguntas.',
+    texto:'Las sillas giran hacia los autores. Proyecta fragmentos de la obra para acompañar la lectura y las preguntas.',
     aforo:'Hasta 30 personas', fotos:['editorial','taller'],
   },
   {
