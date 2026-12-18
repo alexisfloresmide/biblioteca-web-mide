@@ -1,6 +1,6 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js?v=5'
-import {dirigirTextos} from './titulos.js?v=5'
+import {etapas, fotos, espacios} from './espacios.js?v=6'
+import {dirigirTextos} from './titulos.js?v=6'
 
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
@@ -426,7 +426,7 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=5')
+    const {iniciarVisor}=await import('./visor.js?v=6')
     render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
   } catch(error){respaldo(error)}

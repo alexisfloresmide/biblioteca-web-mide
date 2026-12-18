@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import {asientos} from './asientos.js?v=6'
+const {smoothstep:s,lerp}=THREE.MathUtils
 
 export function proyector(repintar) {
   const lienzo = document.createElement('canvas')
@@ -50,7 +52,8 @@ export function proyector(repintar) {
   }
   c.restore()
   c.fillStyle = '#fcfaf5'
-  c.font = '700 76px Sharp, sans-serif'
+  c.letterSpacing = '0.6px'
+  c.font = '400 76px Sharp, sans-serif'
   c.fillText('Presentación',81,413)
   c.fillText('editorial',81,497)
 
@@ -67,4 +70,205 @@ export function proyector(repintar) {
     new THREE.MeshBasicMaterial({map}))
   pantalla.position.set(0,2.174,-4.824)
   return pantalla
+}
+
+// Se transportan posiciones en metros, conservando la escala y el centro
+// de giro de cada mueble. Una instancia por puesto, incluso al retroceder.
+function instancias(raiz,forma,material,total){
+  const lote=new THREE.InstancedMesh(forma,material,total)
+  lote.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  lote.frustumCulled=false
+  raiz.add(lote)
+  return lote
+}
+
+function contactos(raiz){
+  const plano=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)
+  const superficie=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{intensidad:{value:1}},
+    vertexShader:`
+      varying vec2 punto;
+      void main(){
+        punto=uv*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 punto;
+      uniform float intensidad;
+      void main(){
+        float d=dot(punto,punto);
+        gl_FragColor=vec4(.031,.014,.007,.46*intensidad*pow(max(0.,1.-d),2.4));
+      }`
+  })
+  return instancias(raiz,plano,superficie,54)
+}
+
+// Para cada fila, de los muros hacia el pasillo. Los huecos reciben sillas
+// adicionales. Se reutilizan las 22 que estaban alrededor de la mesa de trabajo.
+const izquierda=[null,0,1, 12,8,null, 13,9,null, 14,10,null, 11,4,5]
+const derecha=[null,3,2, 19,15,null, 20,16,null, 21,17,null, 18,7,6]
+function ruta(destino,taller){
+  const columna=destino.id%6, fila=Math.floor(destino.id/6)
+  const lateral=columna<3?-1:1
+  const lugar=columna<3?columna:5-columna
+  const id=(lateral<0?izquierda:derecha)[fila*3+lugar]
+  const desde=taller[id]
+  const inicio=11.128+.047*fila+.011*lugar
+  if(!desde)return {destino,inicio:fila?11.434+(3-fila)*.1:11.33,lateral,fila}
+  const delta=destino.angulo-desde.angulo
+  const giro=Math.atan2(Math.sin(delta),Math.cos(delta))
+  const llegada=10.29+.064*fila+.035*lugar
+  return {destino,desde,inicio,lateral,giro:Math.abs(giro)>3.14?lateral*Math.PI:giro,llegada}
+}
+
+export function acomodar(modelo,pantalla,ocupacion){
+  modelo.scale.set(.75,1,1.2)
+  const {Taller,Editorial,Panel,piezas}=asientos(modelo)
+  const rutas=Editorial.map(destino=>ruta(destino,Taller))
+  const raiz=new THREE.Group()
+  raiz.scale.set(1/.75,1,1/1.2)
+  modelo.add(raiz)
+  const sillas=piezas.map(p=>instancias(raiz,p.geometry,p.material,Editorial.length+Panel.length))
+  const sombras=contactos(raiz)
+  const matriz=new THREE.Matrix4()
+  const piezasTaller=[],piezasForo=[]
+  for(const obj of modelo.children){
+    const id=/^(Taller|Editorial)_([a-zA-Z]+)(\d*)_MIDE$/.exec(obj.name)
+    if(!id)continue
+    const caja=new THREE.Box3().setFromObject(obj)
+    const centro=caja.getCenter(new THREE.Vector3())
+    const tamano=caja.getSize(new THREE.Vector3())
+    const grupo=id[1]==='Taller'?piezasTaller:piezasForo
+    grupo.push({obj,tipo:id[2],i:+id[3],centro,tamano})
+  }
+  // La lona baja del rodillo. La textura se revela sin deformar el logotipo.
+  const grafito=new THREE.MeshStandardMaterial({color:0x393530,roughness:.71})
+  const rodillo=new THREE.Mesh(new THREE.CylinderGeometry(.066,.066,4.37,16),grafito)
+  rodillo.rotation.z=Math.PI/2
+  rodillo.position.set(0,3.33,-5.812)
+  const contrapeso=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,4.24,12),grafito)
+  contrapeso.rotation.z=Math.PI/2
+  raiz.add(rodillo,contrapeso)
+  modelo.add(pantalla)
+  const rollo=pantalla.material.map
+  let n,k
+  function sombra(x,y,z,w,d){
+    matriz.makeScale(w,1,d).setPosition(x,y,z)
+    sombras.setMatrixAt(k++,matriz)
+  }
+  function sentar(x,y,z,giro,panel=false){
+    matriz.makeRotationY(giro).setPosition(x,y,z)
+    for(const lote of sillas)lote.setMatrixAt(n,matriz)
+    n++
+    const piso=panel?.113:0
+    const r=1.14*s(y-piso,-.85,-.02)
+    if(r>0)sombra(x,piso+.014,z,r,r)
+  }
+  function mover(pieza,fase,dx,dy,dz){
+    const {obj,centro,tamano}=pieza
+    obj.visible=fase>0
+    if(!obj.visible)return
+    obj.position.set(dx/.75,dy,dz/1.2)
+    if(centro.y-tamano.y/2<.05){
+      const f=s(fase,0,.56)
+      sombra(centro.x+dx,.014,centro.z+dz,(tamano.x+.68)*f,(tamano.z+.68)*f)
+    }
+  }
+  // Atriles, servicio y decoración llevan tiempos propios. Cada cuaderno
+  // viaja con su mesa antes de quedar apoyado en la cubierta.
+  function taller(t){
+    for(const pieza of piezasTaller){
+      const {tipo,i,centro}=pieza
+      if(tipo==='Flores'){
+        const p=s(t-.038*i,10.55,10.85)-s(t+.02*i,11.11,11.28)
+        mover(pieza,p,0,(p-1)*1.5,.16*(1-p))
+      }else if(tipo==='Rotafolios'){
+        const p=s(t-.05*i,10.27,10.63)-s(t-.04*i,11.02,11.26)
+        mover(pieza,p,0,(p-1)*2.3,-1.18*(1-p))
+      }else{
+        const papel=tipo==='Papeleria'
+        const mesa=papel?Math.floor(i/2):i
+        const turno=[.12,.16,0,.035,.095,.045,.14,.075][mesa]
+        const p=s(t-turno,10.12,10.51)-s(t+turno*.52,11.136,11.35)
+        const desfase=papel?.115*(1-s(t-.012*i,10.53,10.721)):0
+        const paso=.21*(1-p)
+        mover(pieza,p,mesa>=4?-Math.sign(centro.x)*paso:0,
+          (p-1)*1.08+.14*desfase,(mesa<4?-Math.sign(centro.z)*paso:0)+desfase)
+      }
+    }
+  }
+  function butacas(t){
+    for(const {destino:b,desde:a,inicio,giro,llegada,lateral,fila} of rutas){
+      if(!a){
+        // Ocho sillas entran por detrás de la cámara. Dejar libre el
+        // centro a medida que se incorporan a sus respectivas filas.
+        const p=s(t,inicio,fila?11.864+(3-fila)*.046:11.69)
+        if(p>0)sentar(lerp(fila?lateral*.303:b.x,b.x,s(p,.73,1)),0,
+          lerp(6.22,b.z,p),b.angulo+lateral*.44*Math.sin(p*2*Math.PI))
+        continue
+      }
+      const entrada=s(t-llegada,0,.31)
+      if(!entrada)continue
+      const p=s(t-inicio,0,.424)
+      const vuelta=s(t-inicio,.015,.36)
+      const arco=4*p*(1-p)
+      const lado=Math.abs(a.x)>1.66
+      const distancia=(1-entrada)*(lado?.118:.49)
+      const x=lerp(a.x,b.x,p)+lateral*(lado?distancia:.09*arco)
+      const z=lerp(a.z,b.z,p)+(lado?0:Math.sign(a.z)*distancia)
+      sentar(x,entrada-1+.019*arco,z,a.angulo+giro*vuelta+.22*lateral*(1-entrada))
+    }
+    for(const silla of Panel){
+      const p=s(t-.018*(silla.id-30),11.615,11.808)
+      if(p>0)sentar(silla.x,silla.y+p-1,silla.z-.33*(1-p),silla.angulo+.28*(1-p),true)
+    }
+  }
+  function foro(t){
+    const panel=s(t,11.605,11.84)
+    for(const pieza of piezasForo){
+      const {tipo,i,centro}=pieza
+      if(tipo==='Proyeccion'){
+        const p=s(t,11.295,11.845)
+        pieza.obj.visible=p>.001
+        pieza.obj.scale.y=Math.max(.001,p)
+        pieza.obj.position.y=3.31*(1-p)
+        contrapeso.position.set(0,3.31-2.27*p,-5.807)
+        pantalla.visible=p>.001
+        pantalla.position.y=3.31-1.136*p
+        pantalla.scale.y=rollo.repeat.y=p
+      }else if(tipo==='Tarima'){
+        const p=s(t,11.524,11.632)
+        mover(pieza,p,0,-.132*(1-p),0)
+      }else if(tipo==='MesaAV'||tipo==='Atril'){
+        const p=s(t-(tipo==='Atril'?.07:0),11.602,11.87)
+        mover(pieza,p,Math.sign(centro.x)*.27*(1-p),-1.55*(1-p),0)
+      }else{
+        const demora=tipo==='Libros'?.02:tipo==='Microfonos'?.041:.017*i
+        const paso=tipo==='MesaPanel'?0:.054*(1-s(t-demora,11.794,11.918))
+        mover(pieza,panel,0,-1.53*(1-panel)+paso,.58*(1-panel))
+      }
+    }
+  }
+  // Evitar actualizaciones de matrices y búferes mientras sólo viaja la cámara.
+  let ultimo
+  return t=>{
+    t=THREE.MathUtils.clamp(t,10.12,12)
+    if(t===ultimo)return
+    ultimo=t
+    n=k=0
+    taller(t)
+    foro(t)
+    butacas(t)
+    for(const lote of sillas){
+      lote.count=n
+      lote.instanceMatrix.needsUpdate=true
+    }
+    sombras.count=k
+    sombras.instanceMatrix.needsUpdate=true
+    const a=s(t,10.802,10.985)-s(t,11.025,11.203)
+    const b=s(t,11.81,11.988)
+    ocupacion.value.set(a,b)
+    sombras.material.uniforms.intensidad.value=1-a-b
+    sombras.visible=a+b<1
+  }
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {espacios} from './espacios.js?v=5'
+import {espacios} from './espacios.js?v=6'
 
 const {smoothstep:s,lerp:mix}=THREE.MathUtils
 export const papel=0xf5efdf
@@ -134,8 +134,10 @@ export function arquitectura(escena,nombre,mapas,redibujar){
       void main(){
         vec3 p=position/1500.;
         altura=p.y-(p.x*.103+p.z*.091)*pulso;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-        gl_Position.z-=.000015*gl_Position.w;
+        vec4 vista=modelViewMatrix*vec4(p,1.);
+        // Separar la tinta 12 mm de su muro, independientemente del zoom.
+        vista.xyz*=1.-.012/max(.06,-vista.z);
+        gl_Position=projectionMatrix*vista;
       }`,
     fragmentShader:`
       varying float altura;
@@ -151,7 +153,7 @@ export function arquitectura(escena,nombre,mapas,redibujar){
   }))
   trazos.frustumCulled=false
   trazos.renderOrder=2
-  fetch('assets/'+nombre+'.bin?v=5').then(r=>{
+  fetch('assets/'+nombre+'.bin?v=6').then(r=>{
     if(!r.ok)throw Error(r.status)
     return r.arrayBuffer()
   }).then(datos=>{

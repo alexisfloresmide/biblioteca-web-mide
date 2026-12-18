@@ -76,7 +76,8 @@ function crearPantallaMide(repintar) {
     }
 
     ctx.fillStyle = '#f5eeff';
-    ctx.font = '900 160px system-ui, sans-serif';
+    ctx.font = '400 154px Sharp, sans-serif';
+    ctx.letterSpacing = '1.6px';
     ctx.fillText('MIDE', 68, 291, 417);
     ctx.fillStyle = '#d8c5ff';
     ctx.fillRect(77, 326, 80, 5);
@@ -100,27 +101,91 @@ function crearPantallaMide(repintar) {
 }
 
 function crearMantel() {
-    const tela = new THREE.LatheGeometry([
-        new THREE.Vector2(1.00, -0.40),
-        new THREE.Vector2(0.95, -0.34),
-        new THREE.Vector2(0.91, -0.06),
-        new THREE.Vector2(0.89, 0.32),
-        new THREE.Vector2(0.92, 0.41),
-        new THREE.Vector2(0.89, 0.46),
-        new THREE.Vector2(0.00, 0.47),
-    ], 104);
-    const posiciones = tela.getAttribute('position');
-    for (let i = 0; i < posiciones.count; i++) {
-        const x = posiciones.getX(i);
-        const y = posiciones.getY(i);
-        const z = posiciones.getZ(i);
+    // El dobladillo casi roza las losetas. Los pliegues se abren hacia el
+    // suelo y se cierran sobre el canto redondeado de la mesa.
+    const tela = perfilRedondo([
+        [.991,-.382],[1,-.388],[1.006,-.375],[1.003,-.365],[1,-.359],
+        [.982,-.224],[.945,-.027],[.92,.19],[.905,.366],[.898,.42],
+        [.895,.445],[.89,.458],[.88,.467],[.85,.47],[0,.47],
+    ], 126);
+    const p = tela.getAttribute('position');
+    const luz = [];
+    for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
         const angulo = Math.atan2(z, x);
-        const amplitud = Math.max(0, (0.44 - y) * 1.18);
-        const pliegue = 1 + amplitud * (0.055 * Math.cos(21 * angulo + 0.23*y) + 0.021 * Math.sin(9 * angulo));
-        posiciones.setXYZ(i, x * pliegue, y, z * pliegue);
+        const caida = THREE.MathUtils.clamp((.447 - y) * 1.2, 0, 1);
+        const fase = 21 * angulo + .64 * Math.sin(7*angulo) + .45 * y;
+        const pliegue = Math.cos(fase) * .057 + Math.cos(2*fase) * .014 + Math.sin(9*angulo) * .02;
+        const radio = 1 + caida * pliegue;
+        p.setXYZ(i, x * radio, y + caida * (.006 * Math.sin(9*angulo) + .008 * Math.cos(fase)), z * radio);
+        const valor = 1 - caida * (.22 - .19 * Math.cos(fase)) - (y < -.367 ? .09 : 0);
+        luz.push(valor, valor, valor);
     }
+    tela.setAttribute('color', new THREE.Float32BufferAttribute(luz, 3));
     tela.computeVertexNormals();
+    // Igualar las normales en el encuentro de la pieza torneada.
+    const n = tela.getAttribute('normal');
+    const niveles = tela.parameters.points.length;
+    for (let i = 0; i < niveles; i++) {
+        const j = p.count - niveles + i;
+        const normal = new THREE.Vector3().fromBufferAttribute(n,i)
+            .add(new THREE.Vector3().fromBufferAttribute(n,j)).normalize();
+        n.setXYZ(i,normal.x,normal.y,normal.z);
+        n.setXYZ(j,normal.x,normal.y,normal.z);
+    }
     return tela;
+}
+
+// Contornos concéntricos de sección redondeada. Los respaldos abrazan al
+// asiento y tienen espesor real, con una costura retraída junto al canto.
+function tapiceria(curva, peralte, borde = .19) {
+    const vertices = [], uv = [], caras = [], colores = [];
+    const vueltas = [
+        [.81,-.46,.86], [.97,-.36,.97], [1,-.13,.96],
+        [.98,-.04,.65], [1,.05,.84], [.96,.32,.98], [.77,.455,1],
+    ];
+    const contorno = [];
+    for (let esquina = 0; esquina < 4; esquina++) {
+        const cx = (.5 - borde) * (esquina === 0 || esquina === 3 ? 1 : -1);
+        const cy = (.5 - borde) * (esquina < 2 ? 1 : -1);
+        for (let i = 0; i < 3; i++) {
+            const a = esquina * Math.PI / 2 + i * Math.PI / 4;
+            contorno.push([cx + borde * Math.cos(a), cy + borde * Math.sin(a)]);
+        }
+        if (curva && esquina % 2 === 0) contorno.push([0, esquina ? -.5 : .5]);
+    }
+    const lados = contorno.length;
+    function agregar(x,y,z,luz) {
+        vertices.push(x,y,z + curva * x*x + peralte * y);
+        uv.push(x+.5,y+.5);
+        colores.push(luz,luz,luz);
+    }
+    vueltas.forEach(([ancho,z,luz],capa)=>{
+        for(let i=0;i<lados;i++){
+            const [x, y] = contorno[i];
+            agregar(ancho*x,ancho*y,z,luz);
+            if(capa===0)continue;
+            const p = capa*lados+i, q = capa*lados+(i+1)%lados;
+            caras.push(p-lados,q-lados,q,q,p,p-lados);
+        }
+    });
+    for(const lado of [-1,1]){
+        const centro = vertices.length/3;
+        agregar(0,0,.5*lado,1);
+        const inicio = lado<0 ? 0 : (vueltas.length-1)*lados;
+        for(let i=0;i<lados;i++){
+            const p = inicio+i, q = inicio+(i+1)%lados;
+            if(lado<0)caras.push(centro,q,p);
+            else caras.push(centro,p,q);
+        }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colores,3));
+    geo.setIndex(caras);
+    geo.computeVertexNormals();
+    return geo;
 }
 
 function crearCojin() {
@@ -169,7 +234,7 @@ function crearFlor(petalos, vueltas) {
     const colores = [];
     for (let vuelta = 0; vuelta < vueltas; vuelta++) {
         const tamano = 1 - vuelta * 0.33;
-        const alto = vuelta * 0.15;
+        const alto = vuelta * 0.212;
         for (let petalo = 0; petalo < petalos; petalo++) {
             const angulo = petalo * Math.PI * 2 / petalos + vuelta * 0.39;
             const coseno = Math.cos(angulo);
@@ -177,8 +242,8 @@ function crearFlor(petalos, vueltas) {
             const inicio = posiciones.length / 3;
             const forma = [
                 [0, 0.11, 0.01, 0.66], [-0.27, 0.28, 0.51, 0.75], [-0.39, 0.52, 0.83, 0.91],
-                [0, 0.48, 1, 1], [0.39, 0.49, 0.83, 0.93], [0.30, 0.26, 0.49, 0.81],
-                [0, 0.29, 0.68, 0.88],
+                [0, 0.39, 1, 1], [0.39, 0.49, 0.83, 0.93], [0.30, 0.26, 0.49, 0.81],
+                [0, 0.23, 0.68, 0.88],
             ];
             forma.forEach(([x, y, z, luz]) => {
                 posiciones.push((x * coseno + z * seno) * tamano, y * tamano + alto, (z * coseno - x * seno) * tamano);
@@ -247,9 +312,15 @@ function crearRecursos(repintar) {
             botella: perfilRedondo([[0, -0.5], [0.72, -0.5], [0.95, -0.44], [1, -0.31], [0.96, 0.14], [0.85, 0.22], [0.42, 0.31], [0.36, 0.49], [0, 0.49]], 14),
             tablero: perfilRedondo([[0,-.5],[.95,-.5],[.994,-.32],[1,.21],[.992,.41],[.96,.5],[0,.5]],64),
             tapizado: perfilRedondo([[0,-.5],[.83,-.5],[.95,-.41],[1,-.13],[1,.17],[.94,.38],[.75,.47],[0,.5]],36),
-            aro: new THREE.TorusGeometry(1,.043,8,42),
+            aro: new THREE.TorusGeometry(1,.041,6,36),
             plato: perfilRedondo([[0, -0.5], [0.61, -0.5], [0.93, -0.18], [1, 0.38], [0.94, 0.5], [0.68, 0.08], [0, 0.08]], 24),
             mantel: crearMantel(),
+            asiento: tapiceria(0, -.21, .17),
+            respaldo: tapiceria(2.6, -.74, .155),
+            cabecero: tapiceria(2.8, -.18, .16),
+            pie: perfilRedondo([[0,0],[.94,0],[1,.025],[.96,.053],[.52,.077],[.33,.105],[.21,.149],[.16,.246],[.16,.857],[.2,.931],[.41,.963],[.54,.969],[.58,1],[0,1]],28),
+            aroFino: new THREE.TorusGeometry(1,.012,5,36),
+            florero: perfilRedondo([[0,0],[.59,0],[.68,.08],[.48,.17],[.32,.28],[.47,.34],[.72,.43],[.94,.62],[1,.87],[1,.99],[.93,1],[.9,.74],[0,.65]],24),
             cojin: crearCojin(),
             flor: crearFlor(5, 2),
             florChica: crearFlor(5, 1),
@@ -257,7 +328,10 @@ function crearRecursos(repintar) {
             cortina: crearCortina(),
         },
         acabado: {
-            mantel: material(0xf4ece5, 0.89, 0, { bumpMap: tejido, bumpScale: 0.013 }),
+            mantel: material(0xf9f4ea, 0.89, 0, { vertexColors:true,bumpMap: tejido, bumpScale: 0.007 }),
+            sillaGala: material(0xe3cbb0,.87,0,{vertexColors:true,bumpMap:tejido,bumpScale:.006}),
+            tapiz: material(0x424959,.81,0,{vertexColors:true,bumpMap:tejido,bumpScale:.006}),
+            respaldoNogal: material(0x75442c,.47,0,{vertexColors:true,bumpMap:veta,bumpScale:.008}),
             lino: material(0xc9b59e, 0.89, 0, { bumpMap: tejido, bumpScale: 0.016 }),
             organza: material(0xf7eadd, 0.81, 0, { side: THREE.DoubleSide, bumpMap: tejido, bumpScale: 0.011 }),
             loza: material(0xf4ece0, 0.24),
@@ -296,15 +370,7 @@ function crearRecursos(repintar) {
 
 // Las piezas se dibujan en lotes por material. Un anclaje reúne las distintas
 // partes de un mueble (incluida su sombra) para moverlas como un solo cuerpo.
-const movimientos = {
-    escenario: { demora: 0, giro: 0, recorrido: 0 },
-    proyeccion: { demora: 0, giro: 0, recorrido: 0 },
-    mesa: { demora: 0, giro: 0.32, recorrido: 0.64 },
-    silla: { demora: 1.8, giro: 0.71, recorrido: 0.85 },
-    barra: { demora: 0, giro: 0.09, recorrido: 0.86 },
-    luminaria: { demora: 1.1, giro: 0, recorrido: 0.18 },
-    cable: { demora: 3.5, giro: 0, recorrido: 0 },
-};
+const { smoothstep: suave, clamp: limitar } = THREE.MathUtils;
 
 class Mobiliario {
     constructor(nombre, recursos) {
@@ -317,15 +383,16 @@ class Mobiliario {
         this.mallas = [];
     }
 
-    anclar(x, z, tipo) {
-        const perfil = movimientos[tipo];
-        // La onda viaja desde el altar hacia la cámara, del pasillo a los costados.
-        const profundidad = (z + 8.75 + Math.abs(x) * 0.28 + perfil.demora) / 20;
+    anclar(x, z, tipo, base = null, giro = 0, orden = 0) {
+        // El tiempo de cada fila depende de su distancia al fondo del patio.
+        // Los elementos de sobremesa heredan el desplazamiento de su mesa.
+        const fase = limitar((z + 9 + .11 * Math.abs(x)) / 18, 0, 1);
         this.anclaje = {
-            x, z, perfil, fase: THREE.MathUtils.clamp(profundidad, 0, 1),
-            escala: 1, matriz: new THREE.Matrix4(),
+            x, z, tipo, fase, base, giro, orden,
+            avance: 1, visible: true, matriz: new THREE.Matrix4(),
         };
         this.anclajes.push(this.anclaje);
+        return this.anclaje;
     }
 
     guardar(geometria, acabado, tono = null) {
@@ -343,7 +410,7 @@ class Mobiliario {
 
     colocar(geometria, acabado, x, y, z, ancho, alto, fondo, giroY = 0, giroX = 0, giroZ = 0, tono = null) {
         this.pieza.position.set(x, y, z);
-        this.pieza.rotation.set(giroX, giroY, giroZ);
+        this.pieza.rotation.set(giroX, giroY, giroZ, 'XYZ');
         this.pieza.scale.set(ancho, alto, fondo);
         this.guardar(geometria, acabado, tono);
     }
@@ -384,7 +451,8 @@ class Mobiliario {
                 indices: Uint32Array.from(lote.anclajes, (_, i) => i),
             });
             instancias.computeBoundingSphere();
-            instancias.boundingSphere.radius += 1.5;
+            // Conservar las piezas que estén entrando por las alas del patio.
+            instancias.boundingSphere.radius += 6.5;
             instancias.userData.omitirSombra = ['petalo', 'follaje', 'tallo', 'cristal', 'bordeCristal'].includes(lote.acabado);
             if (lote.acabado === 'sombra') instancias.renderOrder = 1;
             if (lote.acabado === 'destello') instancias.renderOrder = 2;
@@ -398,21 +466,53 @@ class Mobiliario {
     programar(inicio, listo, salida, fin, { abre = false, cierra = false } = {}) {
         this.inicio = inicio;
         this.fin = fin;
-        // Cada mueble espera a que su zona quede libre en la escena anterior.
-        // La primera entrada y la última salida disponen del intervalo completo.
-        for (const ancla of this.anclajes) {
-            if (ancla.perfil === movimientos.proyeccion) {
-                ancla.entrada = inicio + .18;
-                ancla.llegada = inicio + .58;
-                ancla.salida = salida;
-                ancla.retirada = salida + .29;
+        for (const a of this.anclajes) {
+            const f = a.fase;
+            const fila = a.tipo === 'fila';
+            const orden = limitar((Math.abs(a.x) - 1.23) / 6.96, 0, 1);
+            let entrada = (abre ? .01 : .35) + f * (abre ? .414 : .337);
+            let duracion = abre ? .392 : .234;
+            let retirar = cierra ? .18 + .444 * (1-f) : .049 + .35 * f;
+            let cierre = cierra ? .366 : .275;
+            if (fila) {
+                // En cada fila se ocupa primero el asiento del pasillo. Al
+                // retirar la fila empiezan los que están junto a las arcadas.
+                entrada += .068 * orden;
+                duracion = .249;
+                retirar = .32 * f + .067 * (1-orden);
+                cierre = .251;
+            } else if (a.tipo === 'escenario') {
+                entrada = abre ? 0 : .299;
+                duracion = .308;
+                retirar = 0;
+                cierre = .284;
+            } else if (a.tipo === 'proyeccion') {
+                entrada = .277;
+                duracion = .373;
+                retirar = 0;
+                cierre = .27;
+            } else if (a.tipo === 'cable') {
+                entrada += .195;
+                duracion = .298;
+                retirar = cierra ? .033 : .034 + .29*f;
+                cierre = .21;
+            } else if (a.base) {
+                const mesa = a.base;
+                const asiento = a.tipo === 'silla';
+                const demora = (asiento ? .45 : .64) + .26 * a.orden;
+                const espera = (asiento ? .04 : 0) + .17 * (1 - a.orden);
+                const paso = mesa.llegada - mesa.entrada;
+                const final = mesa.retirada - mesa.salida;
+                a.entrada = mesa.entrada + paso * demora;
+                a.llegada = Math.min(listo, a.entrada + paso * (asiento ? .65 : .52));
+                a.salida = Math.max(salida, mesa.salida - final * (.29 - espera));
+                a.retirada = a.salida + final * .66;
                 continue;
             }
-            const f = ancla.fase;
-            ancla.entrada = inicio + (listo - inicio) * (abre ? 0.62 * f : 0.20 + 0.49 * f);
-            ancla.llegada = ancla.entrada + (listo - inicio) * (abre ? 0.38 : 0.31);
-            ancla.salida = salida + (fin - salida) * (cierra ? 0.56 * (1 - f) : 0.52 * f);
-            ancla.retirada = ancla.salida + (fin - salida) * (cierra ? 0.44 : 0.25);
+            a.entrada = inicio + (listo - inicio) * entrada;
+            a.llegada = Math.min(listo, a.entrada + (listo - inicio) * duracion);
+            a.salida = salida + (fin - salida) * retirar;
+            a.retirada = Math.min(fin, a.salida + (fin - salida) * cierre);
         }
     }
 
@@ -426,20 +526,21 @@ class Mobiliario {
         let mover = false;
         let visible = false;
         for (const ancla of this.anclajes) {
-            const escala = THREE.MathUtils.smoothstep(t, ancla.entrada, ancla.llegada)
-                - THREE.MathUtils.smoothstep(t, ancla.salida, ancla.retirada);
-            if (escala > 0) visible = true;
-            ancla.cambio = escala !== ancla.escala;
+            const avance = suave(t, ancla.entrada, ancla.llegada)
+                - suave(t, ancla.salida, ancla.retirada);
+            ancla.visible = ancla.base ? ancla.base.visible : avance > 0;
+            visible ||= ancla.visible;
+            ancla.cambio = avance !== ancla.avance || !!ancla.base?.cambio;
             if (!ancla.cambio) continue;
             mover = true;
-            ancla.escala = escala;
-            if (ancla.perfil === movimientos.proyeccion) {
+            ancla.avance = avance;
+            if (ancla.tipo === 'proyeccion') {
                 // La gráfica se descubre con la lona, sin estirar la marca.
                 const textura = this.recursos.acabado.pantalla.map;
-                textura.repeat.y = escala;
-                textura.offset.y = 1 - escala;
+                textura.repeat.y = avance;
+                textura.offset.y = 1 - avance;
             }
-            if (escala > 0) transformar(ancla);
+            if (ancla.visible) transformar(ancla);
         }
         this.grupo.visible = visible;
         if (!mover) return antes !== visible;
@@ -452,7 +553,7 @@ class Mobiliario {
             let visibles = 0;
             for (let i = 0; i < anclajes.length; i++) {
                 const ancla = anclajes[i];
-                if (!ancla.escala) continue;
+                if (!ancla.visible) continue;
                 const posicion = visibles++;
                 if (!ancla.cambio && posicion < instancias.count && indices[posicion] === i) continue;
                 matriz.fromArray(originales, i * 16).premultiply(ancla.matriz);
@@ -473,67 +574,107 @@ class Mobiliario {
 }
 
 const matriz = new THREE.Matrix4();
-const escalaLocal = new THREE.Vector3();
-function transformar({ x, z, perfil, escala, matriz }) {
-    if (escala === 1) return matriz.identity();
-    if (perfil === movimientos.proyeccion) {
-        return matriz.makeScale(1, escala, 1).setPosition(0, 4.18 * (1 - escala), 0);
+// Las piezas conservan sus dimensiones. Una plataforma eleva cada conjunto
+// por detrás de la línea de montaje y los muebles recorren el resto a ras de piso.
+function transformar({ x, z, tipo, avance, matriz, base, giro, orden }) {
+    if (avance === 1 && (!base || base.avance === 1)) return matriz.identity();
+    const resto = 1 - avance;
+    if (tipo === 'proyeccion') {
+        return matriz.makeScale(1, avance, 1).setPosition(0, 4.18 * resto, 0);
     }
-    if (perfil === movimientos.cable) {
-        // El tendido se despliega entre dos anclajes a 5.4 m sin soltar los extremos.
-        return matriz.makeScale(1, escala, escala).setPosition(0, 5.4 * (1 - escala), z * (1 - escala));
+    if (tipo === 'cable') {
+        return matriz.makeScale(1, avance, avance).setPosition(0, 5.4 * resto, z * resto);
     }
-    const lado = Math.sign(x) * (1 - escala);
-    matriz.makeRotationY(lado * perfil.giro).scale(escalaLocal.setScalar(escala));
-    const c = matriz.elements[0];
-    const s = matriz.elements[8];
-    matriz.setPosition(x * (1 - c) - z * s + lado * perfil.recorrido, 0, z * (1 - c) + x * s);
+    const lado = Math.sign(x);
+    let dx = 0, dy = 0, dz = 0, angulo = 0;
+    if (tipo === 'fila') {
+        // Una silla de cada fila tras otra sale desde la galería lateral,
+        // gira en el último tramo y se alinea mirando a la pantalla.
+        dx = lado * 5.34 * resto;
+        dz = .155 * Math.sin(Math.PI * resto);
+        angulo = lado * 1.19 * suave(resto, .02, .835);
+        const acceso = 1 - suave(Math.abs(x + dx),10.57,11.38);
+        dy = -(1 - acceso * suave(avance,0,.17));
+    } else if (tipo === 'silla') {
+        dx = -.316 * Math.sin(giro) * resto;
+        dz = -.316 * Math.cos(giro) * resto;
+        angulo = .521 * resto;
+    } else if (tipo === 'menaje') {
+        // Ajustar las plazas en abanico, desde el borde hasta su posición
+        // final. Una leve elevación permite que copas y platos salven el lino.
+        const arco = (.048 + .067 * orden) * resto;
+        dx = Math.cos(giro) * arco;
+        dz = -Math.sin(giro) * arco;
+        dy = .038 * Math.sin(Math.PI * avance);
+        angulo = -.51 * resto;
+    } else if (tipo === 'centro') {
+        dy = .092 * Math.sin(Math.PI * avance);
+        angulo = .83 * resto;
+    } else if (tipo === 'escenario') {
+        dy = -4.57 * resto;
+    } else if (tipo === 'barra') {
+        dz = -1.3 * resto;
+        dy = -3.17 * (1 - suave(avance,0,.72));
+    } else {
+        const carrera = tipo === 'luminaria' ? .63 : Math.min(.226 * Math.abs(x), 10.07 - Math.abs(x));
+        dx = lado * carrera * resto;
+        dz = Math.sign(z) * .45 * resto;
+        angulo = lado * .32 * resto;
+        dy = -1.695 * (1 - suave(avance,0,.28));
+    }
+    matriz.makeRotationY(angulo);
+    const c = matriz.elements[0], s = matriz.elements[8];
+    matriz.setPosition(x * (1-c) - z*s + dx, dy, z * (1-c) + x*s + dz);
+    if (base) matriz.premultiply(base.matriz);
 }
 
-function silla(m, x, z, giro, asiento, estructura, detalle = true) {
-    const anterior = m.anclaje;
-    m.anclar(x, z, 'silla');
-    m.sombra(x, z, 1.10, 1.14);
-    const cos = Math.cos(giro);
-    const sen = Math.sin(giro);
-    const local = (geometria, color, dx, y, dz, ancho, alto, fondo, inclinacion = 0) =>
-        m.colocar(geometria, color, x + dx * cos + dz * sen, y, z - dx * sen + dz * cos,
-            ancho, alto, fondo, giro, inclinacion);
+function silla(m, x, z, giro, estructura, detalle = true) {
+    const mesa = m.anclaje;
+    const gala = estructura === 'madera';
+    m.anclar(x, z, gala ? 'silla' : 'fila', gala ? mesa : null, giro, .5 + .5*Math.sin(giro));
+    m.sombra(x, z, .97, 1.04);
+    const cos = Math.cos(giro), sen = Math.sin(giro);
+    const local = (geometria, color, dx, y, dz, ancho, alto, fondo, inclinacion = 0) => {
+        m.pieza.position.set(x + dx * cos + dz * sen, y, z - dx * sen + dz * cos);
+        m.pieza.rotation.set(inclinacion, giro, 0, 'YXZ');
+        m.pieza.scale.set(ancho,alto,fondo);
+        m.guardar(geometria,color);
+    };
     const punto = (dx, y, dz) => new THREE.Vector3(x + dx * cos + dz * sen, y, z - dx * sen + dz * cos);
-    const liston = (a, b, radio) => m.varilla(estructura, punto(...a), punto(...b), radio, 'rama');
-    for (const dx of [-0.19, 0.19]) {
-        liston([dx * 1.12, 0.016, 0.23], [dx, 0.45, 0.168], 0.016);
-        liston([dx * 1.1, 0.016, -0.24], [dx, 0.43, -0.16], 0.017);
-        liston([dx, 0.42, -0.16], [dx * 1.07, 0.904, -0.25], 0.018);
-        if (detalle) liston([dx * 1.04, 0.218, 0.195], [dx * 1.04, 0.229, -0.197], 0.010);
+    const liston = (a,b,radio) => m.varilla(estructura,punto(...a),punto(...b),radio,'rama');
+    for (const dx of [-.19,.19]) {
+        liston([dx * 1.11,.014,.223],[dx,.428,.166],gala ? .021 : .015);
+        liston([dx * 1.08,.014,-.237],[dx,.43,-.157],gala ? .022 : .016);
+        liston([dx,.418,-.157],[dx * 1.04,.901,-.221],gala ? .022 : .016);
+        if (detalle && gala) liston([dx * 1.04,.218,.195],[dx * 1.04,.229,-.197],.012);
+        local('tubo','negro',dx*1.08,.014,-.237,.019,.028,.019);
+        local('tubo','negro',dx*1.11,.014,.223,.019,.028,.019);
     }
-    local('cojin', estructura, 0, 0.417, 0, 0.432, 0.034, 0.407);
-    local('cojin', asiento, 0, 0.453, 0, 0.457, 0.063, 0.428);
-    if (detalle) {
-        for (const lado of [-1, 1]) {
-            local('tubo', 'negro', lado*.209,.015,-.24,.019,.027,.019);
-            local('tubo', 'negro', lado*.213,.015,.23,.018,.027,.018);
+    local('cojin', estructura, 0, .41, 0, .438,.039,.409);
+    local('asiento', gala ? 'sillaGala' : 'tapiz', 0,.459,.006, .463,.437,.085,GIRO_PLANO);
+    if (gala) {
+        local('cabecero','respaldoNogal',0,.907,-.25,.49,.082,.051);
+        liston([-.181,.49,-.162],[.176,.88,-.207],.017);
+        liston([.181,.49,-.179],[-.176,.88,-.224],.017);
+        local('bola','laton',0,.686,-.218,.016,.016,.011);
+        local('cojin',estructura,0,.238,-.186,.385,.029,.026);
+    } else {
+        local('respaldo','tapiz',0,.768,-.237,.473,.342,.073);
+        for (const lado of [-1,1]) {
+            local('tubo','negro',lado*.173,.784,-.258,.012,.016,.012,Math.PI/2);
+            local('tubo','acero',lado*.173,.784,-.268,.007,.004,.007,Math.PI/2);
         }
     }
-    if (estructura === 'madera') {
-        local('cojin', estructura, 0, 0.905, -0.246, 0.445, 0.074, 0.045, -0.14);
-        liston([-0.181, 0.489, -0.162], [0.172, 0.863, -0.24], 0.014);
-        liston([0.181, 0.489, -0.156], [-0.172, 0.863, -0.234], 0.014);
-    } else {
-        local('cojin', estructura, 0, 0.775, -0.254, 0.457, 0.306, 0.044, -0.17);
-        local('cojin', asiento, 0, 0.779, -0.225, 0.445, 0.297, 0.061, -0.17);
-        for (const lado of [-1, 1]) local('bola','acero',lado*.182,.806,-.283,.009,.009,.005);
-    }
-    m.anclaje = anterior;
+    m.anclaje = mesa;
 }
 
 function vela(m, x, z, y, altura, radio, farol = false) {
-    const base = farol ? y + altura * 0.52 : y;
+    const base = farol ? y + altura * .4 : y;
     if (farol) {
         m.colocar('vaso', 'cristal', x, y + altura * 0.58, z, radio * 1.35, altura * 1.18, radio * 1.35);
         m.colocar('anillo', 'bordeCristal', x, y + altura * 1.15, z, radio * 1.3, radio * 1.3, 1, 0, GIRO_PLANO);
     }
-    m.colocar('disco', 'loza', x, base + altura * 0.14, z, radio, altura * 0.28, radio);
+    m.colocar('disco','loza',x,y+(base-y+altura*.28)/2,z,radio,base-y+altura*.28,radio);
     m.colocar('bulbo', 'llama', x, base + altura * 0.32, z, 0.011, 0.029, 0.010, 0, 0, 0.08);
     m.colocar('plano', 'destello', x, base + altura * 0.32, z + 0.08, 0.27, 0.27, 1);
 }
@@ -555,7 +696,7 @@ function hoja(m, x, y, z, escala, indice) {
 }
 
 function flores(m, x, z, y, escala = 1, semilla = 0) {
-    m.colocar('copa', 'latonOscuro', x, y + 0.062 * escala, z, 0.158 * escala, 0.124 * escala, 0.158 * escala);
+    m.colocar('florero','latonOscuro',x,y,z,.158*escala,.128*escala,.158*escala);
     m.colocar('anillo', 'laton', x, y + 0.128 * escala, z, 0.157 * escala, 0.157 * escala, 1, 0, GIRO_PLANO);
     for (let i = 0; i < 16; i++) {
         const angulo = (i + semilla) * ANGULO_AUREO;
@@ -573,10 +714,11 @@ function flores(m, x, z, y, escala = 1, semilla = 0) {
 }
 
 function mesaDeGala(m, x, z, giro, detalle) {
-    m.anclar(x, z, 'mesa');
+    const mesa = m.anclar(x, z, 'mesa');
     m.sombra(x, z, 3.91, 3.86);
     m.colocar('mantel', 'mantel', x, 0.368, z, 1.19, 0.92, 1.19);
-    m.colocar('anillo', 'laton', x, 0.8, z, 0.36, 0.36, 1, 0, GIRO_PLANO);
+    m.anclar(x,z,'centro',mesa);
+    m.colocar('anillo', 'laton', x, 0.805, z, 0.36, 0.36, 1, 0, GIRO_PLANO);
     flores(m, x, z, 0.80, 1.46, Math.round((x + 9.5) * 3));
     for (let i = 0; i < 6; i++) {
         const angulo = giro + i * Math.PI / 3;
@@ -584,8 +726,10 @@ function mesaDeGala(m, x, z, giro, detalle) {
         const dz = Math.cos(angulo);
         const plazaX = x + 0.80 * dx;
         const plazaZ = z + 0.80 * dz;
+        m.anclaje = mesa;
         silla(m, x + 1.43 * dx, z + 1.43 * dz, angulo + Math.PI + Math.sin(giro + i) * 0.037,
-            'lino', 'madera', detalle);
+            'madera', detalle);
+        m.anclar(plazaX, plazaZ, 'menaje', mesa, angulo, i/5);
         m.colocar('plato', 'laton', plazaX, 0.812, plazaZ, 0.15, 0.025, 0.15);
         m.colocar('plato', 'loza', plazaX, 0.827, plazaZ, 0.123, 0.026, 0.123);
         m.colocar('cojin', 'lino', plazaX, 0.843, plazaZ, 0.118, 0.014, 0.063, angulo + 0.12);
@@ -606,7 +750,9 @@ function mesaDeGala(m, x, z, giro, detalle) {
     }
     for (let i = 0; i < 3; i++) {
         const angulo = giro + i * Math.PI * 2 / 3;
-        vela(m, x + 0.46 * Math.sin(angulo), z + 0.46 * Math.cos(angulo), 0.81,
+        const vx = x + .46 * Math.sin(angulo), vz = z + .46 * Math.cos(angulo);
+        m.anclar(vx, vz, 'menaje', mesa, angulo, i/2);
+        vela(m, vx, vz, .802,
             0.13 + 0.054 * i, 0.038, true);
     }
 }
@@ -687,7 +833,7 @@ function boda(recursos) {
     m.colocar('caja', 'latonOscuro', 0, 4.3, altarZ - 0.82, 7.13, 0.083, 0.083);
     arcoFloral(m, -1.31, altarZ - 0.51, 1.38, 2.02, 4);
     arcoFloral(m, 1.28, altarZ - 0.39, 1.45, 2.16, 43);
-    m.colocar('cojin', 'mantel', 0, 0.62, altarZ + 0.06, 1.73, 0.085, 0.59);
+    m.colocar('cojin', 'lino', 0, 0.62, altarZ + 0.06, 1.73, 0.085, 0.59);
     for (const x of [-0.62, 0.62]) {
         m.colocar('tubo', 'laton', x, 0.38, altarZ + 0.06, 0.034, 0.43, 0.034);
         flores(m, x, altarZ + 0.15, 0.663, 1.1, x < 0 ? 15 : 20);
@@ -746,7 +892,7 @@ function conferencia(recursos) {
             for (let i = 0; i < 9; i++) {
                 const x = 1.23 + i * 0.87;
                 if (Math.abs(z) < 3.1 && x < 3.25) continue;
-                silla(m, lado * x, z, Math.PI, 'conferencia', 'negro');
+                silla(m, lado * x, z, Math.PI, 'negro');
             }
         }
     }
@@ -754,29 +900,32 @@ function conferencia(recursos) {
 }
 
 function periquera(m, x, z, giro) {
-    m.anclar(x, z, 'mesa');
+    const mesa = m.anclar(x, z, 'mesa');
     m.sombra(x, z, 2.93, 2.93);
-    m.colocar('disco', 'latonOscuro', x, 0.04, z, 0.32, 0.075, 0.32);
-    m.colocar('tubo', 'laton', x, 0.545, z, 0.061, 1.06, 0.061);
+    m.colocar('pie','latonOscuro',x,.001,z,.345,1.061,.345);
+    m.colocar('tubo','laton',x,.277,z,.063,.027,.063);
+    m.colocar('tubo','laton',x,.897,z,.062,.026,.062);
     m.colocar('tablero', 'madera', x, 1.092, z, .519, .072, .519);
     m.colocar('disco', 'latonOscuro', x, 1.028, z, .18, .052, .18);
     m.colocar('aro', 'latonOscuro', x, 1.088, z, .514, .514, .25, 0, GIRO_PLANO);
-    m.colocar('disco', 'laton', x, .092, z, .15, .044, .15);
+    m.colocar('aroFino','laton',x,1.132,z,.443,.443,.443,0,GIRO_PLANO);
     m.colocar('anillo', 'latonOscuro', x, 1.133, z, 0.515, 0.515, 1, 0, GIRO_PLANO);
     for (const lado of [-1, 1]) {
         const dx = Math.cos(giro) * lado;
         const dz = Math.sin(giro) * lado;
         const tx = x + 0.97 * dx;
         const tz = z + 0.97 * dz;
-        m.colocar('disco', 'latonOscuro', tx, 0.038, tz, 0.2, 0.066, 0.2);
-        m.colocar('tubo', 'laton', tx, 0.36, tz, 0.033, 0.67, 0.033);
+        m.anclar(tx,tz,'silla',mesa,Math.atan2(-dx,-dz),lado > 0 ? .15 : .72);
+        m.sombra(tx,tz,1.04,1.04);
+        m.colocar('pie','latonOscuro',tx,.002,tz,.215,.659,.215);
         m.colocar('tapizado', 'mora', tx, .719, tz, .25, .11, .25);
-        m.colocar('aro', 'lavanda', tx, .733, tz, .249, .249, .162, 0, GIRO_PLANO);
+        m.colocar('aroFino','lavanda',tx,.729,tz,.249,.249,.249,0,GIRO_PLANO);
         m.colocar('disco', 'latonOscuro', tx, .658, tz, .17, .026, .17);
         m.colocar('aro', 'laton', tx, .258, tz, .213, .213, .213, 0, GIRO_PLANO);
         m.colocar('tubo', 'laton', tx, .258, tz, .009, .42, .009, giro, Math.PI/2);
         const copaX = x + dx * 0.305;
         const copaZ = z + dz * 0.305;
+        m.anclar(copaX,copaZ,'menaje',mesa,Math.atan2(dx,dz),lado > 0 ? .2 : .7);
         m.colocar('disco','bordeCristal',copaX,1.131,copaZ,.036,.006,.036);
         m.colocar('tubo', 'bordeCristal', copaX, 1.17, copaZ, 0.004, 0.078, 0.004);
         m.colocar('disco','latonOscuro',copaX,1.129,copaZ,.068,.003,.068);
@@ -786,6 +935,7 @@ function periquera(m, x, z, giro) {
         m.colocar('disco','bebida',copaX+.045,1.277,copaZ,.021,.006,.021,giro,.39,1.45);
         m.colocar('anillo', 'bordeCristal', copaX, 1.284, copaZ, 0.056, 0.056, 1, 0, GIRO_PLANO);
     }
+    m.anclar(x,z,'centro',mesa);
     vela(m, x, z, 1.128, 0.149, 0.046, true);
     flores(m, x+.156*Math.sin(giro), z-.156*Math.cos(giro), 1.129, .51, Math.round(Math.abs(x*10)));
 }
@@ -847,7 +997,10 @@ function salaCoctel(m, x, z) {
     m.anclar(x, z, 'barra');
     m.sombra(x, z, 5.35, 3.7);
     m.colocar('cojin', 'ciruela', x, 0.18, z, 3.34, 0.28, 0.87);
-    m.colocar('cojin', 'mora', x, 0.62, z - 0.35, 3.36, 0.61, 0.21);
+    for(const dx of [-1.02,0,1.02]) {
+        m.colocar('cojin','mora',x+dx,.627,z-.35,1.02,.61,.212,0,-.103);
+        m.colocar('cojin','latonOscuro',x+dx,.087,z+.425,1.01,.024,.027);
+    }
     for (const lado of [-1, 1]) {
         m.colocar('cojin', 'mora', x + 1.63 * lado, 0.49, z, 0.19, 0.38, 0.89);
         m.colocar('cojin', 'lavanda', x + 1.24 * lado, 0.66, z - 0.22, 0.42, 0.36, 0.17,
@@ -858,7 +1011,8 @@ function salaCoctel(m, x, z) {
     }
     m.colocar('disco', 'laton', x, 0.06, z + 1.15, 0.37, 0.12, 0.37);
     m.colocar('tubo', 'laton', x, 0.29, z + 1.15, 0.073, 0.48, 0.073);
-    m.colocar('disco', 'madera', x, 0.525, z + 1.15, 0.59, 0.095, 0.59);
+    m.colocar('tablero','madera',x,.525,z+1.15,.59,.095,.59);
+    m.colocar('aroFino','laton',x,.573,z+1.15,.544,.544,.544,0,GIRO_PLANO);
     vela(m, x - 0.18, z + 1.15, 0.58, 0.17, 0.06, true);
     vela(m, x + 0.09, z + 1.15, 0.58, 0.22, 0.062, true);
 }
@@ -914,14 +1068,15 @@ function iluminarMontajes(materiales) {
                     vec3 n=inverseTransformDirection(normal,viewMatrix);
                     vec3 v=normalize(cameraPosition-q);
                     vec3 reflejo=reflect(-v,n);
-                    float filo=pow(1.-max(0.,dot(v,n)),3.);
+                    float filo=pow(1.-clamp(dot(v,n),0.,1.),3.);
                     float especular=pow(max(0.,reflejo.y),24.);
                     vec3 calida=vec3(1.0,.622,.276);
                     vec3 acento=velas.x*(vec3(1.,.72,.47)*(.22+.83*altar+vela*1.75));
                     acento+=velas.y*(vec3(.47,.22,.38)+calida*.86*esBarra);
                     outgoingLight+=(diffuseColor.rgb+.035)*acento*(.65+.42*n.y+.21*n.z);
                     outgoingLight+=vec3(1.,.82,.61)*(.4*especular+.34*filo)*pow(1.-roughnessFactor,2.);
-                    outgoingLight+=metalnessFactor*vec3(.41,.34,.26)*(.19+.66*abs(reflejo.x));
+                    outgoingLight+=metalnessFactor*vec3(.41,.34,.26)*(.17+.49*abs(reflejo.x));
+                    outgoingLight+=vec3(.032,.023,.016)*filo*roughnessFactor;
                     outgoingLight*=mix(.57,1.,smoothstep(.0,.69,q.y));
                     #include <opaque_fragment>`);
         };

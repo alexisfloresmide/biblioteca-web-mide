@@ -1,9 +1,12 @@
 import * as THREE from 'three'
-import {sobrePlano} from './planos.js?v=5'
+import {sobrePlano} from './planos.js?v=6'
 const {smoothstep:s,lerp:L,clamp}=THREE.MathUtils
 const grados=180/Math.PI
 
 function toma(camara,w,h,fov,cx,cy,x,y,z,ox,oy,oz,giro){
+  // A 250 m, un near fijo de 6 cm redondeaba juntas y losetas al mismo
+  // valor del búfer de profundidad. En altura queda libre el espacio sobre el techo.
+  camara.near=clamp((y-15)*.28,.06,48)
   camara.fov=fov
   camara.position.set(x,y,z)
   camara.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h)
@@ -89,16 +92,19 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   const ejeMovil=L(.232,.267,s(h,568,760))
   const eje=L(mapa.altura,movil?ejeMovil:.418,maqueta)
   let x,y,z,ox,oy,oz,u,v
+  let grua=0
   if(salon){
     const editorial=s(t,10.97,12.06),libro=s(t,12.04,12.9)
-    x=L(.11,-.27,editorial)*(1-libro)+.58*Math.sin(editorial*Math.PI)
-    y=1.395+.15*editorial+.63*libro+.27*Math.sin(editorial*Math.PI)
-    z=5.48-.34*editorial-9.52*libro
+    // Seguir el pasillo desde arriba mientras se forman las filas.
+    grua=Math.sin(editorial*Math.PI)**2
+    x=L(.11,-.27,editorial)*(1-libro)+.9*grua
+    y=1.395+.15*editorial+.63*libro+1.65*grua
+    z=5.48-.34*editorial-9.52*libro+.22*grua
     ox=0
-    oy=1.22+.23*editorial+.725*libro
-    oz=-2.28-2.54*libro
+    oy=1.22+.23*editorial+.725*libro-.81*grua
+    oz=-2.28-2.54*libro+2.13*grua
     u=movil?.5:.366+.27*editorial-.136*libro
-    v=movil?.336+.164*libro:.49
+    v=movil?.336+.164*libro+.13*grua:.49
   }else{
     const auditorio=s(t,4.91,6.09),fiesta=s(t,5.97,7.11)
     x=2.74-6.48*auditorio+7.55*fiesta-3.9*flotar
@@ -125,7 +131,7 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   const fy=(posY+2.7)*Math.pow((y+2.7)/(posY+2.7),descenso)-2.7
   camara.up.set(-Math.sin(azimut)*(1-maqueta),maqueta,-Math.cos(azimut)*(1-maqueta)).normalize()
   const acercar=salon?3.1*s(t,11,11.94):0
-  toma(camara,w,h,fov-acercar,L(centro,u,descenso),L(eje,v,descenso),fx,fy,fz,
+  toma(camara,w,h,fov-acercar+grua*11,L(centro,u,descenso),L(eje,v,descenso),fx,fy,fz,
     L(0,ox,interior),L(altura,oy,interior),L(0,oz,interior),
     giro*.53*descenso*(1-s(t,12,12.76)))
   camara.up.set(0,1,0)

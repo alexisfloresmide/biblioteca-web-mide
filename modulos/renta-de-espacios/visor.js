@@ -1,14 +1,12 @@
 import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
-import {optica} from './optica.js?v=5'
-import {iluminar} from './luz.js?v=5'
-import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=5'
-import {calle,edificio,enlace,umbral} from './camara.js?v=5'
+import {optica} from './optica.js?v=6'
+import {iluminar} from './luz.js?v=6'
+import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=6'
+import {calle,edificio,enlace,umbral} from './camara.js?v=6'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
-  const taller=modelo.getObjectByName('Taller_MIDE')
-  const editorial=modelo.getObjectByName('Editorial_MIDE')
   const pantalla=modulo.proyector(repintar)
   // La proyección se abre sobre el patio real. Su textura toma el mismo
   // encuadre del fotograma siguiente cuando la cámara cruza la pantalla.
@@ -27,14 +25,7 @@ function vestirSala(modelo,modulo,repintar,portal){
       }
       #include <opaque_fragment>`)
   }
-  editorial.add(pantalla)
-  modelo.scale.set(.75,1,1.2)
-  // Un montaje por toma. Se disuelven en la óptica sin deformar la geometría.
-  return modo=>{
-    taller.visible=modo===1
-    editorial.visible=modo===2
-    portal.ocupacion.value.set(+taller.visible,+editorial.visible)
-  }
+  return modulo.acomodar(modelo,pantalla,portal.ocupacion)
 }
 
 export function iniciarVisor(canvas,repintar){
@@ -66,16 +57,17 @@ export function iniciarVisor(canvas,repintar){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=5'):
-        nombre==='claustro'?import('./montajes.js?v=5'):import('./sala.js?v=5')
+      const pieza=callejon?import('./fachada.js?v=6'):
+        nombre==='claustro'?import('./montajes.js?v=6'):import('./sala.js?v=6')
       if(!callejon)planos??=cargarPlanos(repintar)
-      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=5'),pieza])
+      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=6'),pieza])
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)
       escena.add(modelo)
-      const luz=iluminar(escena,modelo,nombre,roca,detalle,lente.superficie,
-        nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp',repintar)}}:{})
       let animar,trazar
+      if(nombre==='sala')animar=vestirSala(modelo,modulo,repintar,portal)
+      const luz=iluminar(escena,modelo,nombre,roca,detalle,lente.superficie,
+        nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp?v=6',repintar)}}:{})
       if(callejon)animar=await modulo.vestirFachada(modelo,repintar,portal.patio)
       else trazar=arquitectura(escena,nombre,planos,repintar)
       if(nombre==='claustro'){
@@ -91,7 +83,6 @@ export function iniciarVisor(canvas,repintar){
         }
         animar=montajes.animar
       }
-      if(nombre==='sala')animar=vestirSala(modelo,modulo,repintar,portal)
       await lente.compilar(escena)
       escenas.set(nombre,{escena,modelo,luz,animar,trazar})
       repintar()
@@ -212,13 +203,11 @@ export function iniciarVisor(canvas,repintar){
     const desvio=giro+cursor*(nombre==='fachada'?.135:.17)
     const fuente=t>2.633&&t<2.734
     const transicion=salon&&t>12.15
-    const barrido=salon?s(t,10.085,10.89)+s(t,11.075,11.96):0
-    const doble=(barrido>0&&barrido<1)||(barrido>1&&barrido<2)
     if(transicion)proyectar(t,w,h,desvio)
     else {
       portal.abrir.value=0
       portal.ventana.value=null
-      if(proyeccion&&!doble&&!fuente){
+      if(proyeccion&&!fuente){
         proyeccion.dispose()
         proyeccion=null
       }
@@ -238,21 +227,16 @@ export function iniciarVisor(canvas,repintar){
       modelo.visible=construccion>.0001
       const fiesta=s(t,6.08,6.94)-s(t,7.26,7.88)
       noche=.94*(s(t,4.18,5)-s(t,5.06,5.98))+fiesta+s(t,12.3,12.72)
-      // El techo de madera se cierra después de que la cámara entre en la sala.
-      const corte=salon?3.6+.49*s(t,10.59,10.86):100
+      edificio(camara,w,h,t,desvio,salon,marcos[+salon])
+      // La trayectoria varía con la pantalla. Las vigas se descubren por encima
+      // de la cámara una vez que ésta ya bajó del intradós de madera.
+      const corte=salon&&t<11?3.59+.5*(1-s(camara.position.y,2.34,3.45)):100
       luz(noche,fiesta,nivel+(salon?4*s(t,10.6,10.8):0),color,corte,t)
       const adentro=salon?s(t,10.4,10.94):t<3||t>12?1:s(t,4.335,4.823)-s(t,7.27,7.652)
       cielo.setRGB(.036+.6*(1-noche),.022+.67*(1-noche),.065+.73*(1-noche))
       escena.background.setHex(papel).lerp(cielo,s(color,.34,1)*adentro)
-      edificio(camara,w,h,t,desvio,salon,marcos[+salon])
-      if(salon){
-        if(doble){
-          animar(Math.floor(barrido))
-          lente.mostrar(escena,nombre,color,noche)
-          copiar()
-        }
-        animar(Math.ceil(barrido))
-      }else{
+      if(salon)animar(t)
+      else{
         if(animar(t>12.76?5:t))renderer.shadowMap.needsUpdate=true
         if(fuente){
           lente.mostrar(escena,nombre,color,noche)
@@ -264,7 +248,7 @@ export function iniciarVisor(canvas,repintar){
         }
       }
     }
-    lente.mostrar(escena,nombre,color,noche,proyeccion,doble?barrido%1:0,
+    lente.mostrar(escena,nombre,color,noche,proyeccion,
       transicion&&portal.ventana.value?s(t,12.61,12.754):fuente?1-s(t,2.633,2.734):0)
     medir(camara,t,w,h)
     ultimo=t

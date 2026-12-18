@@ -6,8 +6,8 @@
 }
 @font-face {
   font-family: Sharp;
-  font-weight: 700;
-  src: url("assets/SharpGrotesk-SemiBold20.woff2") format("woff2");
+  font-weight: 400;
+  src: url("assets/SharpGrotesk-Book20.woff2") format("woff2");
   font-display: swap;
 }
 :root {
@@ -20,13 +20,16 @@
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   color: var(--hueso);
   background: var(--carbon);
-  font: 500 16px/1.4 Sharp, Arial, sans-serif;
+  font-synthesis: none;
+  letter-spacing: .008em;
+  font: 400 16px/1.4 Sharp, Arial, sans-serif;
   scrollbar-width: none;
 }
 ::-webkit-scrollbar { width: 0 }
 *, *::before, *::after { box-sizing: border-box }
 body, p, h1, h2, figure { margin: 0 }
-button, input, select, textarea { color: inherit; font: inherit }
+h2, h3, h4, b, strong, th, option, optgroup { font-weight: 400 }
+button, input, select, textarea { color: inherit; font: inherit; letter-spacing: inherit }
 button {
   background: none;
   padding: 0;
@@ -81,11 +84,11 @@ svg.izquierda { transform: rotate(90deg) }
 .actual button,.portada:not([inert]) button,.control button { pointer-events:auto }
 .firma { position:absolute; top:10.4dvh; left:var(--margen) }
 .firma img { width:min(38.4vw,62vh,855px); height:auto; display:block; filter:sepia(.2) }
-h1 { font-size:min(4.04vw,6.7vh,90px); font-weight:500; line-height:1.04; letter-spacing:-.04em; margin-top:1.05vw }
+h1 { font-size:min(4.04vw,6.7vh,90px); font-weight:500; line-height:1.04; letter-spacing:-.013em; margin-top:1.05vw }
 .presentacion { position:absolute; bottom:max(19dvh,116px); left:var(--margen); width:min(43vw,865px) }
-.invitacion { margin:1.34vw 0 2vw; font-size:clamp(23px,min(2.45vw,4.82dvh),57px); line-height:1.15; letter-spacing:-.027em }
+.invitacion { margin:1.34vw 0 2vw; font-size:clamp(23px,min(2.45vw,4.82dvh),57px); line-height:1.15; letter-spacing:-.008em }
 .tipo,.acciones,.aforo,.control,.avance,.pie-foto,.contacto { display:flex; align-items:center }
-.tipo { font:500 clamp(11px,.88vw,16px)/1.5 Sharp,Arial,sans-serif; text-transform:uppercase; letter-spacing:.108em; gap:10px }
+.tipo { font:400 clamp(11px,.88vw,16px)/1.5 Sharp,Arial,sans-serif; text-transform:uppercase; letter-spacing:.108em; gap:10px }
 .tipo svg { height:1.45em; width:1.45em; stroke:#c2ec79 }
 .principal {
   background:var(--hueso); color:#1c2517; border-radius:60px;
@@ -108,7 +111,7 @@ h1 { font-size:min(4.04vw,6.7vh,90px); font-weight:500; line-height:1.04; letter
 .porton:active { transform:translate(-50%,-50%) scale(.97) }
 .porton svg { width:17px; height:17px; stroke:#c2ee84 }
 .porton:hover { background:#142116ed }
-.capitulo h2 { font-size:min(7vw,13dvh,160px); margin:1.2rem 0 0 -.04em; font-weight:700; line-height:.99; letter-spacing:-.044em; text-wrap:balance }
+.capitulo h2 { font-size:min(7vw,13dvh,160px); margin:1.2rem 0 0 -.04em; font-weight: 400; line-height:.99; letter-spacing:-.012em; text-wrap:balance }
 .capitulo.largo h2 { font-size:min(5.04vw,11vh,120px) }
 .detalle { max-width:42ch; line-height:1.5; text-wrap:pretty; margin-top:clamp(15px,2.5dvh,32px); font:400 clamp(16px,1.25vw,24px)/1.45 system-ui,sans-serif }
 .acciones { gap:clamp(21px,2.1vw,48px); margin-top:clamp(22px,3.8vh,48px); font-size:clamp(14px,1.05vw,20px) }
@@ -174,10 +177,10 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog::backdrop { background:#050c1cc9; backdrop-filter: blur(9px) }
-dialog h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.05; letter-spacing: -.023em; padding-right: 44px; margin-bottom: 23px }
+dialog h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.05; letter-spacing: -.009em; padding-right: 44px; margin-bottom: 23px }
 .cerrar { position:absolute; top: 17px; right: 17px; width: 42px; height:42px; background-color:#e5e6e4; border: none }
 #menu button[data-ir] { display:flex; width:100%; justify-content: space-between; text-align: left; padding:13px 0; border-top:1px solid #22304c26; font-size:15px }
-#menu button[aria-current] { color: #426416; font-weight: 700 }
+#menu button[aria-current] { color: #426416; font-weight: 400 }
 #menu small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.1em; margin: 16px 0 9px; color: #434c5a }
 #menu svg { width: 18px }
 #galeria { max-width:94vw; background: #11151d; color:white; width:fit-content; padding:0; overflow:hidden; border-radius: 12px }
@@ -241,7 +244,7 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 #tiempo::-webkit-slider-thumb { appearance:none; background:currentColor; width:11px; height:11px; border-radius:50%; transition:transform .18s }
 #tiempo::-moz-range-thumb { background:currentColor; width:11px; height:11px; border-radius:50%; border:none }
 #tiempo:hover::-webkit-slider-thumb { transform:scale(1.45) }
-.instruccion { position:absolute; right:var(--margen); top:11dvh; display:flex; flex-direction:column; align-items:center; gap:16px; writing-mode:vertical-rl; text-transform:uppercase; font:500 clamp(10px,.79vw,15px) Sharp,sans-serif; letter-spacing:.11em; text-shadow:0 1px 6px #171004; pointer-events:none }
+.instruccion { position:absolute; right:var(--margen); top:11dvh; display:flex; flex-direction:column; align-items:center; gap:16px; writing-mode:vertical-rl; text-transform:uppercase; font:400 clamp(10px,.79vw,15px) Sharp,sans-serif; letter-spacing:.11em; text-shadow:0 1px 6px #171004; pointer-events:none }
 .instruccion svg { animation:llamar 1.7s ease-in-out infinite }
 @keyframes llamar { 50% { transform:translateY(9px) } }
 @media(hover:hover) {
@@ -367,7 +370,7 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   stroke:#436328; stroke-width:1; stroke-linecap:square; opacity:0;
 }
 .cotas text {
-  font:500 12px Sharp,sans-serif; text-anchor:middle; dominant-baseline:central;
+  font:400 12px Sharp,sans-serif; text-anchor:middle; dominant-baseline:central;
   fill:#23351c; stroke:#f5efdf; stroke-width:4; paint-order:stroke;
 }
 .escena:not(.volumen) .cotas { display:none }

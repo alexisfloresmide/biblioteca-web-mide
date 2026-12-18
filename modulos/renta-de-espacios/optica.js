@@ -60,13 +60,12 @@ const revelar=`
   uniform vec2 pixel;
   uniform float fuerza;
   uniform float noche;
-  uniform float carta;
   uniform sampler2D toma;
-  uniform float barrido,empalme;
-  uniform vec2 foco;
+  uniform float empalme;
   void main(){
     vec2 uv=uvPantalla;
     vec3 rgb=texture2D(color,uv).rgb;
+    vec3 papel=rgb*mix(1.,texture2D(contacto,uv).a,.25);
     if(fuerza>0.){
       float z=1.-texture2D(profundidad,uv).r;
       float suma=0.,peso=.0001;
@@ -91,22 +90,11 @@ const revelar=`
       x=pow(max(x,vec3(0.)),vec3(1.042+noche*.026));
       x*=1.-(.17+.06*noche)*dot(uv-.5,uv-.5);
       x+=vec3(.0016,.0019,.0025)*noche;
-      rgb=mix(rgb,x,fuerza);
-    }else if(carta>0.){
-      rgb*=mix(1.,texture2D(contacto,uv).a,carta*.25);
-    }
-    if(barrido>0.||empalme>0.){
+      rgb=mix(papel,x,fuerza);
+    }else rgb=papel;
+    if(empalme>0.){
       vec3 anterior=sRGBTransferEOTF(texture2D(toma,uv)).rgb;
-      // El proyector cambia el montaje con una onda de luz desde el escenario.
-      // Las dos tomas usan exactamente la misma óptica, posición y escala.
-      if(barrido>0.){
-        vec2 d=uv-foco;
-        float r=length(d*vec2(.72,1.))-.09*d.y;
-        float frente=barrido*1.58-.21-r;
-        float mezcla=smoothstep(-.17,.17,frente);
-        rgb=mix(anterior,rgb,mezcla);
-        rgb+=vec3(.085,.055,.022)*(1.-smoothstep(.0,.14,abs(frente)));
-      }else rgb=mix(rgb,anterior,empalme);
+      rgb=mix(rgb,anterior,empalme);
     }
     gl_FragColor=vec4(rgb,1.);
     #include <colorspace_fragment>
@@ -142,8 +130,8 @@ export function optica(renderer,camara){
     color:{value:escena.texture},profundidad:{value:escena.depthTexture},
     contacto:{value:sombra.texture},inversa:{value:camara.projectionMatrixInverse},
     pixel:{value:new THREE.Vector2()},radio:{value:0},escala:{value:0},
-    toma:{value:null},barrido:{value:0},empalme:{value:0},foco:{value:new THREE.Vector2()},
-    fuerza:{value:0},noche:{value:0},carta:{value:0}
+    toma:{value:null},empalme:{value:0},
+    fuerza:{value:0},noche:{value:0}
   }
   const contacto=pasada(oclusion,u),acabado=pasada(revelar,u)
   function encuadrar(){
@@ -154,21 +142,15 @@ export function optica(renderer,camara){
     reflejo.setSize(Math.ceil(w*f),Math.ceil(h*f))
     u.pixel.value.set(1/w,1/h)
   }
-  const punto=new THREE.Vector3()
-  function mostrar(mundo,nombre,color,noche,copia=null,barrido=0,empalme=0){
+  function mostrar(mundo,nombre,color,noche,copia=null,empalme=0){
     u.toma.value=copia
-    u.barrido.value=barrido
     u.empalme.value=empalme
-    if(barrido){
-      punto.set(0,2.174,-4.824*1.2).project(camara)
-      u.foco.value.set(.5+.5*punto.x,.5+.5*punto.y)
-    }
     const sala=nombre==='sala', exterior=nombre==='fachada'
     const brillo=THREE.MathUtils.smoothstep(color,.18,.92)
     // La cámara virtual bajo el espejo conserva el punto de fuga de la real.
     // El material descarta la geometría bajo la duela o bajo la lámina de agua.
     superficie.espejo.value=null
-    if(!exterior&&brillo>.01){
+    if(!exterior&&color>.001){
       const y=sala?.012:.531
       alto.copy(invertir).setPosition(0,2*y,0)
       reflejada.matrix.multiplyMatrices(alto,camara.matrixWorld).multiply(invertir)
@@ -188,7 +170,6 @@ export function optica(renderer,camara){
     u.escala.value=.5*tamano.y*camara.projectionMatrix.elements[5]
     u.fuerza.value=brillo
     u.noche.value=noche
-    u.carta.value=1-brillo
     renderer.setRenderTarget(sombra)
     renderer.render(contacto,pantalla)
     renderer.setRenderTarget(null)

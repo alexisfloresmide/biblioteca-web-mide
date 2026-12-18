@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {texturas,superficie,reflejos,tipo} from './texturas.js?v=5'
+import {texturas,superficie,reflejos,tipo} from './texturas.js?v=6'
 
 const patio=`
   vec2 q=abs(p.xz);
@@ -130,8 +130,12 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
       Object.assign(shader.uniforms,variables,{materialMide:{value:tipo(mat.name)}})
       shader.vertexShader='varying vec3 lugar; varying vec3 lado; varying vec3 coordenada;\n'+shader.vertexShader.replace(
         '#include <project_vertex>',
-        `lugar = (modelMatrix * vec4(transformed,1.)).xyz;
-        lado = inverseTransformDirection(normalMatrix*objectNormal,viewMatrix);
+        `#ifdef USE_INSTANCING
+          lugar = (modelMatrix * instanceMatrix * vec4(transformed,1.)).xyz;
+        #else
+          lugar = (modelMatrix * vec4(transformed,1.)).xyz;
+        #endif
+        lado = inverseTransformDirection(transformedNormal,viewMatrix);
         #ifdef CARPINTERIA
           coordenada = transformed*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
         #else

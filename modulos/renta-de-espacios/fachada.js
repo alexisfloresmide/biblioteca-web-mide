@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import {tacuba} from './tacuba.js?v=4'
+import {tacuba} from './tacuba.js?v=6'
 
 function vitrinas(modelo,logo){
   const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#9e5a4a','#ffce8e']].map(([acento,fondo],i)=>{
@@ -54,8 +54,10 @@ function texturaMarca(logo,placa=false){
     ctx.fillRect(0,0,640,512)
     ctx.globalCompositeOperation='source-over'
     ctx.fillStyle='#22271d'
-    ctx.font='500 25px Sharp, sans-serif'
-    ctx.fillText('Museo Interactivo de Economía',102,345,445)
+    ctx.font='400 25px Sharp, sans-serif'
+    ctx.letterSpacing='1px'
+    ctx.textAlign='center'
+    ctx.fillText('Museo Interactivo de Economía',320,345,445)
   }else{
     ctx.fillStyle='#8fc925'
     ctx.fillRect(0,0,384,1152)
@@ -74,7 +76,7 @@ export async function vestirFachada(modelo,repintar,patio) {
   logo.src='assets/mide-blanco.svg'
   await logo.decode()
   modelo.updateMatrixWorld(true)
-  tacuba(modelo.parent)
+  const cielo=tacuba(modelo.parent)
   vitrinas(modelo,logo)
   const marca=texturaMarca(logo)
   modelo.traverse(m=>{
@@ -128,6 +130,7 @@ export async function vestirFachada(modelo,repintar,patio) {
   const angulo=THREE.MathUtils.degToRad(86)
   let previo
   return (t,manual)=>{
+    cielo(t)
     // El segundo batiente se retrasa por el encuentro de las dos hojas.
     // Una vez que el visitante deja atrás el barrido, se cierran a su espalda.
     const cerrar=suave(t,2.215,2.375)
