@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tu evento en el MIDE · Renta de espacios</title>
+  <meta name="description" content="Recorre el Claustro Principal y la Sala Aristóteles en Tacuba 17. Explora montajes para bodas, conferencias, cócteles, talleres y presentaciones.">
+  <meta name="theme-color" content="#142a53">
+  <link rel="preload" href="assets/SharpGrotesk-SemiBold20.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="assets/mide-blanco.svg">
+  <link rel="stylesheet" href="estilos.css">
+  <script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
+  <link rel="modulepreload" href="lib/three.js">
+  <script type="module" src="recorrido.js"></script>
+</head>
+<body>
+<svg class="iconos" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="flecha" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 16v-5m0-3v-.1"/></symbol>
+  <symbol id="inicio" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-7H9v7H3Z"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="foto" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m3 18 5-5 3 3 6-6 5 5"/></symbol>
+  <symbol id="cerrar" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="lista" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
+  <symbol id="personas" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 1 1 14 0v1M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/></symbol>
+</svg>
+<main id="viaje">
+  <div class="escena" id="escena">
+    <div class="tablero" aria-hidden="true"><img src="assets/planta.svg" alt="" fetchpriority="high"></div>
+    <div class="cielo" aria-hidden="true"></div>
+    <div class="respaldo" aria-hidden="true"></div>
+    <canvas id="museo" aria-hidden="true"></canvas>
+    <div class="velo" aria-hidden="true"></div>
+    <div class="portada">
+      <div class="firma"><img width="86" height="27" src="assets/mide-blanco.svg" alt="MIDE"><span>Renta de espacios</span></div>
+      <h1>Tu evento<br>en el MIDE<span>.</span></h1>
+      <p class="ubicacion"><svg><use href="#pin"/></svg>Tacuba 17 · Centro Histórico, CDMX</p>
+      <div class="acciones">
+        <button class="principal" data-ir="1">Iniciar recorrido <svg><use href="#flecha"/></svg></button>
+        <button class="fotos"><svg><use href="#foto"/></svg>Ver fotos</button>
+      </div>
+    </div>
+    <div id="capitulos"></div>
+    <button id="punto" aria-label="Conocer el Claustro Principal" data-ir="1">
+      <span>Claustro Principal</span><i></i>
+    </button>
+    <nav class="control" aria-label="Navegar por los espacios">
+      <button id="indice" aria-haspopup="dialog"><svg><use href="#lista"/></svg><span>Espacios y eventos</span></button>
+      <div class="avance">
+        <span id="numero" aria-hidden="true"></span>
+        <button class="redondo" id="anterior" aria-label="Vista anterior"><svg class="arriba"><use href="#flecha"/></svg></button>
+        <button class="redondo" id="siguiente" aria-label="Vista siguiente"><svg><use href="#flecha"/></svg></button>
+      </div>
+    </nav>
+    <span class="lector" role="status" id="estado"></span>
+    <noscript><p>Para solicitar una cotización escribe a <a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a>.</p></noscript>
+  </div>
+</main>
+<dialog id="menu" aria-labelledby="tituloMenu">
+  <button class="redondo cerrar" aria-label="Cerrar índice"><svg><use href="#cerrar"/></svg></button>
+  <h2 id="tituloMenu">Espacios y eventos</h2>
+  <div id="opciones"></div>
+</dialog>
+<dialog id="galeria" aria-label="Fotografías del MIDE">
+  <button class="redondo cerrar" aria-label="Cerrar fotos"><svg><use href="#cerrar"/></svg></button>
+  <img id="imagen" alt="">
+  <div class="pie-foto">
+    <button class="redondo" id="prevFoto" aria-label="Foto anterior"><svg class="izquierda"><use href="#flecha"/></svg></button>
+    <span id="leyenda" aria-live="polite"></span>
+    <button class="redondo" id="sigFoto" aria-label="Foto siguiente"><svg class="derecha"><use href="#flecha"/></svg></button>
+  </div>
+</dialog>
+<dialog id="ficha" aria-labelledby="tituloFicha">
+  <button class="redondo cerrar" aria-label="Cerrar ficha"><svg><use href="#cerrar"/></svg></button>
+  <h2 id="tituloFicha"></h2>
+  <table>
+    <thead><tr><th>Montaje</th><th>Personas</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div id="servicios"></div>
+  <p id="medidas"></p>
+  <button class="principal cotizar">Cotizar evento <svg class="salir"><use href="#flecha"/></svg></button>
+</dialog>
+<dialog id="solicitud" aria-labelledby="tituloSolicitud">
+  <button class="redondo cerrar" aria-label="Cerrar cotización"><svg><use href="#cerrar"/></svg></button>
+  <h2 id="tituloSolicitud">Cotiza tu evento</h2>
+  <form id="datos">
+    <label>Espacio y montaje<select name="evento"></select></label>
+    <div class="campos">
+      <label>Fecha tentativa<input type="date" name="fecha"></label>
+      <label>Asistentes<input name="personas" type="number" min="1" step="1" inputmode="numeric" placeholder="Cantidad"></label>
+    </div>
+    <label>Cuéntanos tu idea<textarea name="comentarios" maxlength="600" rows="3" placeholder="Horario, duración y servicios que necesitas"></textarea></label>
+    <p id="ayuda">Se abrirá tu aplicación de correo con los datos del evento para que revises y envíes la solicitud.</p>
+    <button type="submit" class="principal">Preparar correo <svg class="salir"><use href="#flecha"/></svg></button>
+    <div class="contacto"><a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a><a href="tel:+525551304628">55 5130 4628</a></div>
+  </form>
+</dialog>
+</body>
+</html>

@@ -56,4 +56,17 @@ export const libraryPages: readonly LibraryPage[] = [
       },
     ],
   },
+  {
+    slug: 'renta-de-espacios',
+    title: 'Renta de espacios',
+    href: '/secciones/renta-de-espacios/',
+    modules: [
+      {
+        slug: 'renta-de-espacios',
+        title: 'Recorrido 3D · Claustro Principal y Sala Aristóteles',
+        folderUrl: repository + '/tree/main/modulos/renta-de-espacios',
+        downloadUrl: publicAssetPath('/descargas/renta-de-espacios.zip'),
+      },
+    ],
+  },
 ]
