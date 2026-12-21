@@ -5,6 +5,8 @@ import {dirigirTextos} from './titulos.js?v=7'
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
 const viaje = buscar('#viaje')
+const beneficios = buscar('#beneficios')
+const tituloBeneficios = buscar('#tituloBeneficios')
 const escenario = buscar('.escena')
 const velo=buscar('.velo')
 const lienzo = buscar('#museo')
@@ -28,6 +30,7 @@ const dos = i=>String(i).padStart(2,'0')
 let indice=0, valor=0, foto=0, render, distancia, tramo, navegacion
 let intento=false, album=0
 const piezas=[buscar('.portada')]
+const trasRecorrido=()=>window.scrollY>distancia*ultimo+1
 
 function crearPaginas(){
   for (const [i,vista] of etapas.entries()){
@@ -57,6 +60,7 @@ function crearPaginas(){
           <div class="acciones">
             ${cta}
             <button class="fotos">${icono('foto')}Ver fotos</button>
+            ${i===ultimo?`<button type="button" class="ver-beneficios" data-beneficios>Ver beneficios ${icono('flecha')}</button>`:''}
           </div>
         </div>`
       buscar('#capitulos').append(capa)
@@ -76,7 +80,7 @@ function crearPaginas(){
 }
 crearPaginas()
 const titulos=dirigirTextos(piezas)
-if(!reducido.matches)titulos.entrada()
+if(!reducido.matches&&location.hash!=='#beneficios')titulos.entrada()
 
 // Una foto visible mientras se carga la siguiente. Solo la portada se descarga al abrir.
 const fotosListas=new Map()
@@ -116,8 +120,7 @@ function estadoActual(n) {
   escenario.dataset.alinear=etapa.estilo?.split(' ')[0]||'inicio'
   buscar('#numero').innerHTML=dos(n+1)+' <small>/ '+dos(etapas.length)+'</small>'
   anterior.disabled=n===0
-  siguiente.setAttribute('aria-label',n===ultimo?'Volver al inicio':'Vista siguiente')
-  siguiente.querySelector('use').setAttribute('href',n===ultimo?'#inicio':'#flecha')
+  siguiente.setAttribute('aria-label',n===ultimo?'Ver beneficios':'Vista siguiente')
   buscar('#estado').textContent=etapa.titulo
   for(const boton of menu.querySelectorAll('[data-ir]')){
     if(Number(boton.dataset.ir)===n)boton.setAttribute('aria-current','step')
@@ -132,7 +135,7 @@ function pintar(posicion){
   valor=t
   const n=Math.round(t)
   if(n!==indice)estadoActual(n)
-  if(t>0&&!intento)cargar()
+  if(t>0&&!intento&&!trasRecorrido())cargar()
   if(!tiempo.matches(':active'))tiempo.value=t
   tiempo.setAttribute('aria-valuetext',dos(n+1)+' de '+etapas.length+' · '+etapas[n].titulo)
   barra.style.transform='scaleX('+t/ultimo+')'
@@ -194,6 +197,22 @@ function fotograma(cursor){
   window.scrollTo(0,cursor.t*distancia)
   pintar(cursor.t)
 }
+// En un salto directo, resolver el retardo de ScrollTrigger sin recorrer
+// las fotos y modelos intermedios.
+function sincronizar(n){
+  ScrollTrigger.update(true)
+  tramo.scrollTrigger.getTween()?.progress?.(1)
+  tramo.progress(n/ultimo,true)
+  pintar(n)
+}
+function verBeneficios(){
+  detener()
+  if(menu.open)menu.close()
+  const directo=reducido.matches||window.scrollY<distancia*ultimo-1
+  tituloBeneficios.focus({preventScroll:true})
+  beneficios.scrollIntoView({block:'start',behavior:directo?'instant':'smooth'})
+  if(directo)sincronizar(ultimo)
+}
 function ir(n,directo=false){
   detener()
   n=limitar(n)
@@ -201,10 +220,7 @@ function ir(n,directo=false){
   if(n>0&&!intento)cargar()
   if(reducido.matches||directo||Math.abs(n-valor)>2){
     window.scrollTo(0,destino)
-    ScrollTrigger.update(true)
-    tramo.scrollTrigger.getTween()?.progress?.(1)
-    tramo.progress(n/ultimo,true)
-    pintar(n)
+    sincronizar(n)
     return
   }
   const cursor={t:valor}
@@ -242,12 +258,17 @@ tiempo.onkeydown=e=>{
 function preparar() {
   detener()
   const anterior=distancia?window.scrollY/distancia:0
+  // Pasado el último encuadre el desplazamiento es nativo. Conserva esa
+  // distancia al rotar el móvil o al mostrar el teclado de cotización.
+  const extra=distancia?Math.max(0,window.scrollY-distancia*ultimo):0
   distancia=Math.max(500,Math.round(window.innerHeight*1.14))
   viaje.style.setProperty('--ruta',distancia*ultimo+'px')
   if (tramo) {
     tramo.scrollTrigger?.kill(false)
     tramo.kill()
-    window.scrollTo(0,limitar(anterior)*distancia)
+    window.scrollTo(0,limitar(anterior)*distancia+extra)
+  }else if(location.hash==='#beneficios'){
+    beneficios.scrollIntoView({block:'start',behavior:'instant'})
   }
   tramo = gsap.fromTo({v:0},{v:0},{
     v:ultimo,ease:'none',immediateRender:false,
@@ -289,15 +310,26 @@ function cotizar() {
 }
 
 document.addEventListener('click',event=>{
-  const boton=event.target.closest('button')
+  const boton=event.target.closest('button,[data-beneficios]')
   if(!boton) return
   if(boton===siguiente||boton===anterior||boton===reproducir)return
+  if(boton.matches('[data-beneficios]')){
+    event.preventDefault()
+    verBeneficios()
+    return
+  }
   detener()
   if(boton.dataset.ir!==undefined) {
     const n=Number(boton.dataset.ir)
-    const directo=menu.open
+    const volver=beneficios.contains(boton)
+    const directo=menu.open||volver
     menu.close()
     ir(n,directo)
+    if(volver){
+      const titulo=piezas[n].querySelector('h1,h2')
+      titulo.tabIndex=-1
+      titulo.focus({preventScroll:true})
+    }
   }
   if(boton.matches('.cerrar')) boton.closest('dialog').close()
   if(boton.matches('.aforo')) mostrarFicha()
@@ -312,8 +344,12 @@ document.addEventListener('click',event=>{
 buscar('#indice').onclick=()=>menu.showModal()
 buscar('#prevFoto').onclick=()=>mostrarFoto(-1)
 buscar('#sigFoto').onclick=()=>mostrarFoto(1)
-siguiente.onclick=()=>ir(indice===ultimo?0:indice+1)
+siguiente.onclick=()=>indice===ultimo?verBeneficios():ir(indice+1)
 anterior.onclick=()=>ir(indice-1)
+beneficios.addEventListener('focusin',detener)
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#beneficios')verBeneficios()
+})
 for (const dialogo of document.querySelectorAll('dialog')) {
   dialogo.addEventListener('click',ev=>{
     if(ev.target!==dialogo) return
@@ -326,16 +362,18 @@ document.addEventListener('keydown',ev=>{
   if(ev.altKey || ev.metaKey || ev.ctrlKey) return
   if(galeria.open && ['ArrowLeft','ArrowRight'].includes(ev.key)) mostrarFoto(ev.key==='ArrowLeft'?-1:1)
   if(document.querySelector('dialog[open]')) return
+  if(['End','Home','Escape'].includes(ev.key))detener()
+  if(trasRecorrido()||beneficios.contains(ev.target))return
   if(ev.key===' '&&ev.target===document.body){
     ev.preventDefault()
     pelicula()
     return
   }
-  if(['End','Home','Escape'].includes(ev.key))detener()
   const pasos = {ArrowDown:1,ArrowRight:1,PageDown:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}
   if(ev.key in pasos) {
     ev.preventDefault()
-    ir(indice+pasos[ev.key])
+    if(indice===ultimo&&pasos[ev.key]>0)verBeneficios()
+    else ir(indice+pasos[ev.key])
   }
 })
 
@@ -375,7 +413,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)detener()})
 // El primer fotograma ya representa la misma cámara. Se prepara el motor
 // con la primera intención de explorar, sin bloquear el documento inicial.
 for(const evento of ['pointermove','pointerdown','keydown']){
-  window.addEventListener(evento,()=>{if(!intento)cargar()},{passive:true,once:true})
+  window.addEventListener(evento,e=>{
+    if(intento||trasRecorrido()||!viaje.contains(e.target))return
+    if(!e.target.closest('#indice,[data-beneficios],.cotizar,.fotos'))cargar()
+  },{passive:true,once:true})
 }
 let ancho=window.innerWidth
 let alto=window.innerHeight
@@ -408,3 +449,13 @@ async function cargar(){
     pintar(valor)
   } catch(error){respaldo(error)}
 }
+
+// El reproductor y los collages quedan fuera de la carga de la portada.
+const cercaBeneficios=new IntersectionObserver(([entrada])=>{
+  if(!entrada.isIntersecting)return
+  cercaBeneficios.disconnect()
+  import('./beneficios.js?v=9').catch(()=>{
+    beneficios.querySelectorAll('.animar').forEach(b=>b.disabled=true)
+  })
+},{rootMargin:'550px 0px'})
+cercaBeneficios.observe(beneficios)

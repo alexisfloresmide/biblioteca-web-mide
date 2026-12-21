@@ -52,7 +52,7 @@ button:focus-visible::after, .planta:focus-visible, a:focus-visible, select:focu
 }
 button:active { transform: scale(.96) }
 a { color: inherit; text-underline-offset: .2em }
-svg { width: 21px; height: 21px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
+svg:where(:not(.lienzo-lottie svg)) { width: 21px; height: 21px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
 .iconos, .lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .arriba { transform: rotate(180deg) }
 svg.derecha { transform: rotate(-90deg) }
@@ -177,7 +177,7 @@ dialog {
 dialog::backdrop { background:#050c1cc9; backdrop-filter: blur(9px) }
 dialog h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.05; letter-spacing: -.009em; padding-right: 44px; margin-bottom: 23px }
 .cerrar { position:absolute; top: 17px; right: 17px; width: 42px; height:42px; background-color:#e5e6e4; border: none }
-#menu button[data-ir] { display:flex; width:100%; justify-content: space-between; text-align: left; padding:13px 0; border-top:1px solid #22304c26; font-size:15px }
+#menu button:is([data-ir],[data-beneficios]) { display:flex; width:100%; justify-content: space-between; text-align: left; padding:13px 0; border-top:1px solid #22304c26; font-size:15px }
 #menu button[aria-current] { color: #426416; font-weight: 400 }
 #menu small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.1em; margin: 16px 0 9px; color: #434c5a }
 #menu svg { width: 18px }
@@ -207,7 +207,7 @@ dialog .principal { background:var(--noche); color:var(--hueso); font-size:15px;
 dialog .principal svg { color:#1c2517 }
 dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; z-index:3; right:auto }
 #galeria .cerrar { position:absolute; right:14px; top:14px; margin:0 }
-#menu button[data-ir] { padding:9px 0 }
+#menu button:is([data-ir],[data-beneficios]) { padding:9px 0 }
 /* La superficie interactiva del plano coincide con su proyección en Three.js. */
 .volumen .plano { background:none }
 .volumen .plano::before,.volumen .plano-dibujo img,.volumen .zona { opacity:0 }
@@ -264,16 +264,16 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 :where(#indice,#reproducir,.aforo,.fotos) { --aire:0 -.74em; border-radius:60px }
 .aforo { --aire:-.25em -.74em }
 .previsualizar { --aire:-5px -.82em -5px -5px; border-radius:12px 60px 60px 12px }
-#menu button[data-ir] { --aire:0 -10px }
-#menu [data-ir]::before,#menu [data-ir]::after { border-radius:7px }
+#menu button:is([data-ir],[data-beneficios]) { --aire:0 -10px }
+#menu :is([data-ir],[data-beneficios])::before,#menu :is([data-ir],[data-beneficios])::after { border-radius:7px }
 button:focus-visible { --avance:106% }
 .principal:focus-visible svg { background:var(--hueso) }
 @media(hover:hover) {
   button:enabled:hover { --avance:106% }
   .principal:hover svg { background:var(--hueso); transition-delay:.12s }
   .principal:hover use { animation:impulso .46s cubic-bezier(.3,.1,.24,1) }
-  #menu button[data-ir] svg { transition:translate .35s ease }
-  #menu button[data-ir]:hover svg { translate:4px 0 }
+  #menu button:is([data-ir],[data-beneficios]) svg { transition:translate .35s ease }
+  #menu button:is([data-ir],[data-beneficios]):hover svg { translate:4px 0 }
   .planta:hover i { box-shadow:0 0 0 15px #7aba2a66; scale:1.24 }
   .planta:hover .zona { background:#9ed348 }
 }
@@ -429,3 +429,120 @@ button:focus-visible { --avance:106% }
 }
 .escena:not(.volumen) .cotas { display:none }
 @media (orientation:portrait) { .cotas text { font-size:11px } }
+
+/* La ventana circular y los colores proceden de las composiciones de After Effects. */
+@font-face {
+  font-family: SharpEstrecha;
+  font-weight:400;
+  src:url("assets/SharpGrotesk-Book15.woff2") format("woff2");
+  font-display:swap;
+}
+@media (scripting:enabled) {
+  /* Reservar el recorrido antes de que ScrollTrigger mida la primera pantalla. */
+  #viaje { --ruta:max(6500px,1482vh) }
+}
+#beneficios {
+  --foco:#375d25;
+  --relleno:#d7df5e;
+  --separacion:clamp(16px,1.35vw,28px);
+  min-height:100svh;
+  display:grid;
+  align-items:center;
+  background:#fffaee;
+  color:#10100e;
+  letter-spacing:0;
+  padding:clamp(55px,7.5vh,112px) var(--margen) max(62px,8vh,env(safe-area-inset-bottom));
+}
+.ventajas { width:100%; max-width:1820px; margin:auto }
+.introduccion { display:flex; align-items:center; justify-content:space-between; gap:26px }
+#tituloBeneficios {
+  font:400 clamp(46px,4.25vw,82px)/1.1 SharpEstrecha,Sharp,sans-serif;
+  text-wrap:balance; outline:none;
+}
+.volver {
+  flex-shrink:0; font-size:clamp(14px,1.02vw,18px);
+  border:1px solid; padding:0 1.25em; min-height:46px;
+  border-radius:99px; gap:.8em;
+}
+.bajada { font-size:clamp(17px,1.28vw,25px); line-height:1.42; margin-block:1.1em 2em; text-wrap:balance }
+.tarjetas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:44px var(--separacion) }
+.tarjetas article {
+  display:flex; flex-direction:column; align-items:flex-start;
+  font-size:clamp(15px,1vw,19px); line-height:1.47;
+}
+.lamina {
+  display:grid; place-items:center; position:relative;
+  width:100%; overflow:hidden; isolation:isolate; aspect-ratio:416/346;
+  border-radius:clamp(12px,1vw,18px);
+  background:var(--papel);
+}
+[data-lottie="tacuba"] { --papel:#653065 }
+[data-lottie="velaria"] { --papel:#2c9ec1 }
+[data-lottie="proyeccion"] { --papel:#7c3076 }
+[data-lottie="educacion"] { --papel:#192382 }
+.lamina img,.lienzo-lottie {
+  position:absolute; height:100%; width:auto; aspect-ratio:1;
+  clip-path:circle(49.88%);
+  transition:opacity .18s ease-out;
+}
+.lienzo-lottie,.lamina.lista img { opacity:0 }
+.lamina.lista .lienzo-lottie { opacity:1 }
+.lienzo-lottie svg { display:block; width:100%; height:100% }
+.animar {
+  position:absolute; inset:0; z-index:1; align-items:flex-start; justify-content:space-between;
+  border-radius:inherit; padding:4%; color:#090906; --aire:3px;
+}
+.animar::before { display:none }
+.animar:focus-visible::after { outline:3px solid white; box-shadow:0 0 0 5px #101a1b }
+.etiqueta,.interruptor {
+  background:white; border-radius:99px; min-height:2em;
+  font-size:clamp(13px,.95vw,17px); display:grid; place-items:center;
+}
+.etiqueta { padding:.1em 1em }
+.interruptor {
+  align-self:flex-end; height:2.45em; width:2.45em;
+  position:relative; isolation:isolate; overflow:hidden;
+}
+.interruptor::before {
+  content:""; position:absolute; z-index:-1; inset:0;
+  background:var(--relleno); clip-path:ellipse(var(--avance,0%) 160% at left center);
+  transition:clip-path .37s ease;
+}
+.interruptor svg { width:1.15em; height:1.15em }
+.animar:disabled .interruptor { visibility:hidden }
+.animar:disabled { cursor:default }
+.tarjetas h3 {
+  font-size:clamp(19px,1.45vw,28px); line-height:1.27; margin:1.3em 0 .55em;
+  text-wrap:balance;
+}
+.tarjetas p { margin-bottom:1.1em; text-wrap:pretty }
+.enlace-beneficio {
+  min-height:40px; margin-top:auto; text-decoration:underline; text-underline-offset:.23em;
+  gap:.5em; --aire:0 -.72em; border-radius:40px
+}
+.enlace-beneficio svg { width:1.1em; height:1.1em; transition:transform .25s ease }
+.enlace-beneficio:is(:focus-visible,:hover) svg { transform:translate(2px,-2px) rotate(-135deg) }
+.ver-beneficios { --aire:0 -.72em; border-radius:40px; gap:.5em; min-height:38px }
+.cierre .acciones { flex-wrap:wrap; row-gap:5px }
+@media(max-width:1100px) { .tarjetas { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:700px) {
+  #beneficios { padding-block:44px max(52px,env(safe-area-inset-bottom)) }
+  #tituloBeneficios { font-size:clamp(36px,8.2vw,50px); line-height:1.12 }
+  .ventajas,.introduccion { display:flex; flex-direction:column; align-items:flex-start }
+  .introduccion { display:contents }
+  .volver { order:1; margin-top:40px; align-self:center }
+  .bajada { font-size:16px; margin-block:1em 1.8em }
+  .tarjetas { gap:36px 16px }
+  .tarjetas h3 { margin-top:1em; font-size:21px }
+  .tarjetas p { margin-bottom:.5em }
+  .cierre .acciones { gap:6px 18px }
+}
+@media(max-width:570px) {
+  .tarjetas { grid-template-columns:minmax(0,1fr) }
+  .tarjetas article { font-size:16px }
+  .tarjetas h3 { font-size:22px }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .cierre .copia { width:91% }
+  .cierre h2 { max-width:none }
+}

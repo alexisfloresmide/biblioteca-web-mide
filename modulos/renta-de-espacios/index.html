@@ -11,9 +11,9 @@
   <link rel="icon" href="assets/mide-blanco.svg">
   <link rel="preload" as="image" type="image/avif" href="assets/inicio.avif?v=8" media="(orientation: landscape)" fetchpriority="high">
   <link rel="preload" as="image" type="image/avif" href="assets/inicio-vertical.avif?v=8" media="(orientation: portrait)" fetchpriority="high">
-  <link rel="stylesheet" href="estilos.css?v=7">
+  <link rel="stylesheet" href="estilos.css?v=9">
   <script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
-  <script type="module" src="recorrido.js?v=8"></script>
+  <script type="module" src="recorrido.js?v=9"></script>
 </head>
 <body>
 <svg class="iconos" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -27,7 +27,8 @@
   <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
 </svg>
-<main id="viaje">
+<main>
+  <div id="viaje">
   <div class="escena" id="escena">
     <picture id="portadaFoto" aria-hidden="true">
       <source media="(orientation: portrait)" type="image/avif" srcset="assets/inicio-vertical.avif?v=8">
@@ -73,11 +74,77 @@
     <span class="lector" role="status" id="estado"></span>
     <noscript><p>Para solicitar una cotización escribe a <a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a>.</p></noscript>
   </div>
+  </div>
+  <section id="beneficios" aria-labelledby="tituloBeneficios">
+    <div class="ventajas">
+      <div class="introduccion">
+        <h2 id="tituloBeneficios" tabindex="-1">¿Por qué rentar en el MIDE?</h2>
+        <button type="button" class="volver" data-ir="0">Volver al inicio <svg aria-hidden="true" class="arriba"><use href="#flecha"/></svg></button>
+      </div>
+      <p class="bajada">Organiza desde un taller en la Sala Aristóteles hasta una conferencia para 500 personas en el Claustro Principal.</p>
+      <div class="tarjetas">
+        <article>
+          <div class="lamina" data-lottie="tacuba">
+            <img src="assets/beneficios/tacuba.webp" width="512" height="512" loading="lazy" decoding="async" alt="">
+            <div class="lienzo-lottie" aria-hidden="true"></div>
+            <button type="button" class="animar" aria-label="Reproducir animación de ubicación">
+              <span class="etiqueta">Ubicación</span>
+              <span class="interruptor"><svg aria-hidden="true"><use href="#play"/></svg></span>
+            </button>
+          </div>
+          <h3>En el Centro Histórico</h3>
+          <p>Recibe a tus invitados en Tacuba&nbsp;17, en el antiguo convento de los Betlemitas, un edificio del siglo XVIII.</p>
+          <button type="button" class="enlace-beneficio" data-ir="1">Ver la fachada<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+        </article>
+        <article>
+          <div class="lamina" data-lottie="velaria">
+            <img src="assets/beneficios/velaria.webp" width="512" height="512" loading="lazy" decoding="async" alt="">
+            <div class="lienzo-lottie" aria-hidden="true"></div>
+            <button type="button" class="animar" aria-label="Reproducir animación de clima">
+              <span class="etiqueta">Clima</span>
+              <span class="interruptor"><svg aria-hidden="true"><use href="#play"/></svg></span>
+            </button>
+          </div>
+          <h3>Un patio con velaria</h3>
+          <p>Aprovecha la luz natural del Claustro Principal. Si llueve o el sol es intenso, la velaria retráctil cubre el patio.</p>
+          <button type="button" class="enlace-beneficio" data-ir="8">Ver la velaria<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+        </article>
+        <article>
+          <div class="lamina" data-lottie="proyeccion">
+            <img src="assets/beneficios/proyeccion.webp" width="512" height="512" loading="lazy" decoding="async" alt="">
+            <div class="lienzo-lottie" aria-hidden="true"></div>
+            <button type="button" class="animar" aria-label="Reproducir animación de tecnología">
+              <span class="etiqueta">Tecnología</span>
+              <span class="interruptor"><svg aria-hidden="true"><use href="#play"/></svg></span>
+            </button>
+          </div>
+          <h3>Tu evento en pantalla</h3>
+          <p>En el Claustro puedes rentar hasta 16 pantallas HD. La Sala Aristóteles cuenta con proyector, sonido e iluminación básica.</p>
+          <button type="button" class="enlace-beneficio" data-ir="10">Recorrer la sala<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+        </article>
+        <article>
+          <div class="lamina" data-lottie="educacion">
+            <img src="assets/beneficios/educacion.webp" width="512" height="512" loading="lazy" decoding="async" alt="">
+            <div class="lienzo-lottie" aria-hidden="true"></div>
+            <button type="button" class="animar" aria-label="Reproducir animación de impacto">
+              <span class="etiqueta">Impacto</span>
+              <span class="interruptor"><svg aria-hidden="true"><use href="#play"/></svg></span>
+            </button>
+          </div>
+          <h3>Tu renta apoya al museo</h3>
+          <p>Con tu evento contribuyes a la educación financiera que ofrece el MIDE y al cuidado de su edificio histórico.</p>
+          <button type="button" class="enlace-beneficio cotizar" aria-haspopup="dialog">Cotizar mi evento<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+        </article>
+      </div>
+    </div>
+  </section>
 </main>
 <dialog id="menu" aria-labelledby="tituloMenu">
   <button class="redondo cerrar" aria-label="Cerrar índice"><svg><use href="#cerrar"/></svg></button>
   <h2 id="tituloMenu">Espacios y eventos</h2>
-  <div id="opciones"></div>
+  <div id="opciones">
+    <button type="button" data-beneficios>Beneficios de rentar en el MIDE <svg aria-hidden="true"><use href="#flecha"/></svg></button>
+  </div>
 </dialog>
 <dialog id="galeria" aria-label="Fotografías del MIDE">
   <button class="redondo cerrar" aria-label="Cerrar fotos"><svg><use href="#cerrar"/></svg></button>
