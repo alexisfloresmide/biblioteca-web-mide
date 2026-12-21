@@ -73,7 +73,9 @@ export async function activarPilon(
     const salto = 4 * u * (1 - u)
     const vuelta = 2 * Math.PI * (u * u * (3 - 2 * u))
     // El hocico sobresale del eje. Compensamos su desplazamiento entre los dos cuatros.
-    giro.position.x = 0.116 * (Math.sin(2 * reposo.y) - Math.sin(2 * (y + vuelta)))
+    // Durante la vuelta reduce la compensación para mantener la cola dentro del encuadre.
+    const ajuste = 0.116 * (Math.sin(2 * reposo.y) - Math.sin(2 * (y + vuelta)))
+    giro.position.x = ajuste * (1 - salto)
     giro.rotation.set(x, y + vuelta, 0.115 + 0.14 * Math.sin(2 * Math.PI * u))
     nariz.rotation.z = 0.22 * Math.sin(4 * Math.PI * u)
     canvas.style.transform = 'translateY(' + -11 * salto + '%)'
