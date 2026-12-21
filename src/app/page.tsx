@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { libraryPages } from '../library/catalog'
 import { publicAssetPath } from '../library/asset-path'
+import { Artwork } from '../sistema/Artwork'
 import styles from './catalog.module.css'
 
 export const metadata: Metadata = {
@@ -17,6 +18,15 @@ export default function LibraryPage() {
 
       <h1>Biblioteca web</h1>
       <p className={styles.intro}>Páginas del MIDE y sus módulos descargables.</p>
+
+      <a className={styles.guide} href={publicAssetPath('/sistema-de-diseno/')}>
+        <div>
+          <h2>Sistema de diseño</h2>
+          <p>Colores, tipografía, iconos y componentes con CSS.</p>
+          <span>Abrir sistema <span aria-hidden="true">↗</span></span>
+        </div>
+        <Artwork />
+      </a>
 
       <div className={styles.pages}>
         {libraryPages.map((page) => (

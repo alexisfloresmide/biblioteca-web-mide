@@ -30,3 +30,8 @@ for (const entry of readdirSync(modules, { withFileTypes: true })) {
   }
   execFileSync('zip', ['-q', '-r', archive, name, '-x', '*/.DS_Store'], { cwd: modules })
 }
+
+// Catálogo de Material Symbols Rounded y su licencia, disponible también sin conexión.
+execFileSync('zip', ['-q', '-r', join(downloads, 'iconos-mide.zip'), 'iconos', '-x', '*/.DS_Store'], {
+  cwd: join(publicDirectory, 'sistema'),
+})

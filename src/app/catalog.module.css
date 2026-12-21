@@ -147,3 +147,29 @@
     align-items: flex-start;
   }
 }
+
+.guide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2rem;
+  border: 1px solid transparent;
+  background: #f7f4ed;
+  color: var(--catalog-ink);
+  text-decoration: none;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.guide:hover { border-color: var(--catalog-ink); }
+.guide > div { padding: 1.5rem; }
+.guide h2 { margin: 0; font: 600 clamp(1.75rem, 4vw, 2.5rem)/1.15 var(--mide-display); }
+.guide p { margin: .5rem 0 1rem; line-height: 1.5; }
+.guide > div > span { font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.guide svg { width: min(40%, 21rem); flex: none; }
+
+@media (max-width: 580px) {
+  .guide { flex-direction: column; align-items: start; }
+  .guide > div { padding: 1rem 1rem 0; }
+  .guide svg { width: min(70%, 15rem); align-self: end; }
+}

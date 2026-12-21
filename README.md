@@ -2,6 +2,20 @@
 
 [Índice de páginas y módulos](https://alexisfloresmide.github.io/biblioteca-web-mide/).
 
+## Sistema de diseño
+
+[Consultar la guía interactiva](https://alexisfloresmide.github.io/biblioteca-web-mide/sistema-de-diseno/) · [Hoja de estilos](https://alexisfloresmide.github.io/biblioteca-web-mide/sistema/mide.css) · [Descargar iconos](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/iconos-mide.zip)
+
+La documentación se mantiene en `src/sistema/`. Las variables y el cálculo WCAG están en `foundations.ts`. Las reglas de los componentes en `stylesheet.ts` se usan en las demos y se exportan con Next en `/sistema/mide.css`. No edites la copia de `out/`.
+
+Para reutilizar los estilos, carga `mide.css` y copia el código del ejemplo. Las clases y variables llevan el prefijo `mide-`. La tipografía web busca Roc Grotesk y Verdana Pro instaladas en el equipo. El CSS no distribuye los archivos de las fuentes. Para los iconos, extrae el ZIP junto a la hoja de estilos y conserva la licencia.
+
+El Manual de marca MIDE 2026 prevalece para identidad, color y tipografía web. La retícula, los controles y los símbolos recuperan criterios del UI Kit y los componentes de Valtech. Las propuestas de adaptación están señaladas en la guía.
+
+Después de `pnpm run build`, ejecuta `node --test scripts/check-sistema.mjs` para verificar las razones de contraste, la hoja publicada y los SVG.
+
+## Páginas y módulos
+
 | Página | Módulo | Archivos |
 | --- | --- | --- |
 | [2x1 en el MIDE](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/2x1/) | Home · Promoción de fin de año | [Carpeta](modulos/2x1) · [Descargar ZIP](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/2x1.zip) |
