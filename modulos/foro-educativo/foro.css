@@ -731,6 +731,12 @@ html:has(.mide-foro dialog[open]) {
   grid-area: 1/1;
   padding-block: calc(2 * var(--u));
 }
+.mide-foro.fe-compact .fe-stage {
+  padding-block: 12px calc(12px + var(--foot));
+}
+.mide-foro.fe-compact .fe-scene {
+  padding-block: 0;
+}
 .mide-foro.fe-story.fe-live .fe-scene {
   transition:
     transform 0.5s cubic-bezier(0.22, 0.9, 0.25, 1),
@@ -1061,6 +1067,22 @@ html:has(.mide-foro dialog[open]) {
     top: 48%;
     font-size: calc(0.15 * var(--u));
     transform: scaleX(-1) rotate(-3deg);
+  }
+  .mide-foro.fe-story.fe-compact .fe-ask {
+    min-height: min(calc(128 * var(--u)), calc(var(--height) - 130px));
+  }
+  .mide-foro.fe-compact :is(.fe-peso, .fe-rate) {
+    top: -1%;
+    width: calc(18 * var(--u));
+  }
+  .mide-foro.fe-compact .fe-course {
+    gap: calc(var(--height) * 0.018);
+  }
+  .mide-foro.fe-compact .fe-portrait {
+    max-width: calc(var(--height) * 0.17);
+  }
+  .mide-foro.fe-compact .fe-lens {
+    max-width: calc(var(--height) * 0.26);
   }
 }
 @media (max-width: 360px), (max-height: 650px) {

@@ -228,17 +228,24 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
       CSS.supports('height', '1svh') &&
       window.innerHeight - superior - inferior >= 525
     root.classList.toggle('fe-story', activo)
-    // La lectura continua se activa también si una traducción o el zoom no caben.
-    const css = getComputedStyle(marco)
-    const altoUsado =
-      pista.offsetHeight +
-      uno('.fe-brand').offsetHeight +
-      uno('.fe-nav').offsetHeight +
-      parseFloat(css.paddingTop) +
-      parseFloat(css.paddingBottom)
-    if (activo && altoUsado > marco.clientHeight + 2) {
-      activo = false
-      root.classList.remove('fe-story')
+    root.classList.remove('fe-compact')
+    // Antes de pasar a lectura continua, ajusta los márgenes al espacio que deja el menú del Home.
+    if (activo) {
+      const css = getComputedStyle(marco)
+      const cabe = () =>
+        pista.offsetHeight +
+          uno('.fe-brand').offsetHeight +
+          uno('.fe-nav').offsetHeight +
+          parseFloat(css.paddingTop) +
+          parseFloat(css.paddingBottom) <=
+        marco.clientHeight + 2
+      if (!cabe()) {
+        root.classList.add('fe-compact')
+        if (!cabe()) {
+          activo = false
+          root.classList.remove('fe-story', 'fe-compact')
+        }
+      }
     }
     if (activo) {
       distancia = Math.max(1, root.offsetHeight - marco.offsetHeight)
@@ -326,7 +333,7 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
     vista.disconnect()
     cancelAnimationFrame(raf)
     cancelAnimationFrame(ajuste)
-    root.classList.remove('fe-ready', 'fe-story', 'fe-live')
+    root.classList.remove('fe-ready', 'fe-story', 'fe-compact', 'fe-live')
     delete root.dataset.slide
     for (const key of ['--top', '--foot']) root.style.removeProperty(key)
     uno('.fe-lens').style.removeProperty('--model')
