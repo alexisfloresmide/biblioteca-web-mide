@@ -57,6 +57,19 @@ export const libraryPages: readonly LibraryPage[] = [
     ],
   },
   {
+    slug: 'foro-educativo',
+    title: 'Foro Educativo',
+    href: '/secciones/foro-educativo/',
+    modules: [
+      {
+        slug: 'foro-educativo',
+        title: 'Home · Especialidad en Indicadores Macroeconómicos de Coyuntura 2027',
+        folderUrl: repository + '/tree/main/modulos/foro-educativo',
+        downloadUrl: publicAssetPath('/descargas/foro-educativo.zip'),
+      },
+    ],
+  },
+  {
     slug: 'renta-de-espacios',
     title: 'Renta de espacios',
     href: '/secciones/renta-de-espacios/',
