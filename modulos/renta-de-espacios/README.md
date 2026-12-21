@@ -14,7 +14,7 @@ Las mesas del taller se retiran y las sillas se alinean a ambos lados del pasill
 - El portón se abre automáticamente al acercarte y se cierra al cruzar el zaguán. Retrocede para ver el movimiento en sentido inverso.
 - Al cambiar de evento, las mesas y sillas se desplazan sobre el piso y aparecen o se desvanecen gradualmente. Para ver cómo se recoge la velaria, retrocede desde la vista 09/14 hacia **Cóctel**.
 - Pulsa **Reproducir** para ver el recorrido completo en unos 94 segundos. Puedes pausarlo en cualquier punto, volver a controlar la cámara y reanudar desde ahí.
-- Abre **Espacios y eventos** para ir directamente a un montaje. Pulsa los m² o el aforo para consultar las dimensiones y los servicios del recinto.
+- Abre **Espacios y eventos** para ir directamente a un montaje. Pulsa el icono de información junto al aforo para consultar las dimensiones y los servicios del recinto.
 - **Ver fotos** abre imágenes del museo y de eventos reales. Dentro de la galería funcionan las flechas izquierda y derecha. Esc cierra el diálogo.
 - **Cotizar evento** prepara un correo para mievento@mide.org.mx. El visitante revisa y envía la solicitud desde su aplicación de correo. La página no guarda los datos ni confirma una reserva.
 
@@ -53,4 +53,4 @@ Estas cifras orientan la elección del espacio. Para contratar o preparar un mon
 
 Los collages combinan fotografías de los espacios y recortes del Foro Educativo del MIDE con ilustraciones animadas en After Effects. En `assets/beneficios/` cada JSON de Lottie incluye sus imágenes WebP. El WebP separado del mismo nombre es el primer fotograma. Conserva ambos archivos al sustituir una pieza.
 
-`beneficios.js` carga el reproductor local [lottie-web](https://github.com/airbnb/lottie-web) 5.13.0, versión SVG ligera ([licencia MIT](lib/lottie-LICENSE.txt)), cuando las tarjetas se acercan a la pantalla. Cada animación se reproduce una vez y se pausa si queda fuera de la vista o al abrir un diálogo. Con movimiento reducido o ahorro de datos activo, solo se carga y reproduce si el visitante lo solicita.
+`beneficios.js` carga el reproductor local [lottie-web](https://github.com/airbnb/lottie-web) 5.13.0, versión SVG ligera ([licencia MIT](lib/lottie-LICENSE.txt)), cuando las tarjetas se acercan a la pantalla. Las piezas son cuadradas y se repiten en bucle mientras están a la vista. Se detienen fuera de la pantalla, al ocultar la pestaña o al abrir un diálogo. Con movimiento reducido o ahorro de datos se muestra la portada estática.

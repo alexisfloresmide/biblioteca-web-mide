@@ -1,108 +1,63 @@
-// Las cuatro piezas son independientes. El primer fotograma también está
-// disponible como WebP para lectura estática o conexiones con ahorro de datos.
+// El WebP de cada pieza coincide con el fotograma cero de su composición.
 const reducir=matchMedia('(prefers-reduced-motion: reduce)')
-const automatico=()=>!reducir.matches&&!navigator.connection?.saveData
+const permitir=()=>!reducir.matches&&!navigator.connection?.saveData
 const tarjetas=new Map()
 let reproductor
 
-function pieza(lamina){
-  const boton=lamina.querySelector('.animar')
-  const rotulo=boton.querySelector('.etiqueta').textContent.toLowerCase()
-  const contenedor=lamina.querySelector('.lienzo-lottie')
-  let animacion,carga,visible=false,estado='inicial',enCurso=false
-
-  function actualizar(){
-    const puede=visible&&!document.hidden&&!document.querySelector('dialog[open]')
-    const reproducir=puede&&estado==='reproduciendo'
-    if(!animacion||reproducir===enCurso)return
-    enCurso=reproducir
-    if(enCurso)animacion.play()
-    else animacion.pause()
-    boton.setAttribute('aria-label',(enCurso?'Pausar':'Reproducir')+' animación de '+rotulo)
-    boton.querySelector('use').setAttribute('href',enCurso?'#pause':'#play')
-  }
-
-  function cargar(){
-    if(carga)return
+async function cargar(lamina,pieza){
+  pieza.cargando=true
+  try{
     reproductor??=import('./lib/lottie.js')
-    carga=Promise.all([
-      reproductor,
-      fetch('assets/beneficios/'+lamina.dataset.lottie+'.json').then(res=>{
-        if(!res.ok)throw new Error('No se pudo cargar la animación')
-        return res.json()
-      })
-    ]).then(([{default:lottie},datos])=>{
-      const escena=lottie.loadAnimation({
-        container:contenedor,renderer:'svg',animationData:datos,autoplay:false,loop:false,
-        rendererSettings:{focusable:false,preserveAspectRatio:'xMidYMid meet'}
-      })
-      escena.setSubframe(false)
-      escena.addEventListener('complete',()=>{
-        estado='fin'
-        escena.goToAndStop(0,true)
-        actualizar()
-      })
-      escena.addEventListener('DOMLoaded',()=>{
-        animacion=escena
-        lamina.classList.add('lista')
-        actualizar()
-      })
-      escena.addEventListener('data_failed',respaldo)
-    }).catch(respaldo)
-  }
-  function respaldo(){
-    lamina.classList.remove('lista')
-    boton.disabled=true
-    animacion?.destroy()
-    animacion=null
-  }
-  function iniciar(){
-    estado='reproduciendo'
-    cargar()
+    const [{default:lottie},respuesta]=await Promise.all([
+      reproductor,fetch('assets/beneficios/'+lamina.dataset.lottie+'.json?v=10')
+    ])
+    if(!respuesta.ok)throw new Error('No se pudo cargar '+lamina.dataset.lottie)
+    const escena=lottie.loadAnimation({
+      container:lamina.querySelector('.lienzo-lottie'),
+      renderer:'svg',animationData:await respuesta.json(),autoplay:false,loop:true,
+      rendererSettings:{focusable:false,preserveAspectRatio:'xMidYMid meet'}
+    })
+    // El SVG puede estar listo antes que los recortes incrustados del collage.
+    await Promise.all(['DOMLoaded','loaded_images'].map(evento=>new Promise((resolve,reject)=>{
+      escena.addEventListener(evento,resolve)
+      escena.addEventListener('data_failed',reject)
+    })))
+    pieza.escena=escena
     actualizar()
+  }catch(error){
+    console.warn('Se conserva el primer fotograma de '+lamina.dataset.lottie,error)
   }
-  boton.addEventListener('click',()=>{
-    if(estado==='reproduciendo'&&enCurso){
-      estado='pausa'
-      actualizar()
-    }else iniciar()
-  })
-  lamina.closest('article').addEventListener('pointerenter',e=>{
-    if(e.pointerType==='mouse'&&estado==='fin'&&automatico())iniciar()
-  })
-  return {
-    cargar,actualizar,
-    mostrar(valor){
-      visible=valor
-      if(visible&&estado==='inicial'&&automatico())iniciar()
-      else actualizar()
-    },
-    reducirMovimiento(){
-      estado='inicial'
-      animacion?.goToAndStop(0,true)
-      actualizar()
+}
+
+function actualizar(){
+  const animar=permitir()
+  const activa=animar&&!document.hidden&&!document.querySelector('dialog[open]')
+  for(const [lamina,pieza] of tarjetas){
+    if(!pieza.escena){
+      if(activa&&pieza.cerca&&!pieza.cargando)cargar(lamina,pieza)
+      continue
     }
+    lamina.classList.toggle('lista',animar)
+    if(activa&&pieza.visible)pieza.escena.play()
+    else pieza.escena.pause()
   }
 }
 
 const cerca=new IntersectionObserver(entradas=>{
-  for(const e of entradas)if(e.isIntersecting&&automatico())tarjetas.get(e.target).cargar()
+  for(const e of entradas)tarjetas.get(e.target).cerca=e.isIntersecting
+  actualizar()
 },{rootMargin:'260px 0px'})
 const vista=new IntersectionObserver(entradas=>{
-  for(const e of entradas)tarjetas.get(e.target).mostrar(e.intersectionRatio>=.15)
-},{threshold:.15})
+  for(const e of entradas)tarjetas.get(e.target).visible=e.isIntersecting
+  actualizar()
+})
 for(const lamina of document.querySelectorAll('[data-lottie]')){
-  tarjetas.set(lamina,pieza(lamina))
+  tarjetas.set(lamina,{})
   cerca.observe(lamina)
   vista.observe(lamina)
 }
-function actualizar(){tarjetas.forEach(t=>t.actualizar())}
 const ventana=new MutationObserver(actualizar)
 document.querySelectorAll('dialog').forEach(dialogo=>ventana.observe(dialogo,{attributes:true,attributeFilter:['open']}))
 document.addEventListener('visibilitychange',actualizar)
-reducir.addEventListener('change',()=>{
-  tarjetas.forEach((t,lamina)=>{
-    if(reducir.matches)t.reducirMovimiento()
-    else {vista.unobserve(lamina);vista.observe(lamina)}
-  })
-})
+reducir.addEventListener('change',actualizar)
+navigator.connection?.addEventListener?.('change',actualizar)

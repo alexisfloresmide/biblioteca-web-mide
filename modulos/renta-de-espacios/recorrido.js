@@ -42,9 +42,10 @@ function crearPaginas(){
       const cta = avanzar ? `<button class="principal" data-ir="${i+1}">${avanzar} ${icono('flecha')}</button>`
         : `<button class="principal cotizar">Cotizar evento ${icono('flecha','salir')}</button>`
       const datos = espacio ? `
-        <button class="aforo" aria-haspopup="dialog" aria-label="Superficie estimada de ${espacios[espacio].m2} metros cuadrados. ${aforo}. Ver ficha de ${espacio}">
-          <b>≈ ${espacios[espacio].m2} m²</b> <span>${aforo}</span> ${icono('info')}
-        </button>` : ''
+        <p class="aforo">
+          <b>≈ ${espacios[espacio].m2} m²</b> <span>${aforo}</span>
+          <button type="button" class="info-aforo" aria-label="Ver ficha de ${espacio}" aria-controls="ficha" aria-haspopup="dialog">${icono('info')}</button>
+        </p>` : ''
       capa.innerHTML=`
         ${mapa?`<button class="planta" data-ir="${i+1}" aria-label="Entrar a ${titulo}">
           <span class="plano-dibujo"><img alt="" width="1452" height="924">
@@ -332,7 +333,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(boton.matches('.cerrar')) boton.closest('dialog').close()
-  if(boton.matches('.aforo')) mostrarFicha()
+  if(boton.matches('.info-aforo')) mostrarFicha()
   if(boton.matches('.cotizar')) cotizar()
   if(boton.matches('.fotos')) {
     album=indice
@@ -454,8 +455,6 @@ async function cargar(){
 const cercaBeneficios=new IntersectionObserver(([entrada])=>{
   if(!entrada.isIntersecting)return
   cercaBeneficios.disconnect()
-  import('./beneficios.js?v=9').catch(()=>{
-    beneficios.querySelectorAll('.animar').forEach(b=>b.disabled=true)
-  })
+  import('./beneficios.js?v=10').catch(error=>console.warn('Se conservan las portadas de los beneficios',error))
 },{rootMargin:'550px 0px'})
 cercaBeneficios.observe(beneficios)

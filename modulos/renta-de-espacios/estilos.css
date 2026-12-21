@@ -114,10 +114,16 @@ h1 { font-size:min(4.04vw,6.7vh,90px); font-weight:500; line-height:1.04; letter
 .acciones { gap:clamp(21px,2.1vw,48px); margin-top:clamp(22px,3.8vh,48px); font-size:clamp(14px,1.05vw,20px) }
 .acciones button { white-space:nowrap }
 .fotos { min-height:44px }
-.aforo { margin-top:clamp(15px,2.6dvh,34px); font-size:clamp(13px,1.1vw,21px); gap:.8em; text-align:left; min-height:34px }
+.aforo { width:fit-content; margin-top:clamp(15px,2.6dvh,34px); font-size:clamp(13px,1.1vw,21px); gap:.8em; text-align:left; min-height:34px }
+.actual .aforo { pointer-events:auto }
 .aforo b { color:#c2ee84; white-space:nowrap }
 .aforo span { border-left:1px solid #ffffff7a; padding-left:.8em }
-.aforo svg { width:1.23em; height:1.23em }
+.info-aforo { flex:none; width:max(28px,1.9em); aspect-ratio:1; margin-left:-.35em; border-radius:50% }
+.info-aforo svg { width:max(18px,1.23em); height:max(18px,1.23em) }
+@media (pointer:coarse) {
+  .info-aforo { width:44px; margin-block:-9px }
+  .info-aforo svg { width:22px; height:22px }
+}
 .centro .copia { text-align:center; left:50%; bottom:auto; top:50%; width:min(79%,1200px); transform:translate(-50%,-50%) }
 .centro .tipo,.centro .acciones { justify-content:center }
 .centro .detalle,.centro .aforo { margin-inline:auto }
@@ -258,11 +264,10 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 .principal { --relleno:#aae052 }
 .principal svg { overflow:hidden; transition:background-color .26s ease }
 :is(.papel,.plano,dialog) .principal { --relleno:#406923 }
-:is(.papel,.plano) :is(.fotos,.aforo,.control button),dialog:not(#galeria) button:not(.principal),.planta i {
+:is(.papel,.plano) :is(.fotos,.info-aforo,.control button),dialog:not(#galeria) button:not(.principal),.planta i {
   --relleno:#bde986;
 }
-:where(#indice,#reproducir,.aforo,.fotos) { --aire:0 -.74em; border-radius:60px }
-.aforo { --aire:-.25em -.74em }
+:where(#indice,#reproducir,.fotos) { --aire:0 -.74em; border-radius:60px }
 .previsualizar { --aire:-5px -.82em -5px -5px; border-radius:12px 60px 60px 12px }
 #menu button:is([data-ir],[data-beneficios]) { --aire:0 -10px }
 #menu :is([data-ir],[data-beneficios])::before,#menu :is([data-ir],[data-beneficios])::after { border-radius:7px }
@@ -470,47 +475,15 @@ button:focus-visible { --avance:106% }
   display:flex; flex-direction:column; align-items:flex-start;
   font-size:clamp(15px,1vw,19px); line-height:1.47;
 }
-.lamina {
-  display:grid; place-items:center; position:relative;
-  width:100%; overflow:hidden; isolation:isolate; aspect-ratio:416/346;
-  border-radius:clamp(12px,1vw,18px);
-  background:var(--papel);
-}
-[data-lottie="tacuba"] { --papel:#653065 }
-[data-lottie="velaria"] { --papel:#2c9ec1 }
-[data-lottie="proyeccion"] { --papel:#7c3076 }
-[data-lottie="educacion"] { --papel:#192382 }
-.lamina img,.lienzo-lottie {
-  position:absolute; height:100%; width:auto; aspect-ratio:1;
-  clip-path:circle(49.88%);
-  transition:opacity .18s ease-out;
-}
-.lienzo-lottie,.lamina.lista img { opacity:0 }
-.lamina.lista .lienzo-lottie { opacity:1 }
-.lienzo-lottie svg { display:block; width:100%; height:100% }
-.animar {
-  position:absolute; inset:0; z-index:1; align-items:flex-start; justify-content:space-between;
-  border-radius:inherit; padding:4%; color:#090906; --aire:3px;
-}
-.animar::before { display:none }
-.animar:focus-visible::after { outline:3px solid white; box-shadow:0 0 0 5px #101a1b }
-.etiqueta,.interruptor {
-  background:white; border-radius:99px; min-height:2em;
-  font-size:clamp(13px,.95vw,17px); display:grid; place-items:center;
-}
-.etiqueta { padding:.1em 1em }
-.interruptor {
-  align-self:flex-end; height:2.45em; width:2.45em;
-  position:relative; isolation:isolate; overflow:hidden;
-}
-.interruptor::before {
-  content:""; position:absolute; z-index:-1; inset:0;
-  background:var(--relleno); clip-path:ellipse(var(--avance,0%) 160% at left center);
-  transition:clip-path .37s ease;
-}
-.interruptor svg { width:1.15em; height:1.15em }
-.animar:disabled .interruptor { visibility:hidden }
-.animar:disabled { cursor:default }
+.lamina { position:relative; width:100%; aspect-ratio:1; overflow:hidden }
+[data-lottie="tacuba"] { background:#adb3d8 }
+[data-lottie="velaria"] { background:#d8e25c }
+[data-lottie="proyeccion"] { background:#7cd0cd }
+[data-lottie="educacion"] { background:#ffe378 }
+.lamina img,.lienzo-lottie,.lienzo-lottie svg { display:block; width:100%; height:100% }
+.lamina img,.lienzo-lottie { position:absolute; inset:0 }
+.lienzo-lottie,.lamina.lista img { visibility:hidden }
+.lamina.lista .lienzo-lottie { visibility:visible }
 .tarjetas h3 {
   font-size:clamp(19px,1.45vw,28px); line-height:1.27; margin:1.3em 0 .55em;
   text-wrap:balance;
