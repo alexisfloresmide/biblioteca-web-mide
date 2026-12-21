@@ -57,7 +57,35 @@ export function ratio(ink: string, surface: string) {
 
 export const grade = (r: number) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA grande' : 'No pasa')
 
-export const fonts = '"Roc Grotesk", "Roc Grotesk Variable", "Verdana Pro", Verdana, sans-serif'
+// Nombres propios para que un archivo de escritorio no cambie la composición.
+export const fonts = '"MIDE Sharp 20", Arial, sans-serif'
+export const libraryUrl = 'https://alexisfloresmide.github.io/biblioteca-web-mide'
+export const sharpFiles = [
+  [15, 300, 'sistema/fuentes/SharpGrotesk-Light15'],
+  [15, 400, 'secciones/renta-de-espacios/assets/SharpGrotesk-Book15'],
+  [15, 600, 'sistema/fuentes/SharpGrotesk-SemiBold15'],
+  [20, 400, 'modulos/foro-educativo/SharpGrotesk-Book20'],
+  [20, 500, 'modulos/2x1/fuentes/SharpGrotesk-Medium20'],
+  [20, 600, 'modulos/2x1/fuentes/SharpGrotesk-SemiBold20'],
+  [20, 700, 'modulos/2x1/fuentes/SharpGrotesk-Bold20'],
+  [25, 400, 'sistema/fuentes/SharpGrotesk-Book25'],
+] as const
+
+// Las descargas conservan las URL absolutas para poder usarse en otros sitios.
+export function fontFaces(base = libraryUrl, files: readonly (typeof sharpFiles)[number][] = sharpFiles) {
+  return files
+    .map(
+      ([width, weight, file]) => `@font-face {
+  font-family: "MIDE Sharp ${width}";
+  font-weight: ${weight};
+  font-style: normal;
+  font-display: swap;
+  src: url("${base}/${file}.woff2") format("woff2");
+}`,
+    )
+    .join('\n\n')
+}
+
 export const typeScale = [
   // Clase, función, ejemplo, peso, escritorio, interlínea, móvil, interlínea.
   ['h1', 'Título de página', 'Explora el MIDE', 700, 72, 80, 40, 48],
@@ -198,6 +226,8 @@ export const tokens = [
     ['accion', 'var(--mide-verde)'],
     ['foco', 'var(--mide-noche)'],
     ['fuente', fonts],
+    ['fuente-estrecha', '"MIDE Sharp 15", ' + fonts],
+    ['fuente-ancha', '"MIDE Sharp 25", ' + fonts],
     ['tiempo-control', '300ms'],
     ['tiempo-entrada', '400ms'],
   ]),

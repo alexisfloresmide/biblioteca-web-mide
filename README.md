@@ -8,11 +8,13 @@
 
 La documentación se mantiene en `src/sistema/`. Las variables y el cálculo WCAG están en `foundations.ts`. Las reglas de los componentes en `stylesheet.ts` se usan en las demos y se exportan con Next en `/sistema/mide.css`. No edites la copia de `out/`.
 
-Para reutilizar los estilos, carga `mide.css` y copia el código del ejemplo. Las clases y variables llevan el prefijo `mide-`. La tipografía web busca Roc Grotesk y Verdana Pro instaladas en el equipo. El CSS no distribuye los archivos de las fuentes. Para los iconos, extrae el ZIP junto a la hoja de estilos y conserva la licencia.
+Para reutilizar los estilos, carga `mide.css` y copia el código del ejemplo. Las clases y variables llevan el prefijo `mide-`. La hoja descargable enlaza los ocho WOFF2 de Sharp Grotesk en la Biblioteca mediante URL absolutas. La página carga los mismos archivos con la ruta base del despliegue, sin depender de las fuentes instaladas. Anchos y pesos disponibles en `foundations.ts` para Sharp 15 (300, 400, 600), 20 (400, 500, 600, 700) y 25 (400). Roc Grotesk y Verdana Pro se muestran como referencias gráficas del manual, p. 25.
+
+En los ejemplos interactivos, copia también el HTML y el JavaScript disponibles. Los ejemplos HTML enlazan los recursos de la Biblioteca. Para el CSS de iconos, coloca la carpeta `iconos/` del ZIP junto a la hoja de estilos y conserva la licencia. La guía incluye variantes y estados de botones, pestañas, tarjetas, acordeones, paginación, tablas filtrables y diálogos.
 
 El Manual de marca MIDE 2026 prevalece para identidad, color y tipografía web. La retícula, los controles y los símbolos recuperan criterios del UI Kit y los componentes de Valtech. Las propuestas de adaptación están señaladas en la guía.
 
-Después de `pnpm run build`, ejecuta `node --test scripts/check-sistema.mjs` para verificar las razones de contraste, la hoja publicada y los SVG.
+Después de `pnpm run build`, ejecuta `node --test scripts/check-sistema.mjs` para verificar las razones de contraste, la hoja publicada, las fuentes WOFF2 y los SVG.
 
 ## Páginas y módulos
 

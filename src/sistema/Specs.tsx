@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { publicAssetPath } from '../library/asset-path'
 import {
   effects,
-  fonts,
   gradients,
   logoColors,
   mono,
@@ -10,7 +9,6 @@ import {
   palette,
   radii,
   spaces,
-  typeScale,
   variables,
 } from './foundations'
 import { icons } from './icons'
@@ -73,111 +71,6 @@ export function Brand() {
         </div>
         <Code title="Imagotipo monocolor" css={variables(logoColors.map((c) => [c.id, c.hex]))} />
       </details>
-    </>
-  )
-}
-
-export function Typography() {
-  const [screen, setScreen] = useState('Escritorio')
-  const [text, setText] = useState('')
-  const [family, setFamily] = useState('Auto')
-  const [detected, setDetected] = useState('')
-  useEffect(() => {
-    let cancelled = false
-    async function identify() {
-      for (const name of [
-        'RocGrotesk-Regular',
-        'RocGroteskVariable-Regular',
-        'VerdanaPro-Regular',
-        'Verdana Pro',
-        'Verdana',
-      ]) {
-        try {
-          await new FontFace('FuenteDetectada', 'local("' + name + '")').load()
-          if (!cancelled)
-            setDetected(name.startsWith('Roc') ? 'Roc Grotesk' : name.replace('VerdanaPro-Regular', 'Verdana Pro'))
-          return
-        } catch {
-          /* La familia no está disponible localmente. */
-        }
-      }
-      if (!cancelled) setDetected('sans-serif del sistema')
-    }
-    identify()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  const stack =
-    family === 'Auto'
-      ? fonts
-      : family === 'Verdana Pro'
-        ? '"Verdana Pro", Verdana, sans-serif'
-        : '"Sharp Biblioteca", sans-serif'
-  return (
-    <>
-      <div className={s.row}>
-        <Options label="Escala" current={screen} values={['Escritorio', 'Móvil']} change={setScreen} />
-        <select
-          className={s.select}
-          aria-label="Familia tipográfica"
-          value={family}
-          onChange={(e) => setFamily(e.target.value)}
-        >
-          <option value="Auto">Roc Grotesk y respaldos</option>
-          <option>Verdana Pro</option>
-          <option>Sharp Grotesk 20</option>
-        </select>
-      </div>
-      <input
-        className={s.input}
-        type="text"
-        value={text}
-        maxLength={60}
-        placeholder="Escribe para probar tu texto en todos los tamaños"
-        aria-label="Texto de prueba"
-        onChange={(e) => setText(e.target.value)}
-      />
-      <p className={s.hint}>
-        {family === 'Auto'
-          ? 'Fuente local detectada para la muestra ' + (detected ? '· ' + detected + '.' : '…')
-          : family === 'Verdana Pro'
-            ? 'Si falta Verdana Pro, la muestra usa Verdana o la sans serif disponible.'
-            : 'Referencia de los módulos de la Biblioteca y del UI Kit original.'}{' '}
-        El CSS de la escala usa la familia web de marca y sus respaldos.
-      </p>
-      <div className={s.typeTable}>
-        {typeScale.map(([key, label, sample, weight, size, line, small, leading]) => {
-          const [px, lh] = screen === 'Escritorio' ? [size, line] : [small, leading]
-          return (
-            <div key={key}>
-              <div>
-                <b>
-                  {key.toUpperCase()} · {label}
-                </b>
-                <span>
-                  {px}/{lh} px · {weight}
-                </span>
-              </div>
-              <span
-                style={{
-                  fontFamily: stack,
-                  fontSize: px / 16 + 'rem',
-                  fontWeight: weight,
-                  lineHeight: lh / 16 + 'rem',
-                }}
-              >
-                {text || sample}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <p className={s.hint}>
-        Las medidas indican tamaño, interlineado y peso. El espaciado entre letras es 0. Usa 400 para lectura, 500
-        para destacar acciones y 700 para títulos. La escala se amplía desde 1024 px. Mantén el orden de los
-        encabezados HTML aunque cambie su aspecto.
-      </p>
     </>
   )
 }

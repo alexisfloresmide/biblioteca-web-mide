@@ -1,4 +1,11 @@
+import { dialogCss } from './dialogStyles'
+import { buttonCss } from './buttonStyles'
+import { navigationCss } from './navigationStyles'
+import { galleryCss } from './cardStyles'
+import { utilityCss } from './utilityStyles'
 import { fonts, gridCss, motionCss, paddingCss, tokens, typeCss } from './foundations'
+
+export { buttonCss }
 
 // Las vistas, los paneles de código y el archivo público comparten estas reglas.
 export const brandCss = `.mide-marca {
@@ -10,89 +17,6 @@ export const brandCss = `.mide-marca {
 .mide-zona {
   display: flow-root;
   background: white;
-}`
-
-export const buttonCss = `.mide-btn {
-  --base: var(--mide-accion, #76BE21);
-  --ink: var(--mide-texto, #262420);
-  --hover: var(--mide-carbon, #262420);
-  --over: var(--mide-hueso, #FCFAF5);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--mide-espacio-8, 8px);
-  min-height: 56px;
-  padding: 16px 24px;
-  border: 0;
-  border-radius: var(--mide-radio-48, 48px);
-  box-shadow: inset 0 0 0 1px #262420;
-  font: 400 1rem/1.5rem var(--mide-fuente, ${fonts});
-  text-align: center;
-  text-decoration: none;
-  color: var(--ink);
-  background: var(--base);
-  cursor: pointer;
-}
-.mide-btn--sm { min-height: 48px; padding: 12px 24px; }
-.mide-btn--secondary { --base: #fff; }
-.mide-btn--dark {
-  --base: var(--mide-carbon, #262420);
-  --ink: var(--mide-hueso, #FCFAF5);
-  --hover: var(--mide-accion, #76BE21);
-  --over: var(--mide-texto, #262420);
-}
-.mide-btn::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 1px;
-  border-radius: inherit;
-  background: var(--hover);
-  clip-path: circle(0% at 50% 100%);
-  transition: clip-path var(--mide-tiempo-control, 300ms) ease-out;
-}
-.mide-btn > svg { transition: transform var(--mide-tiempo-control, 300ms) ease-out; }
-.mide-btn:is(:hover, :focus-visible):not(:disabled) {
-  color: var(--over);
-  font-weight: 500;
-}
-.mide-btn:is(:hover, :focus-visible):not(:disabled)::before {
-  clip-path: circle(150% at 50% 100%);
-}
-.mide-btn:is(:hover, :focus-visible):not(:disabled) > svg {
-  transform: rotate(45deg);
-}
-.mide-btn:focus-visible, .mide-link:focus-visible {
-  outline: 3px solid var(--mide-foco, #22304C);
-  outline-offset: 4px;
-  box-shadow: 0 0 0 4px white, inset 0 0 0 1px #262420;
-}
-.mide-btn:active:not(:disabled) { transform: translateY(2px); }
-.mide-btn:disabled {
-  color: #605E59;
-  background: #F3F3F3;
-  box-shadow: inset 0 0 0 1px #BDBDBD;
-  cursor: not-allowed;
-}
-.mide-link {
-  color: #22304C;
-  font: 500 1rem/1.5rem var(--mide-fuente, ${fonts});
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
-  transition: background-size var(--mide-tiempo-control, 300ms) ease-out;
-}
-.mide-link:is(:hover, :focus-visible) { background-size: 100% 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .mide-btn::before, .mide-btn > svg, .mide-link { transition: none; }
-  .mide-btn:active:not(:disabled) { transform: none; }
-}
-@media (forced-colors: active) {
-  .mide-btn { border: 1px solid ButtonText; }
 }`
 
 export const cardCss = `.mide-ficha {
@@ -263,72 +187,21 @@ export const noticeCss = `.mide-aviso {
 .mide-aviso--advertencia { background: var(--mide-ambar-2, #feeab7); }
 .mide-aviso--error { background: var(--mide-frambuesa-2, #f7d6db); }`
 
-export const tabsCss = `.mide-pestanas {
-  font-family: var(--mide-fuente, ${fonts});
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  border-bottom: 1px solid #e1e1dc;
-}
-.mide-pestanas [role="tab"] {
-  min-height: 48px;
-  padding: 8px 12px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: var(--mide-texto, #262420);
-  font: inherit;
-  cursor: pointer;
-}
-.mide-pestanas [role="tab"]:hover { background: #fcfaf5; }
-.mide-pestanas [aria-selected="true"] {
-  font-weight: 700;
-  border-bottom-color: currentColor;
-}
-.mide-panel:not([hidden]) {
-  display: grid;
-  gap: 8px;
-  padding: 24px 12px;
-  color: var(--mide-texto, #262420);
-  line-height: 1.5;
-}
-.mide-panel strong { font-size: 1.25rem; }
-.mide-pestanas [role="tab"]:focus-visible, .mide-panel:focus-visible {
-  outline: 3px solid var(--mide-foco, #22304c);
-  outline-offset: 2px;
-}`
-
-export const accordionCss = `.mide-acordeon {
-  font-family: var(--mide-fuente, ${fonts});
-  border-bottom: 1px solid #e1e1dc;
-  color: var(--mide-texto, #262420);
-  line-height: 1.5;
-}
-.mide-acordeon summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 12px;
-  font-weight: 700;
-  list-style: none;
-  cursor: pointer;
-}
-.mide-acordeon summary::-webkit-details-marker { display: none; }
-.mide-acordeon summary:hover { background: #fcfaf5; }
-.mide-acordeon summary:focus-visible {
-  outline: 3px solid var(--mide-foco, #22304c);
-  outline-offset: 2px;
-}
-.mide-acordeon summary > * { flex: none; }
-.mide-acordeon[open] summary > * { transform: rotate(180deg); }
-.mide-acordeon p { margin: 0; padding: 0 12px 16px; }
-@media (prefers-reduced-motion: no-preference) {
-  .mide-acordeon summary > * { transition: transform 300ms; }
-}`
-
-export const toolkit = [
-  '/* Sistema de diseño web MIDE · 1.0 */',
-  tokens, typeCss, paddingCss, gridCss, brandCss, motionCss, buttonCss,
-  cardCss, formCss, noticeCss, tabsCss, accordionCss,
-].join('\n\n') + '\n'
+export const toolkit =
+  [
+    '/* Sistema de diseño web MIDE · 1.1 */',
+    tokens,
+    typeCss,
+    paddingCss,
+    gridCss,
+    brandCss,
+    motionCss,
+    buttonCss,
+    cardCss,
+    galleryCss,
+    formCss,
+    noticeCss,
+    navigationCss,
+    utilityCss,
+    dialogCss,
+  ].join('\n\n') + '\n'

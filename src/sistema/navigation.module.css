@@ -1,0 +1,18 @@
+.heading,
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings label { font-size: .9375rem; }
+
+@media (max-width: 480px) {
+  .settings > [role="group"]:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}

@@ -1,8 +1,8 @@
 'use client'
 
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState } from 'react'
 import { publicAssetPath } from '../library/asset-path'
-import { cardCss, formCss, noticeCss, tabsCss, accordionCss, buttonCss } from './stylesheet'
+import { cardCss, formCss, noticeCss, buttonCss } from './stylesheet'
 import { Code, Icon } from './ui'
 import styles from './patterns.module.css'
 
@@ -82,6 +82,37 @@ export function Cards() {
   )
 }
 
+const validationJs = `document.querySelectorAll('.mide-form').forEach(form => {
+  const fields = [...form.querySelectorAll('[required]')]
+  const status = form.querySelector('[role="status"]')
+  let attempted = false
+  function validate(submit) {
+    let firstError
+    for (const field of fields) {
+      const help = field.closest('.mide-campo').querySelector('small')
+      const invalid = attempted && !field.validity.valid
+      field.setAttribute('aria-invalid', String(invalid))
+      help.classList.toggle('mide-campo__error', invalid)
+      help.textContent = !invalid ? 'Obligatorio' :
+        field.tagName === 'SELECT' ? 'Elige uno de los espacios.' :
+        field.validity.valueMissing ? 'Escribe un correo de prueba.' :
+        'Usa un correo como hola@ejemplo.mx.'
+      if (invalid && !firstError) firstError = field
+    }
+    const valid = submit && !firstError
+    status.textContent = valid ? 'Campos válidos' : ''
+    status.classList.toggle('mide-form__ok', valid)
+    if (submit) firstError?.focus()
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    attempted = true
+    validate(true)
+  })
+  form.addEventListener('input', () => { if (attempted) validate(false) })
+  form.addEventListener('reset', () => { attempted = false; validate(false) })
+})`
+
 export function Forms() {
   const id = useId()
   const email = useRef<HTMLInputElement>(null)
@@ -89,6 +120,22 @@ export function Forms() {
   const [errors, setErrors] = useState({ email: '', room: '' })
   const [validated, setValidated] = useState(false)
   const valid = validated && !errors.email && !errors.room
+
+  // Exportar la plantilla inicial evita incluir datos o errores de la demostración.
+  function markup() {
+    const sample = email.current?.form?.cloneNode(true) as HTMLFormElement | undefined
+    if (!sample) return ''
+    sample.className = 'mide-form'
+    sample.querySelector('p')?.removeAttribute('class')
+    sample.querySelector('input[type="email"]')?.removeAttribute('value')
+    sample.querySelectorAll('[required]').forEach((field) => field.setAttribute('aria-invalid', 'false'))
+    sample.querySelectorAll('small').forEach((help) => {
+      help.removeAttribute('class')
+      help.textContent = 'Obligatorio'
+    })
+    sample.querySelector('[role="status"]')?.replaceChildren()
+    return sample.outerHTML.replaceAll(id, 'consulta').replaceAll('><', '>\n<')
+  }
 
   function validate(submit: boolean) {
     const input = email.current
@@ -231,7 +278,7 @@ export function Forms() {
         Altura mínima de 48 px, padding de 8 px en vertical y 16 px en horizontal, esquinas rectas. Deja 8 px entre
         etiqueta, campo y ayuda. Al validar, dirige el foco al primer error y explica cómo corregirlo.
       </p>
-      <Code css={formCss + '\n\n' + buttonCss} title="Formulario" />
+      <Code css={formCss + '\n\n' + buttonCss} title="Formulario" html={markup} js={validationJs} />
     </div>
   )
 }
@@ -314,127 +361,4 @@ export function Alerts() {
   )
 }
 
-const tabs = [
-  {
-    label: 'Museo',
-    title: 'Museo Interactivo de Economía',
-    text: 'La entrada está en Tacuba 17, esquina con Bolívar, en el Centro Histórico de la Ciudad de México.',
-  },
-  {
-    label: 'Claustro',
-    title: 'Claustro Principal',
-    text: 'El patio de la planta baja cuenta con una velaria retráctil que protege del sol y la lluvia.',
-  },
-  {
-    label: 'Sala',
-    title: 'Sala Aristóteles',
-    text: 'En el tercer piso puedes organizar talleres, reuniones y presentaciones de libros.',
-  },
-]
-
-const questions = [
-  {
-    question: '¿Cómo llego al MIDE en Metro?',
-    answer: 'Baja en Allende, en la línea 2, o en Bellas Artes, en las líneas 2 y 8.',
-  },
-  {
-    question: '¿Qué datos necesito para cotizar un evento?',
-    answer:
-      'Indica la fecha tentativa, el horario, el tipo de evento, el número de asistentes y los servicios que necesitas.',
-  },
-  {
-    question: '¿Qué equipo incluye la Sala Aristóteles?',
-    answer: 'La sala cuenta con wifi, proyector, Apple TV, sonido e iluminación básica.',
-  },
-]
-
-const accordionHtml = questions
-  .map(
-    (item) => `<details class="mide-acordeon">
-  <summary>
-    ${item.question}
-    <img src="${symbol('expand_more')}" width="24" height="24" alt="">
-  </summary>
-  <p>${item.answer}</p>
-</details>`,
-  )
-  .join('\n')
-
-export function Navigation() {
-  const id = useId()
-  const [active, setActive] = useState(0)
-  function onKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const next = {
-      ArrowRight: (index + 1) % tabs.length,
-      ArrowLeft: (index + tabs.length - 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key]
-    if (next === undefined) return
-    event.preventDefault()
-    setActive(next)
-    document.getElementById(id + '-tab-' + next)?.focus()
-  }
-
-  return (
-    <div className={styles.stack}>
-      <h3>Pestañas</h3>
-      <div className={styles.sample}>
-        <div className="mide-pestanas" role="tablist" aria-label="Espacios del MIDE">
-          {tabs.map((tab, index) => (
-            <button
-              type="button"
-              role="tab"
-              key={tab.label}
-              id={id + '-tab-' + index}
-              aria-controls={id + '-panel-' + index}
-              aria-selected={active === index}
-              tabIndex={active === index ? 0 : -1}
-              onClick={() => setActive(index)}
-              onKeyDown={(event) => onKey(event, index)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        {tabs.map((tab, index) => (
-          <div
-            className="mide-panel"
-            key={tab.label}
-            id={id + '-panel-' + index}
-            role="tabpanel"
-            aria-labelledby={id + '-tab-' + index}
-            tabIndex={0}
-            hidden={active !== index}
-          >
-            <strong>{tab.title}</strong>
-            <span>{tab.text}</span>
-          </div>
-        ))}
-      </div>
-      <p className={styles.note}>
-        Usa las flechas izquierda y derecha para cambiar de pestaña, Inicio y Fin para ir a los extremos y Tab para
-        entrar al panel. Sincroniza <code>aria-selected</code>, <code>tabindex</code> y <code>hidden</code> con
-        JavaScript.
-      </p>
-      <Code css={tabsCss} title="Pestañas" label="Ver CSS de pestañas" />
-      <h3>Acordeón</h3>
-      <div>
-        {questions.map((item) => (
-          <details key={item.question} className="mide-acordeon">
-            <summary>
-              {item.question}
-              <Icon name="expand_more" size={24} />
-            </summary>
-            <p>{item.answer}</p>
-          </details>
-        ))}
-      </div>
-      <p className={styles.note}>
-        Usa <code>details</code> y <code>summary</code> para que cada respuesta pueda abrirse de forma
-        independiente con Enter o Espacio.
-      </p>
-      <Code css={accordionCss} html={accordionHtml} title="Acordeón" label="Ver CSS del acordeón" />
-    </div>
-  )
-}
+export { Navigation } from './Navigation'

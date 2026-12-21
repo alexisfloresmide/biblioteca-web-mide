@@ -5,7 +5,7 @@
   --muted: #5d5c57;
   --side: clamp(250px, 20vw, 292px);
   --edge: clamp(32px, 4.5vw, 88px);
-  --font: "Sharp Biblioteca", Arial, sans-serif;
+  --font: var(--mide-fuente);
   color: #262420;
   background: white;
   font: 400 1rem/1.5 var(--font);
@@ -100,6 +100,16 @@
 .version i { width: 6px; height: 6px; background: var(--green); border-radius: 50%; }
 .hero h1 { font-size: clamp(2rem, 5.92cqw, 4.75rem); font-weight: 700; letter-spacing: .005em; margin: 12px 0; }
 .hero p { max-width: min(54cqw, 29rem); color: #4c4a44; line-height: 1.5; font-size: clamp(1rem,1.83cqw,1.2rem); }
+.shortcuts { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 18px; }
+.shortcuts a {
+  display: inline-flex; gap: 8px; align-items: center; font-size: .875rem; font-weight: 500;
+  min-height: 40px; padding: 6px 14px; border-radius: 24px; border: 1px solid var(--line); text-decoration: none;
+}
+.shortcuts a:hover { background: #eaf6da; border-color: #39690a; }
+@media (max-width: 660px) {
+  .shortcuts { gap: 6px; }
+  .shortcuts a { gap: 6px; font-size: .8125rem; padding-inline: 10px; min-height: 36px; }
+}
 .section {
   position: relative; padding: clamp(40px,4vw,68px) 0; scroll-margin-top: 0;
   border-bottom: 1px solid var(--line); outline: none;
@@ -125,6 +135,8 @@
 }
 .dialog > div { padding: clamp(18px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .dialog::backdrop { background: rgb(18 17 14 / 46%); }
+.includeFonts { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:.875rem; cursor:pointer; }
+.includeFonts input { margin:0; width:18px; height:18px; flex:none; }
 .dialog pre {
   padding: 24px; background: #22231f; color: #ebf9dc; border-radius: 12px;
   overflow: auto; max-height: 53dvh; tab-size: 2; font-size: 14px; line-height: 1.6;

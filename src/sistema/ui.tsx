@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { publicAssetPath } from '../library/asset-path'
+import { fontFaces, libraryUrl, sharpFiles } from './foundations'
 import s from './system.module.css'
 
 export const asset = (name: string) => publicAssetPath('/sistema/' + name)
@@ -115,21 +116,40 @@ export function Copy({
   )
 }
 
+const interfaceFonts = fontFaces(
+  libraryUrl,
+  sharpFiles.filter(([width]) => width === 20),
+)
+
+// Los ejemplos copiados pueden vivir fuera del dominio de la Biblioteca.
+function exampleHtml(html: string | (() => string)) {
+  const value = typeof html === 'function' ? html() : html
+  return value
+    .replaceAll('src="' + publicAssetPath('/'), 'src="' + libraryUrl + '/')
+    .replaceAll('href="' + publicAssetPath('/'), 'href="' + libraryUrl + '/')
+}
+
 export function Code({
   css,
   html,
+  js,
   label = 'Ver CSS',
   title = 'Código',
   children,
 }: {
   css: string
-  html?: string
+  html?: string | (() => string)
+  js?: string
   label?: string
   title?: string
   children?: ReactNode
 }) {
-  const [mode, set] = useState<'CSS' | 'HTML' | null>(null)
-  const value = mode === 'HTML' && html ? html : css
+  const [mode, set] = useState<string | null>(null)
+  const [includeFonts, setIncludeFonts] = useState(true)
+  const hasFontOption = css.includes('MIDE Sharp 20') && !css.includes('@font-face')
+  const snippet = mode === 'CSS' && hasFontOption && includeFonts ? css + '\n\n' + interfaceFonts : css
+  const languages = ['CSS', ...(html ? ['HTML'] : []), ...(js ? ['JS'] : [])]
+  const value = mode === 'HTML' && html ? exampleHtml(html) : mode === 'JS' && js ? js : snippet
   return (
     <>
       <button
@@ -148,14 +168,20 @@ export function Code({
         <Dialog title={title} close={() => set(null)}>
           {children}
           <div className={s.row}>
-            {html ? (
-              <Options values={['CSS', 'HTML']} current={mode} change={set} label="Lenguaje" />
+            {languages.length > 1 ? (
+              <Options values={languages} current={mode} change={set} label="Lenguaje" />
             ) : (
               <strong>CSS</strong>
             )}
-            <Copy key={mode} label={'Copiar ' + mode} value={value} />
+            <Copy key={mode + String(includeFonts)} label={'Copiar ' + mode} value={value} />
           </div>
-          <pre tabIndex={0}>
+          {mode === 'CSS' && hasFontOption && (
+            <label className={s.includeFonts}>
+              <input type="checkbox" checked={includeFonts} onChange={(e) => setIncludeFonts(e.target.checked)} />
+              Incluir Sharp Grotesk 20 desde la Biblioteca
+            </label>
+          )}
+          <pre key={mode} tabIndex={0}>
             <code>{value}</code>
           </pre>
         </Dialog>

@@ -1,0 +1,21 @@
+.gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gallery .note {
+  color: #55524d;
+  font-size: .9375rem;
+  line-height: 1.6;
+  margin: 0;
+}

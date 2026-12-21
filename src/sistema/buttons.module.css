@@ -1,0 +1,75 @@
+.palette {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.palette button {
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 40px;
+}
+.palette button[aria-pressed="true"] { border-color: var(--mide-texto); }
+.palette button > span {
+  width: 100%;
+  font-size: .9375rem;
+  padding-inline: 8px;
+}
+.full {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  cursor: pointer;
+  font-size: .875rem;
+}
+.full input { width: 18px; height: 18px; margin: 0; accent-color: var(--mide-foco); }
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 24px;
+  padding: 40px 24px 24px;
+  --mide-fondo-muestra: #fafaf8;
+  background: var(--mide-fondo-muestra);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.status, .examples p {
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.status { text-align: center; }
+.scores, .scores span { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.scores { justify-content: center; gap: 8px 22px; font-size: .8125rem; color: var(--muted); }
+.scores b { color: #262420; font-weight: 500; }
+@media (max-width: 580px) {
+  .scores { display: grid; width: 100%; }
+  .scores span { justify-content: space-between; }
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(19rem, 40%)), 1fr));
+  gap: 16px;
+}
+.examples article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.examples h4 { margin: 0; font-weight: 600; }
+.examples p { margin-top: auto; }
+.links { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.links div { background: #22304c; padding: 16px; border-radius: 8px; }
+@media (max-width: 1140px) {
+  .palette { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 500px) {
+  .palette { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .palette button { padding: 3px; }
+  .palette button > span { padding-inline: 4px; }
+}

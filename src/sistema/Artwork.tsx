@@ -20,7 +20,7 @@ export function Artwork() {
           x="-3"
           y="25"
           textAnchor="middle"
-          fontFamily="Sharp Biblioteca, Arial, sans-serif"
+          fontFamily="MIDE Sharp 20, Arial, sans-serif"
           fontSize="78"
           fontWeight="700"
           letterSpacing="0"

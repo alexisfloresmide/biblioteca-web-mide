@@ -1,25 +1,6 @@
-@font-face {
-  font-family: MideSharpDisplay;
-  src: local('SharpGrotesk-SemiBold15'), local('Sharp Grotesk SemiBold 15');
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: MideSharpBody;
-  src: local('SharpGrotesk-Book20'), local('Sharp Grotesk Book 20');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: MideSharpBody;
-  src: local('SharpGrotesk-Medium20'), local('Sharp Grotesk Medium 20');
-  font-weight: 500;
-  font-display: swap;
-}
-
 :root {
-  --mide-display: var(--font-sharp-grotesk-15, MideSharpDisplay), 'Arial Narrow', Arial, sans-serif;
-  --mide-body: var(--font-sharp-grotesk-20, MideSharpBody), Arial, sans-serif;
+  --mide-display: var(--font-sharp-grotesk-15, "MIDE Sharp 15"), 'Arial Narrow', Arial, sans-serif;
+  --mide-body: var(--font-sharp-grotesk-20, "MIDE Sharp 20"), Arial, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

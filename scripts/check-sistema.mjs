@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { grade, logoColors, palette, ratio, tokens } from '../src/sistema/foundations.ts'
+import {
+  fontFaces,
+  grade,
+  logoColors,
+  palette,
+  ratio,
+  sharpFiles,
+  tokens,
+  typeScale,
+} from '../src/sistema/foundations.ts'
 import { icons } from '../src/sistema/icons.ts'
 
 const output = (name) => readFileSync(new URL('../out/' + name, import.meta.url), 'utf8')
@@ -33,7 +42,18 @@ test('La hoja de estilos publicada contiene todas las variables y coincide con l
     ids.add(id)
     assert.ok(css.includes('--mide-' + id + ': ' + hex + ';'))
   }
-  assert.ok(output('sistema-de-diseno/index.html').includes(css))
+  assert.ok(css.startsWith(fontFaces()))
+  assert.ok(output('sistema-de-diseno/index.html').includes(css.slice(fontFaces().length).trim()))
+  for (const cls of [
+    '.mide-btn--danger',
+    '.mide-pestanas',
+    '.mide-acordeon',
+    '.mide-paginacion',
+    '.mide-lectura',
+    '.mide-catalogo',
+  ]) {
+    assert.ok(css.includes(cls), cls)
+  }
   assert.ok(output('index.html').includes('/sistema-de-diseno/'))
 })
 
@@ -44,4 +64,22 @@ test('El catálogo no repite nombres y se exporta con sus SVG y licencia', () =>
   }
   assert.match(output('sistema/iconos/license.txt'), /Apache License/)
   assert.ok(output('descargas/iconos-mide.zip').startsWith('PK'))
+})
+
+test('La escala usa pesos reales y los WOFF2 publicados funcionan sin fuentes locales', () => {
+  const html = output('sistema-de-diseno/index.html')
+  const css = output('sistema/mide.css')
+  assert.equal(sharpFiles.length, 8)
+  assert.equal(new Set(sharpFiles.map(([w, weight]) => w + '-' + weight)).size, sharpFiles.length)
+  assert.ok(!css.includes('local('))
+  assert.equal((css.match(/@font-face\s*{/g) || []).length, sharpFiles.length)
+  for (const [, , file] of sharpFiles) {
+    const bytes = readFileSync(new URL('../out/' + file + '.woff2', import.meta.url))
+    assert.equal(bytes.toString('ascii', 0, 4), 'wOF2')
+    assert.equal(bytes.readUInt32BE(8), bytes.length)
+    assert.ok(html.includes('/' + file + '.woff2'))
+  }
+  for (const [, , , weight] of typeScale) {
+    assert.ok(sharpFiles.some(([w, n]) => w === 20 && n === weight))
+  }
 })

@@ -3,10 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { publicAssetPath } from '../library/asset-path'
 import { Artwork } from './Artwork'
+import { CardGallery } from './CardGallery'
+import { Catalog } from './Utilities'
+import { DialogExamples } from './DialogExamples'
+import { Typography } from './Typography'
 import { Buttons } from './buttons'
 import { brandCss, toolkit } from './stylesheet'
 import { Colors, Contrast } from './Colors'
 import {
+  fontFaces,
   effectCss,
   gradientCss,
   gridCss,
@@ -18,25 +23,9 @@ import {
   typeCss,
 } from './foundations'
 import { Cards, Forms, Alerts, Navigation } from './Patterns'
-import { Brand, Download, Effects, Motion, Radius, Spacing, Symbols, Typography } from './Specs'
+import { Brand, Download, Effects, Motion, Radius, Spacing, Symbols } from './Specs'
 import { Code, Copy, Dialog, Icon, normalize } from './ui'
 import s from './system.module.css'
-
-const sharp = [
-  ['400', 'foro-educativo/SharpGrotesk-Book20'],
-  ['500', '2x1/fuentes/SharpGrotesk-Medium20'],
-  ['600', '2x1/fuentes/SharpGrotesk-SemiBold20'],
-  ['700', '2x1/fuentes/SharpGrotesk-Bold20'],
-]
-  .map(
-    ([weight, file]) => `@font-face {
-  font-family: "Sharp Biblioteca";
-  src: url("${publicAssetPath('/modulos/' + file + '.woff2')}") format("woff2");
-  font-display: swap;
-  font-weight: ${weight};
-}`,
-  )
-  .join('\n')
 
 const sections = [
   {
@@ -64,11 +53,12 @@ const sections = [
     title: 'Tipografía',
     icon: 'text_fields',
     group: 'Fundamentos',
-    css: typeCss,
+    css: fontFaces() + '\n\n' + typeCss,
     view: Typography,
-    keywords: 'texto fuentes pesos tamaños interlineado roc grotesk verdana sharp',
+    keywords:
+      'texto fuentes pesos tamaños interlineado roc grotesk verdana sharp woff2 probador escala ancho webfonts',
     intro:
-      'Roc Grotesk es la familia principal para web. Verdana Pro es la alternativa recomendada en Windows. Si faltan, se usa Verdana o la sans serif del sistema.',
+      'Sharp Grotesk se carga desde la Biblioteca. Prueba sus ocho combinaciones de ancho y peso sin instalar fuentes en tu equipo.',
   },
   {
     id: 'iconografia',
@@ -144,7 +134,8 @@ const sections = [
     icon: 'arrow_outward',
     group: 'Componentes',
     view: Buttons,
-    keywords: 'links cta hover foco deshabilitado button estado',
+    keywords:
+      'links cta hover foco deshabilitado button estado primario secundario oscuro tonal discreto critico carga cargando icono contador grupo favorito',
     intro: 'Reserva el verde para la acción principal. El borde Carbón distingue el botón del fondo claro.',
   },
   {
@@ -152,8 +143,13 @@ const sections = [
     title: 'Tarjetas',
     icon: 'space_dashboard',
     group: 'Componentes',
-    view: Cards,
-    keywords: 'card cards foto imagen padding',
+    view: () => (
+      <>
+        <Cards />
+        <CardGallery />
+      </>
+    ),
+    keywords: 'card cards foto imagen padding agenda horizontal recurso favorito',
     intro: 'Combina una imagen, un título breve y una acción que anticipe el destino.',
   },
   {
@@ -176,12 +172,34 @@ const sections = [
   },
   {
     id: 'navegacion',
-    title: 'Navegación',
+    title: 'Pestañas y navegación',
     icon: 'menu',
     group: 'Componentes',
     view: Navigation,
-    keywords: 'menu acordeon tabs pestañas',
+    keywords:
+      'menu acordeon tabs pestañas subrayadas segmentadas capsulas verticales paginacion migas de pan breadcrumb ruta',
     intro: 'Usa pestañas para alternar vistas relacionadas y acordeones para consultar respuestas por separado.',
+  },
+  {
+    id: 'filtros',
+    title: 'Filtros y tablas',
+    icon: 'filter_list',
+    group: 'Componentes',
+    view: Catalog,
+    keywords:
+      'busqueda buscador chips ordenar tabla datos vacio error sin resultados carga esqueleto estados skeleton',
+    intro:
+      'Busca entre los proyectos de la Biblioteca y prueba cómo responde la tabla durante la carga o cuando faltan datos.',
+  },
+  {
+    id: 'dialogos',
+    title: 'Diálogos y paneles',
+    icon: 'devices',
+    group: 'Componentes',
+    view: DialogExamples,
+    keywords: 'modal ventana emergente panel lateral dialog drawer switch interruptor preferencias',
+    intro:
+      'El diálogo centra una decisión breve. El panel lateral permite ajustar opciones mientras mantienes la página a la vista.',
   },
   {
     id: 'tokens',
@@ -208,11 +226,14 @@ function Resources() {
         <Code title="Variables del sistema" css={tokens} label="Ver variables" />
         <Copy label="Copiar variables" value={tokens} />
         <Copy label="Copiar enlace CSS" value={url} />
+        <Copy label="Copiar etiqueta HTML" value={'<link rel="stylesheet" href="' + url + '">'} />
       </div>
       <p className={s.hint}>
         Carga mide.css antes de tus estilos. Por ejemplo, aplica <code>color: var(--mide-texto)</code> y{' '}
-        <code>padding: var(--mide-espacio-24)</code>. La descarga contiene CSS. Los SVG, las fuentes, el marcado y
-        el comportamiento con JavaScript se integran por separado.
+        <code>padding: var(--mide-espacio-24)</code>. El archivo incluye las reglas @font-face y carga Sharp
+        Grotesk desde la Biblioteca por HTTPS. Para los ejemplos interactivos, copia también el HTML y el
+        JavaScript del panel de código cuando estén disponibles. Los ejemplos HTML enlazan las imágenes y los
+        iconos de la Biblioteca.
       </p>
       <h3>Fuentes y criterios</h3>
       <p>
@@ -223,7 +244,8 @@ function Resources() {
       <p>
         La escala de títulos, los puntos de cambio entre pantallas, las variantes de espaciado, la elevación y los
         gradientes de color son propuestas para la web. El velo sobre fotografía y los dos primeros niveles de
-        sombra proceden del kit.
+        sombra proceden del kit. La Biblioteca usa Sharp Grotesk al igual que la web del MIDE. Las variantes nuevas
+        de los controles amplían el kit para cubrir más casos de uso.
       </p>
       <ul className={s.refs}>
         <li>
@@ -241,6 +263,16 @@ function Resources() {
         </li>
         <li>
           <a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">W3C</a> · Contraste y accesibilidad WCAG 2.2
+        </li>
+        <li>
+          <a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/">Pestañas</a>,{' '}
+          <a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/">botones</a> y{' '}
+          <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">diálogos del W3C</a> · Teclado y foco
+        </li>
+        <li>
+          <a href="https://carbondesignsystem.com/components/data-table/usage/">Tablas</a> y{' '}
+          <a href="https://carbondesignsystem.com/patterns/empty-states-pattern/">estados vacíos de Carbon</a> ·
+          Búsqueda y recuperación
         </li>
       </ul>
       <a className={s.control} href="#inicio">
@@ -342,7 +374,7 @@ export function System() {
   }, [])
   return (
     <div className={s.system} id="inicio">
-      <style>{sharp + '\n' + toolkit}</style>
+      <style>{toolkit}</style>
       <a className={s.skip} href="#contenido">
         Saltar al contenido
       </a>
@@ -382,12 +414,34 @@ export function System() {
           <div className={s.hero}>
             <div>
               <span className={s.version}>
-                MIDE WEB <i /> V1.0
+                MIDE WEB <i /> V1.1
               </span>
               <h1>Sistema de diseño</h1>
               <p>Estilos, componentes y código para diseñar y construir la web del MIDE.</p>
             </div>
             <Artwork />
+          </div>
+          <div className={s.shortcuts} role="group" aria-label="Accesos rápidos">
+            <a href="#tipografia">
+              <Icon name="text_fields" />
+              Tipografía
+            </a>
+            <a href="#botones">
+              <Icon name="arrow_outward" />
+              Botones
+            </a>
+            <a href="#navegacion">
+              <Icon name="menu" />
+              Pestañas
+            </a>
+            <a href="#filtros">
+              <Icon name="filter_list" />
+              Filtros
+            </a>
+            <a href="#tokens">
+              <Icon name="code" />
+              Código
+            </a>
           </div>
           {sections.map(({ id, title, view: View, intro, css }) => (
             <section key={id} id={id} aria-labelledby={'title-' + id} tabIndex={-1} className={s.section}>
