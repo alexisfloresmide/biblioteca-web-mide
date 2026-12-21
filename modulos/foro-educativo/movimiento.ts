@@ -64,16 +64,43 @@ function secuencia(img: HTMLImageElement, archivo?: ObtenerCuadro) {
   }
 }
 
+type Punto = { x: number; y: number; giro: number; escala: number }
+
+function interpolar(a: Punto, b: Punto, t: number): Punto {
+  return {
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+    giro: a.giro + (b.giro - a.giro) * t,
+    escala: a.escala + (b.escala - a.escala) * t,
+  }
+}
+
+// Las coordenadas de diseño ignoran las transformaciones de entrada y salida de las escenas.
+function caja(el: HTMLElement, marco: HTMLElement) {
+  let x = 0,
+    y = 0
+  for (
+    let nodo: HTMLElement | null = el;
+    nodo && nodo !== marco;
+    nodo = nodo.offsetParent as HTMLElement | null
+  ) {
+    x += nodo.offsetLeft
+    y += nodo.offsetTop
+  }
+  return { x, y, ancho: el.offsetWidth, alto: el.offsetHeight }
+}
+
 export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
   const uno = <E extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<E>(selector)!
   const todos = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector))
   const etapas = todos('.fe-scene')
   const secciones = todos('.fe-steps a')
   const palabras = todos('.fe-word')
-  const anterior = uno<HTMLButtonElement>('.fe-prev')
-  const siguiente = uno('.fe-next')
-  const leyenda = uno('.fe-navlabel')
-  const pista = uno('.fe-track')
+  const mano = uno('.fe-hand')
+  const grupo = uno('.fe-answers')
+  const enlaces = uno('.fe-actions')
+  const controles = todos('.fe-answers button, .fe-actions a')
+  const estrecho = matchMedia('(max-width: 890px), (max-aspect-ratio: 1/1)')
   const marco = uno('.fe-stage')
   const modelo = secuencia(uno<HTMLImageElement>('.fe-model'), archivo)
   const respuestas = todos('.fe-answers button')
@@ -82,8 +109,6 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
   const valor = uno('.fe-value')
   const verbo = uno('.fe-verb')
   const resultado = uno('output')
-  const programa = uno<HTMLAnchorElement>('.fe-open')
-  const detalles = uno<HTMLDialogElement>('dialog')
   const cabecera = document.querySelector<HTMLElement>('[data-header-root]')
   const menu = document.querySelector<HTMLElement>('button[aria-label="Abrir menú"]')
   const reducir = matchMedia('(prefers-reduced-motion: reduce)')
@@ -102,11 +127,154 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
     anteriorMs = 0,
     completado = -1
 
+  let tasaActual = 0.5
+  let usoControl = false
+  let seleccionado = -1
+  let focoMano = -1
+  let sobre = -1
+  let puntero: Punto | undefined
+  let destinos: ReturnType<typeof medirDestinos>
+  let tPrevio = -1
+
+  // Solo se mide al cambiar el diseño. La animación mueve un único SVG con la punta como origen.
+  function medirDestinos() {
+    const ancho = marco.offsetWidth
+    const movil = estrecho.matches
+    const escala = movil ? Math.min(0.76, ancho / 790) : Math.min(1.34, ancho / 1230)
+    const botonera = caja(grupo, marco)
+    const acciones = caja(enlaces, marco)
+    const etiqueta = caja(valor, marco)
+    const control = caja(tasa, marco)
+    const botones = controles.map((el) => caja(el, marco))
+    const mensaje = caja(respuesta, marco)
+    return { ancho, movil, escala, botonera, acciones, control, botones, mensaje, etiqueta }
+  }
+
+  function apuntar(t: number, dt: number) {
+    const { ancho, movil, escala, botonera, acciones, control, botones, mensaje, etiqueta } = destinos
+    const indice = sobre >= 0 ? sobre : focoMano
+    const junto = (c: typeof acciones, final: boolean): Punto => {
+      const cerca = final ? indice >= 2 : indice >= 0 && indice < 2 && seleccionado < 0
+      const objetivo = cerca ? botones[indice] : c
+      const debajo = movil || (cerca && indice % 2 === 0)
+      if (debajo)
+        return {
+          x: objetivo.x + objetivo.ancho * (!movil ? 0.32 : cerca ? 0.61 : 0.81),
+          y: objetivo.y + objetivo.alto + 40 * escala,
+          giro: !movil ? -82 : cerca ? -42 : -27,
+          escala,
+        }
+      return {
+        x: objetivo.x + objetivo.ancho + (cerca ? 48 : 77) * escala,
+        y: objetivo.y + objetivo.alto * 0.5,
+        giro: final ? 1 : 5,
+        escala,
+      }
+    }
+    const inicial = junto(botonera, false)
+    if (!movil && indice < 0) inicial.x -= 27 * escala * limitar(t / 0.12)
+    if (movil && seleccionado >= 0) {
+      inicial.x = ancho * 0.87
+      inicial.y = mensaje.y + mensaje.alto + 5
+      inicial.giro = -24
+    }
+    const moneda = {
+      x: control.x + 12 + (control.ancho - 24) * tasaActual + 24 * escala,
+      y: control.y + control.alto / 2 + 36 * escala,
+      giro: -28 - 20 * tasaActual,
+      escala: escala * 0.91,
+    }
+    // Entra desde el valor de la tasa y sigue al dedo mientras se arrastra el control.
+    const referencia = movil
+      ? {
+          ...moneda,
+          x: control.x + control.ancho * 0.82,
+          giro: -21,
+        }
+      : {
+          x: Math.min(etiqueta.x + etiqueta.ancho + 58 * escala, ancho - 105 * escala),
+          y: etiqueta.y + etiqueta.alto / 2,
+          giro: -5,
+          escala: escala * 0.84,
+        }
+    const fin = junto(acciones, true)
+    const fase = (n: number) => n * n * (3 - 2 * n)
+    const a = fase(limitar((t - 0.12) / 0.19))
+    const alControl = usoControl ? 1 : fase(limitar((t - 0.285) / 0.19))
+    const alPrograma = fase(limitar((t - 0.61) / 0.145))
+    const durante = interpolar(referencia, moneda, alControl)
+    // La trayectoria rodea el texto del cálculo.
+    if (!movil) {
+      durante.y += Math.sin(Math.PI * alControl) * 45 * escala
+      durante.x += Math.sin(Math.PI * alControl) * 25 * escala
+    }
+    const objetivo = interpolar(interpolar(inicial, durante, a), fin, alPrograma)
+    // Arco al pasar de una acción a la siguiente. También recorre la ruta al volver hacia arriba.
+    const arco = Math.sin(Math.PI * (a + alPrograma))
+    objetivo.y += Math.abs(arco) * 37 * escala
+    objetivo.x += arco * 24 * escala
+    objetivo.giro += arco * 9
+    if (!puntero) puntero = objetivo
+    const diferencia =
+      Math.abs(objetivo.x - puntero.x) +
+      Math.abs(objetivo.y - puntero.y) +
+      Math.abs(objetivo.giro - puntero.giro)
+    if (diferencia > 0.25) {
+      puntero = interpolar(puntero, objetivo, 1 - Math.exp(-dt / 54))
+      solicitar()
+    } else puntero = objetivo
+    const { x, y, giro, escala: e } = puntero
+    mano.style.transform =
+      'translate3d(' + x + 'px,' + y + 'px,0) scale(' + -e + ',' + e + ') rotate(' + giro + 'deg)'
+  }
+
+  controles.forEach((el, i) => {
+    el.addEventListener(
+      'pointerenter',
+      (event) => {
+        if (event.pointerType === 'mouse') {
+          sobre = i
+          solicitar()
+        }
+      },
+      opciones,
+    )
+    el.addEventListener(
+      'pointerleave',
+      () => {
+        sobre = -1
+        solicitar()
+      },
+      opciones,
+    )
+    el.addEventListener(
+      'focus',
+      () => {
+        if (el.matches(':focus-visible')) {
+          focoMano = i
+          solicitar()
+        }
+      },
+      opciones,
+    )
+    el.addEventListener(
+      'blur',
+      () => {
+        focoMano = -1
+        solicitar()
+      },
+      opciones,
+    )
+  })
+
   // La pregunta y el ejemplo también funcionan sin fijar la sección.
   respuestas.forEach((boton, i) =>
     boton.addEventListener(
       'click',
       () => {
+        seleccionado = i
+        if (activo) solicitar()
+        else reacomodar()
         respuestas.forEach((opcion, k) => {
           opcion.setAttribute('aria-pressed', String(k === i))
           opcion.toggleAttribute('data-correct', k === 1)
@@ -127,31 +295,15 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
     resultado.textContent = '$' + (100 + n)
     const fraccion = (n - Number(tasa.min)) / (Number(tasa.max) - Number(tasa.min))
     tasa.style.setProperty('--tasa', fraccion * 100 + '%')
-    if (evento && activo) girar(fraccion)
+    tasaActual = fraccion
+    if (evento && activo) {
+      usoControl = true
+      girar(fraccion)
+      solicitar()
+    }
   }
   tasa.addEventListener('input', calcular, opciones)
   calcular()
-
-  if (typeof detalles.showModal === 'function') {
-    programa.setAttribute('aria-haspopup', 'dialog')
-    programa.addEventListener(
-      'click',
-      (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        detalles.showModal()
-        uno('.fe-content').scrollTop = 0
-      },
-      opciones,
-    )
-    detalles.addEventListener(
-      'click',
-      (event) => {
-        if (event.target === detalles) detalles.close()
-      },
-      opciones,
-    )
-  }
 
   function mostrar(n: number) {
     if (n === paso) return
@@ -165,15 +317,12 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
       else secciones[i].removeAttribute('aria-current')
     })
     root.dataset.slide = String(n)
-    anterior.disabled = n <= 0
-    leyenda.textContent = ['Ver ejemplo', 'Especialidad', 'Inicio'][n] || ''
-    if (n === 0 && foco === anterior) siguiente.focus({ preventScroll: true })
     if (cambiarFoco) etapas[n].querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true })
   }
 
   // Solo se actualizan las palabras que atraviesa el avance entre dos cuadros.
   function llenar(t: number) {
-    const fin = limitar((t - 0.185) / 0.43) * palabras.length
+    const fin = limitar((t - 0.19) / 0.415) * palabras.length
     if (fin === completado) return
     const inicio = completado < 0 ? 0 : Math.floor(Math.min(completado, fin))
     const limite =
@@ -186,12 +335,18 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
     uno('.fe-lens').style.setProperty('--model', String(giro))
     modelo.dibujar(giro)
   }
-  function dibujar(t: number) {
-    mostrar(t < 0.21 ? 0 : t < 0.765 ? 1 : 2)
-    llenar(t)
-    const fraccion = limitar((t - 0.17) / 0.6)
-    const giro = fraccion * fraccion * (3 - 2 * fraccion)
-    girar(giro)
+  function escena(t: number) {
+    return t < 0.185 ? 0 : t < 0.665 ? 1 : 2
+  }
+  function dibujar(t: number, dt: number) {
+    if (t !== tPrevio) {
+      mostrar(escena(t))
+      llenar(t)
+      const fraccion = limitar((t - 0.155) / 0.51)
+      girar(fraccion * fraccion * (3 - 2 * fraccion))
+      tPrevio = t
+    }
+    apuntar(t, dt)
   }
 
   function pintar(ahora: number) {
@@ -203,7 +358,7 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
     posicion += (destino - posicion) * (1 - Math.exp(-dt / 65))
     if (Math.abs(posicion - destino) < 0.0007) posicion = destino
     else solicitar()
-    dibujar(posicion)
+    dibujar(posicion, dt)
   }
   function solicitar() {
     if (activo && visible && !raf) raf = requestAnimationFrame(pintar)
@@ -229,33 +384,34 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
       window.innerHeight - superior - inferior >= 525
     root.classList.toggle('fe-story', activo)
     root.classList.remove('fe-compact')
-    // Antes de pasar a lectura continua, ajusta los márgenes al espacio que deja el menú del Home.
     if (activo) {
-      const css = getComputedStyle(marco)
-      const cabe = () =>
-        pista.offsetHeight +
-          uno('.fe-brand').offsetHeight +
-          uno('.fe-nav').offsetHeight +
-          parseFloat(css.paddingTop) +
-          parseFloat(css.paddingBottom) <=
-        marco.clientHeight + 2
+      const espacio =
+        window.innerHeight -
+        superior -
+        inferior -
+        uno('.fe-brand').offsetHeight -
+        uno('.fe-steps').offsetHeight
+      const cabe = () => Math.max(etapas[0].offsetHeight, etapas[1].offsetHeight) <= espacio + 2
+      if (!cabe() || (estrecho.matches && espacio < 515)) root.classList.add('fe-compact')
       if (!cabe()) {
-        root.classList.add('fe-compact')
-        if (!cabe()) {
-          activo = false
-          root.classList.remove('fe-story', 'fe-compact')
-        }
+        activo = false
+        root.classList.remove('fe-story', 'fe-compact')
       }
     }
+    tPrevio = -1
+    puntero = undefined
     if (activo) {
       distancia = Math.max(1, root.offsetHeight - marco.offsetHeight)
       posicion = limitar((superior - root.getBoundingClientRect().top) / distancia)
-      if (visible) dibujar(posicion)
-      else mostrar(posicion < 0.21 ? 0 : posicion < 0.765 ? 1 : 2)
+      destinos = medirDestinos()
+      if (visible) dibujar(posicion, 0)
+      else mostrar(escena(posicion))
     } else {
       mostrar(-1)
       modelo.reiniciar()
       uno('.fe-lens').style.removeProperty('--model')
+      destinos = medirDestinos()
+      apuntar(0, 0)
     }
     root.classList.toggle('fe-live', activo && visible)
   }
@@ -292,15 +448,6 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
       opciones,
     ),
   )
-  anterior.addEventListener(
-    'click',
-    () => {
-      if (paso > 0) ir(paso - 1)
-    },
-    opciones,
-  )
-  siguiente.addEventListener('click', () => ir((paso + 1) % 3), opciones)
-
   root.classList.add('fe-ready')
   if (!window.IntersectionObserver || !window.ResizeObserver || !reducir.addEventListener)
     return () => {
@@ -334,6 +481,7 @@ export function iniciarForo(root: HTMLElement, archivo?: ObtenerCuadro) {
     cancelAnimationFrame(raf)
     cancelAnimationFrame(ajuste)
     root.classList.remove('fe-ready', 'fe-story', 'fe-compact', 'fe-live')
+    mano.style.removeProperty('transform')
     delete root.dataset.slide
     for (const key of ['--top', '--foot']) root.style.removeProperty(key)
     uno('.fe-lens').style.removeProperty('--model')

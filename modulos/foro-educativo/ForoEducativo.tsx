@@ -27,11 +27,7 @@ const trazos = {
       <circle cx="12" cy="10" r="2.9" />
     </>
   ),
-  bajar: <path d="M12 3v17m-7-7 7 7 7-7" />,
-  subir: <path d="M12 21V4m-7 7 7-7 7 7" />,
   abrir: <path d="M5 19 19 5M6 5h13v13" />,
-  cerrar: <path d="M5 5l14 14M19 5 5 19" />,
-  sumar: <path d="M12 4v16M4 12h16" />,
   whatsapp: (
     <>
       <path d="M3.6 16.7a9.6 9.6 0 1 1 3.7 3.6L2 22Z" />
@@ -73,7 +69,7 @@ function Marca() {
           d="M1 28l4-1v16l-4-1zm7-9 5-2v28l-5-1zm9 5 6-2v25l-6-2zm10-9 7-2v36l-7-2z"
         />
       </svg>
-      Foro Educativo <span>Especialidad 2027</span>
+      Foro Educativo <span>Generación 2027</span>
     </div>
   )
 }
@@ -81,7 +77,7 @@ function Marca() {
 function Manita({ assets }: { assets: string }) {
   return (
     <span className="fe-hand" aria-hidden="true">
-      <img src={assets + '/manita.svg'} width="890" height="310" alt="" />
+      <img src={assets + '/manita.svg'} width="1690" height="310" alt="" />
       <svg viewBox="0 0 36 58" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
         <path d="m11 12 8-9M19 26l14-1M14 40l10 8" />
       </svg>
@@ -92,33 +88,18 @@ function Manita({ assets }: { assets: string }) {
 function Pregunta({ data, assets, id }: { data: Especialidad; assets: string; id: string }) {
   return (
     <div className="fe-ask fe-scene" id={id + '-pregunta'}>
-      <div aria-hidden="true" className="fe-sketch">
-        <svg viewBox="0 0 1440 640" preserveAspectRatio="none" fill="none">
-          <path
-            className="fe-guide"
-            d="M-4 344 80 298 149 332 255 189 356 236 470 110M1004 498 1110 376 1212 399 1361 188 1450 220"
-          />
-          <path
-            className="fe-area"
-            d="M-4 344 80 298 149 332 255 189 356 236 470 110V640H0ZM1004 498 1110 376 1212 399 1361 188 1450 220V640H1004Z"
-          />
-          <g className="fe-points">
-            <circle cx="80" cy="298" r="6" />
-            <circle cx="149" cy="332" r="6" />
-            <circle cx="255" cy="189" r="6" />
-            <circle cx="1212" cy="399" r="6" />
-            <circle cx="1361" cy="188" r="6" />
-          </g>
-        </svg>
-      </div>
       <img className="fe-peso" src={assets + '/peso.webp'} alt="" width="450" height="450" />
       <img className="fe-rate" src={assets + '/tasa.webp'} alt="" width="450" height="450" />
       <i className="fe-star fe-west" aria-hidden="true" />
       <i className="fe-star fe-east" aria-hidden="true" />
       <div className="fe-challenge">
-        <h2 tabIndex={-1} id={id + '-titulo'}>
-          <span>{data.pregunta}</span>{' '}
-          <strong>
+        <h2 tabIndex={-1} className="fe-degree" id={id + '-titulo'}>
+          <span>Especialidad en</span> {data.titulo.replace(/ de Coyuntura$/, ' de Coyuntura')}
+        </h2>
+        <p className="fe-byline">Con el {data.coordinador}, coordinador académico</p>
+        <p id={id + '-reto'} className="fe-question">
+          {data.pregunta}{' '}
+          <span>
             {data.segundaLinea}
             <svg aria-hidden="true" viewBox="0 0 590 36" preserveAspectRatio="none">
               <path
@@ -126,25 +107,17 @@ function Pregunta({ data, assets, id }: { data: Especialidad; assets: string; id
                 fill="currentColor"
               />
             </svg>
-          </strong>
-        </h2>
-        <div role="group" aria-labelledby={id + '-titulo'} className="fe-answers">
+          </span>
+        </p>
+        <div role="group" aria-labelledby={id + '-reto'} className="fe-answers">
           <button type="button" aria-pressed="false">
             <span aria-hidden="true">A</span>Sí
           </button>
           <button type="button" aria-pressed="false">
             <span aria-hidden="true">B</span>No necesariamente
           </button>
-          <Manita assets={assets} />
         </div>
         <p className="fe-feedback" role="status" aria-live="polite" aria-atomic="true" />
-        <a href={'#' + id + '-programa'} className="fe-degree" data-go="2">
-          <span>
-            <strong>Especialidad en {data.titulo}</strong>
-            <small>Con el {data.coordinador}, coordinador académico</small>
-          </span>
-          <Icono tipo="abrir" />
-        </a>
       </div>
     </div>
   )
@@ -188,6 +161,10 @@ function Indicadores({ data, assets, id }: { data: Especialidad; assets: string;
           <label htmlFor={id + '-tasa'}>
             Prueba otra tasa de inflación <b className="fe-value">4 %</b>
           </label>
+          <p id={id + '-calculo'}>
+            Una canasta de $100 <span className="fe-verb">sube a</span>{' '}
+            <output htmlFor={id + '-tasa'}>$104</output> en un año.
+          </p>
           <input
             type="range"
             id={id + '-tasa'}
@@ -197,10 +174,6 @@ function Indicadores({ data, assets, id }: { data: Especialidad; assets: string;
             defaultValue="4"
             aria-describedby={id + '-calculo'}
           />
-          <p id={id + '-calculo'}>
-            Una canasta de $100 <span className="fe-verb">sube a</span>{' '}
-            <output htmlFor={id + '-tasa'}>$104</output> en un año.
-          </p>
         </div>
       </div>
     </div>
@@ -211,36 +184,43 @@ function EspecialidadMide({ data, assets, id }: { data: Especialidad; assets: st
   return (
     <div className="fe-course fe-scene" id={id + '-programa'}>
       <div className="fe-program">
-        <h3 tabIndex={-1}>
-          <span>Especialidad en</span> {data.titulo.replace(/ de Coyuntura$/, ' de\u00a0Coyuntura')}
-        </h3>
-        <ul className="fe-facts">
-          <li>
-            <Icono tipo="calendario" />
-            Inicia el {data.inicio}
-          </li>
-          <li>
-            <Icono tipo="reloj" />
-            {data.dias} de {data.horario}
-          </li>
-          <li>
-            <Icono tipo="libro" />
-            {data.duracion} · {data.modalidad}
-          </li>
-        </ul>
+        <h3 tabIndex={-1}>Programa de estudios</h3>
+        {data.semestres.map(({ titulo, texto }) => (
+          <div key={titulo} className="fe-block">
+            <h4>{titulo}</h4>
+            <p>{texto}</p>
+          </div>
+        ))}
       </div>
       <figure className="fe-profile">
         <div className="fe-portrait">
           <img src={assets + '/heath.webp'} alt="" decoding="async" width="840" height="840" />
         </div>
         <figcaption>
-          <strong>{data.coordinador}</strong>Coordinador académico
+          <span>{data.coordinador}</span>
+          Coordinador académico
         </figcaption>
+        <p>{data.perfil}</p>
       </figure>
+      <ul className="fe-facts">
+        <li>
+          <Icono tipo="calendario" />
+          Inicia el {data.inicio}
+        </li>
+        <li>
+          <Icono tipo="reloj" />
+          {data.dias} de {data.horario}
+        </li>
+        <li>
+          <Icono tipo="libro" />
+          {data.duracion} · {data.modalidad}
+        </li>
+        <li>
+          <Icono tipo="sede" />
+          {data.sede}
+        </li>
+      </ul>
       <div className="fe-actions">
-        <a className="fe-btn fe-primary fe-open" href={data.admision}>
-          Ver programa <Icono tipo="sumar" />
-        </a>
         <a
           className="fe-btn"
           href={'https://wa.me/' + data.whatsapp + '?text=' + encodeURIComponent(data.mensaje)}
@@ -248,47 +228,13 @@ function EspecialidadMide({ data, assets, id }: { data: Especialidad; assets: st
           rel="noopener noreferrer"
           aria-label="Pide informes por WhatsApp (abre en otra pestaña)"
         >
-          <Icono tipo="whatsapp" />
-          Pide informes
+          <Icono tipo="whatsapp" /> Pide informes
         </a>
-      </div>
-      <Manita assets={assets} />
-    </div>
-  )
-}
-
-function Programa({ data, id }: { data: Especialidad; id: string }) {
-  return (
-    <dialog className="fe-more" aria-labelledby={id + '-plan'}>
-      <div className="fe-dialog-title">
-        <form method="dialog">
-          <button aria-label="Cerrar programa" className="fe-round">
-            <Icono tipo="cerrar" />
-          </button>
-        </form>
-        <h3 id={id + '-plan'}>Plan de estudios</h3>
-      </div>
-      <div className="fe-content">
-        <p className="fe-name">Especialidad en {data.titulo}</p>
-        {data.semestres.map(({ titulo, texto }) => (
-          <div key={titulo} className="fe-block">
-            <h4>{titulo}</h4>
-            <p>{texto}</p>
-          </div>
-        ))}
-        <div className="fe-block">
-          <h4>{data.coordinador}</h4>
-          <p>Coordinador académico. {data.perfil}</p>
-        </div>
-        <p className="fe-address">
-          <Icono tipo="sede" />
-          {data.sede}
-        </p>
         <a className="fe-btn fe-primary" href={data.admision} target="_blank" rel="noopener noreferrer">
           Inicia tu solicitud <Icono tipo="abrir" />
         </a>
       </div>
-    </dialog>
+    </div>
   )
 }
 
@@ -306,7 +252,7 @@ export function ForoEducativo({
   const opciones = [
     ['pregunta', 'Pregunta'],
     ['indicadores', 'Indicadores'],
-    ['programa', 'Especialidad'],
+    ['programa', 'Programa'],
   ]
   return (
     <section
@@ -322,26 +268,15 @@ export function ForoEducativo({
           <Indicadores {...{ data, assets, id }} />
           <EspecialidadMide {...{ data, assets, id }} />
         </div>
-        <nav className="fe-nav" aria-label="Recorrido de la especialidad">
-          <button type="button" className="fe-round fe-prev" aria-label="Retroceder">
-            <Icono tipo="subir" />
-          </button>
-          <div className="fe-steps">
-            {opciones.map(([clave, nombre], i) => (
-              <a key={clave} href={'#' + id + '-' + clave} data-go={i} aria-label={nombre}>
-                <span />
-              </a>
-            ))}
-          </div>
-          <button type="button" className="fe-next">
-            <span className="fe-navlabel">Explora</span>{' '}
-            <span className="fe-round">
-              <Icono tipo="bajar" />
-            </span>
-          </button>
+        <Manita assets={assets} />
+        <nav className="fe-steps" aria-label="Recorrido de la especialidad">
+          {opciones.map(([clave, nombre], i) => (
+            <a key={clave} href={'#' + id + '-' + clave} data-go={i} aria-label={nombre} title={nombre}>
+              <span />
+            </a>
+          ))}
         </nav>
       </div>
-      <Programa data={data} id={id} />
     </section>
   )
 }

@@ -17,12 +17,12 @@ export const especialidad = {
     {
       titulo: 'Primer semestre',
       texto:
-        'Explora las encuestas del INEGI y los datos del Banco de México. Analiza cómo cambian el empleo, el PIB y la inversión.',
+        'Aprende a leer los datos del INEGI y del Banco de México. Analiza los ciclos económicos, el empleo, la inversión y las finanzas públicas.',
     },
     {
       titulo: 'Segundo semestre',
       texto:
-        'Relaciona la inflación, el tipo de cambio y las tasas de interés con lo que ocurre en los hogares y los mercados.',
+        'Explora cómo se miden la inflación, la pobreza y el bienestar. Estudia el sector externo, los mercados financieros y la política monetaria.',
     },
   ],
   admision: 'https://www.foroeducativomide.com/especialidad-indicadores2027',
