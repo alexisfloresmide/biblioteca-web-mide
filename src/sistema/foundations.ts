@@ -88,24 +88,26 @@ export function fontFaces(base = libraryUrl, files: readonly (typeof sharpFiles)
 
 export const typeScale = [
   // Clase, función, ejemplo, peso, escritorio, interlínea, móvil, interlínea.
-  ['h1', 'Título de página', 'Explora el MIDE', 700, 72, 80, 40, 48],
-  ['h2', 'Sección', 'Visita el museo', 700, 48, 56, 36, 44],
-  ['h3', 'Subsección', 'Exposiciones', 700, 36, 44, 28, 36],
-  ['h4', 'Tarjeta', 'Decisiones cotidianas', 700, 28, 36, 24, 32],
-  ['h5', 'Grupo', 'Antes de tu visita', 700, 24, 32, 20, 28],
-  ['h6', 'Encabezado menor', 'Cómo llegar', 700, 20, 28, 18, 24],
+  ['h1', 'Título de página', 'Explora el MIDE', 600, 72, 84, 40, 48],
+  ['h2', 'Sección', 'Visita el museo', 600, 48, 60, 36, 44],
+  ['h3', 'Subsección', 'Exposiciones', 500, 36, 44, 28, 36],
+  ['h4', 'Tarjeta', 'Decisiones cotidianas', 500, 28, 36, 24, 32],
+  ['h5', 'Grupo', 'Antes de tu visita', 500, 24, 32, 20, 28],
+  ['h6', 'Encabezado menor', 'Cómo llegar', 500, 20, 28, 18, 24],
   ['intro', 'Introducción', 'La economía está en tu día a día.', 400, 24, 32, 18, 24],
   ['cuerpo', 'Párrafo', 'Descubre lo que hay detrás de cada decisión.', 400, 16, 24, 16, 24],
   ['accion', 'Botón y enlace', 'Ver actividades', 500, 16, 24, 16, 24],
   ['nota', 'Pie de foto', 'Tacuba 17, Centro Histórico', 400, 14, 18, 14, 18],
 ] as const
 
+export const tracking = (weight: number) => (weight >= 600 ? '0.01em' : '0')
+
 export const typeCss = typeScale
   .map(
     ([id, , , weight, size, line, small, leading]) =>
       `.mide-${id} {
   font: ${weight} ${small / 16}rem/${leading / 16}rem var(--mide-fuente, ${fonts});
-  letter-spacing: 0;
+  letter-spacing: ${tracking(weight)};
 }` +
       (size === small
         ? ''
@@ -195,18 +197,6 @@ export const gridCss = `.mide-grid {
   }
 }`
 
-export const motionCss = `.mide-entrada {
-  animation: mide-revelar var(--mide-tiempo-entrada, 400ms) cubic-bezier(.22, 1, .36, 1) both;
-}
-.mide-entrada + .mide-entrada { animation-delay: 80ms; }
-@keyframes mide-revelar {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mide-entrada { animation: none; }
-}`
-
 export function variables(values: readonly (readonly [string, string])[]) {
   return ':root {\n' + values.map(([key, value]) => '  --mide-' + key + ': ' + value + ';').join('\n') + '\n}'
 }
@@ -218,6 +208,29 @@ export const radiusCss = variables(radii.map(([n]) => ['radio-' + n, n + 'px']))
 export const gradientCss = variables(gradients.map(([id, , value]) => ['gradiente-' + id, value]))
 export const effectCss = variables(effects.map(([id, , value]) => ['sombra-' + id, value]))
 
+export const curves = {
+  Entrada: [0.22, 1, 0.36, 1],
+  Estándar: [0.4, 0, 0.2, 1],
+  Salida: [0.4, 0, 1, 1],
+  Lineal: [0, 0, 1, 1],
+} as const
+export type Curve = keyof typeof curves
+export const curveValue = (name: Curve) =>
+  name === 'Lineal' ? 'linear' : 'cubic-bezier(' + curves[name].join(', ') + ')'
+export const motionTokens = variables([
+  ['tiempo-rapido', '150ms'],
+  ['tiempo-color', '180ms'],
+  ['tiempo-panel', '250ms'],
+  ['tiempo-control', '300ms'],
+  ['tiempo-entrada', '400ms'],
+  ['intervalo', '80ms'],
+  ['recorrido', '12px'],
+  ['curva-entrada', curveValue('Entrada')],
+  ['curva-estandar', curveValue('Estándar')],
+  ['curva-salida', curveValue('Salida')],
+  ['curva-lineal', curveValue('Lineal')],
+])
+
 export const tokens = [
   paletteCss,
   variables([
@@ -228,9 +241,8 @@ export const tokens = [
     ['fuente', fonts],
     ['fuente-estrecha', '"MIDE Sharp 15", ' + fonts],
     ['fuente-ancha', '"MIDE Sharp 25", ' + fonts],
-    ['tiempo-control', '300ms'],
-    ['tiempo-entrada', '400ms'],
   ]),
+  motionTokens,
   spaceCss,
   radiusCss,
   gradientCss,

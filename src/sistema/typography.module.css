@@ -39,3 +39,11 @@
   .workbench :global(button) span:empty {display:none!important}
   .samples {grid-template-columns:minmax(0,1fr);gap:20px;}
 }
+
+.spacing { display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:.875rem; margin-top:16px; }
+.spacing input { width:min(180px,100%); margin:0; cursor:pointer; min-height:32px; }
+.spacing span { font-variant-numeric:tabular-nums; min-width:6ch; }
+@media (max-width:660px) {
+  .spacing {display:grid; grid-template-columns: minmax(0,1fr) auto; gap:0 12px;}
+  .spacing input {grid-row:2;grid-column:1/-1;width:100%;}
+}

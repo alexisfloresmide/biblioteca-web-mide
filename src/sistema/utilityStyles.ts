@@ -86,6 +86,7 @@ export const utilityCss = `.mide-catalogo {
   text-align: center;
   padding: 28px 12px;
 }
+.mide-catalogo [data-aviso] strong { font-weight: 500; }
 .mide-catalogo [data-aviso] p { margin: 6px 0 18px; }
 .mide-catalogo [data-carga] i {
   display: block;

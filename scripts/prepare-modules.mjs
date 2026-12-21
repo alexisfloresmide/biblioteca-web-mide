@@ -35,3 +35,8 @@ for (const entry of readdirSync(modules, { withFileTypes: true })) {
 execFileSync('zip', ['-q', '-r', join(downloads, 'iconos-mide.zip'), 'iconos', '-x', '*/.DS_Store'], {
   cwd: join(publicDirectory, 'sistema'),
 })
+
+// Paquete de redes separado de Material Symbols para incluir sus fuentes de marca.
+execFileSync('zip', ['-q', '-r', join(downloads, 'redes-mide.zip'), 'redes', '-x', '*/.DS_Store'], {
+  cwd: join(publicDirectory, 'sistema'),
+})

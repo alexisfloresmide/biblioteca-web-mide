@@ -23,7 +23,7 @@ const common = `.mide-tarjeta {
 }
 .mide-tarjeta h4 {
   margin: 0;
-  font: 700 1.75rem/2.25rem var(--mide-fuente, ${fonts});
+  font: 500 1.75rem/2.25rem var(--mide-fuente, ${fonts});
   text-wrap: balance;
 }
 .mide-tarjeta p { margin: 0; }
@@ -71,7 +71,7 @@ const agenda = `.mide-tarjeta--agenda .mide-tarjeta__cuerpo {
   border-radius: var(--mide-radio-12, 12px);
   line-height: 1.25;
 }
-.mide-tarjeta--agenda time b { font-size: 3rem; line-height: 1; }
+.mide-tarjeta--agenda time b { font-weight: 600; font-size: 3rem; line-height: 1; }
 .mide-tarjeta--agenda label {
   display: inline-flex;
   min-height: 44px;
@@ -143,10 +143,7 @@ const resource = `.mide-tarjeta--recurso {
   background: var(--mide-verde, #76BE21);
   box-sizing: content-box;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .mide-tarjeta--recurso a img { transition: transform 200ms ease-out; }
-  .mide-tarjeta--recurso a:is(:hover, :focus-visible) img { transform: translateY(3px); }
-}`
+`
 
 export const galleryStyles = {
   Agenda: common + '\n' + agenda,

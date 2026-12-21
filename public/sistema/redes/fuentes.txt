@@ -1,0 +1,45 @@
+Iconos sociales de la Biblioteca web MIDE
+
+Los trazados y tonos de referencia de una tinta proceden de Simple Icons 16.41.0, salvo LinkedIn. El SVG de LinkedIn emplea los trazados del pie de página del MIDE. Se normalizaron los atributos de presentación y el tamaño de las muestras.
+
+https://github.com/simple-icons/simple-icons/tree/16.41.0
+https://github.com/simple-icons/simple-icons/blob/16.41.0/DISCLAIMER.md
+
+Simple Icons distribuye su colección bajo CC0. Cada marca conserva sus propios derechos. Consulta las guías y recursos oficiales antes de publicar una variante, en particular si cambia el color o el fondo. Estos archivos no acreditan permiso ni colaboración con las marcas.
+
+LinkedIn · #0A66C2
+https://www.mide.org.mx/api/media/file/linkedin.svg
+https://brand.linkedin.com/linkedin-logo
+
+Bluesky · #1185FE
+https://bsky.social/about/blog/press-faq
+
+Facebook · #0866FF
+https://about.meta.com/brand/resources/facebook/logo
+
+Instagram · #FF0069
+https://about.meta.com/brand/resources/instagram
+
+Pinterest · #BD081C
+https://business.pinterest.com/en/brand-guidelines
+
+Spotify · #1ED760
+https://developer.spotify.com/documentation/general/design-and-branding/#using-our-logo
+
+Telegram · #26A5E4
+https://telegram.org/tour/screenshots
+
+Threads · #000000
+https://www.meta.com/brand/resources/instagram/threads
+
+TikTok · #000000
+https://developers.tiktok.com/docs/en/getting-started-design-guidelines
+
+WhatsApp · #25D366
+https://about.meta.com/brand/resources/whatsapp/whatsapp-brand
+
+X · #000000
+https://x.com
+
+YouTube · #FF0000
+https://www.youtube.com/howyoutubeworks/resources/brand-resources/#logos-icons-and-colors

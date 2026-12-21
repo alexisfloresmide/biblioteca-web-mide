@@ -42,7 +42,7 @@ const tabsBase = `.mide-vistas {
   cursor: not-allowed;
   text-decoration: line-through;
 }
-.mide-pestanas [aria-selected="true"] { font-weight: 700; }
+.mide-pestanas [aria-selected="true"] { font-weight: 500; }
 .mide-pestanas [role="tab"]:focus-visible,
 .mide-panel:focus-visible {
   ${focus}
@@ -56,7 +56,7 @@ const tabsBase = `.mide-vistas {
   background: var(--mide-hueso, #fcfaf5);
   overflow-wrap: anywhere;
 }
-.mide-panel strong { font-size: 1.25rem; }
+.mide-panel strong { font-weight: 500; font-size: 1.25rem; }
 @container (max-width: 26rem) {
   .mide-pestanas[aria-orientation="horizontal"] { gap: 4px; }
   .mide-pestanas[aria-orientation="horizontal"] [role="tab"] {
@@ -137,7 +137,7 @@ const accordionBase = `.mide-acordeon {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  font-weight: 700;
+  font-weight: 500;
   list-style: none;
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -155,7 +155,7 @@ const accordionBase = `.mide-acordeon {
   height: 32px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mide-acordeon summary span { transition: transform 300ms ease; }
+  .mide-acordeon summary span { transition: transform var(--mide-tiempo-control, 300ms) ease; }
 }`
 
 const simple = `.mide-acordeon--linea summary:hover {
@@ -236,7 +236,7 @@ export const crumbsCss = `.mide-ruta {
   ${focus}
 }
 .mide-ruta [aria-current] {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--mide-indigo, #3369e9);
 }
 @media (max-width: 39.99rem) {
@@ -265,6 +265,7 @@ export const paginationCss = `.mide-paginacion {
   color: inherit;
   text-underline-offset: 4px;
 }
+.mide-paginacion strong { font-weight: 500; }
 .mide-paginacion [role="status"] { font-size: .875rem; }
 .mide-paginacion nav {
   display: flex;
@@ -291,7 +292,7 @@ export const paginationCss = `.mide-paginacion {
 }
 .mide-paginacion button[aria-current] {
   background: var(--mide-accion, #76be21);
-  font-weight: 700;
+  font-weight: 500;
   border-color: currentColor;
 }
 .mide-paginacion button:not([aria-disabled="true"]):hover {

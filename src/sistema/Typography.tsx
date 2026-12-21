@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fontFaces, fonts, libraryUrl, sharpFiles, typeScale } from './foundations'
+import { fontFaces, fonts, libraryUrl, sharpFiles, tracking, typeScale } from './foundations'
 import { asset, Code, Icon, Options } from './ui'
 import s from './system.module.css'
 import t from './typography.module.css'
@@ -17,6 +17,8 @@ export function Typography() {
   const [width, setWidth] = useState<(typeof widths)[number][0]>(20)
   const [weight, setWeight] = useState(500)
   const [size, setSize] = useState(52)
+  const [spacing, setSpacing] = useState<number | null>(null)
+  const space = spacing === null ? tracking(weight) : spacing / 100 + 'em'
   const [status, setStatus] = useState('')
   const family = '"MIDE Sharp ' + width + '"'
   const choices = sharpFiles.filter(([w]) => w === width)
@@ -47,6 +49,7 @@ export function Typography() {
   font-size: ${size / 16}rem;
   line-height: 1.15;
   font-synthesis: none;
+  letter-spacing: ${space};
   overflow-wrap: anywhere;
 }`
   return (
@@ -108,6 +111,20 @@ export function Typography() {
             <span>{size} px</span>
           </label>
         </div>
+        <label className={t.spacing}>
+          Espacio entre letras
+          <input
+            aria-label="Espacio entre letras"
+            type="range"
+            min="0"
+            max="12"
+            step="1"
+            value={spacing ?? Math.round(parseFloat(space) * 100)}
+            aria-valuetext={space}
+            onChange={(e) => setSpacing(Number(e.target.value))}
+          />
+          <span>{space === '0' ? '0em' : space}</span>
+        </label>
         <p
           data-tipografia={width}
           style={{
@@ -116,6 +133,7 @@ export function Typography() {
             fontWeight: weight,
             lineHeight: 1.15,
             fontSynthesis: 'none',
+            letterSpacing: space,
             overflowWrap: 'anywhere',
           }}
         >
@@ -133,6 +151,7 @@ export function Typography() {
                 setWidth(20)
                 setWeight(500)
                 setSize(52)
+                setSpacing(null)
                 setText('')
               }}
             >
@@ -165,6 +184,7 @@ export function Typography() {
                   fontFamily: fonts,
                   fontSize: px / 16 + 'rem',
                   fontWeight: weight,
+                  letterSpacing: tracking(weight),
                   lineHeight: lh / 16 + 'rem',
                 }}
               >
@@ -175,9 +195,9 @@ export function Typography() {
         })}
       </div>
       <p className={s.hint}>
-        Las medidas indican tamaño, interlineado y peso. El espaciado entre letras es 0. Usa 400 para lectura, 500
-        para destacar acciones y 700 para títulos. La escala se amplía desde 1024 px. Mantén el orden de los
-        encabezados HTML aunque cambie su aspecto.
+        Cada fila indica tamaño, interlineado y peso. Usa 400 para lectura, 500 para acciones y títulos de H3 a H6,
+        y 600 con 0.01 em de espacio entre letras para H1 y H2. El peso 700 queda disponible para pruebas. La
+        escala cambia a partir de 1024 px. Conserva el orden de los encabezados HTML aunque cambie su aspecto.
       </p>
       <h3>Referencias del manual de marca</h3>
       <div className={t.samples}>

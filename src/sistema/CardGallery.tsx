@@ -73,7 +73,7 @@ function Resource() {
   return (
     <article className="mide-tarjeta mide-tarjeta--recurso">
       <div className="mide-tarjeta__cuerpo">
-        <span className="mide-tarjeta__tipo">ZIP · {icons.length} SVG</span>
+        <span className="mide-tarjeta__tipo">ZIP · {icons.length * 2} SVG</span>
         <h4>Iconos para la web del MIDE</h4>
         <p>Material Symbols Rounded de Google para navegación, visitas, agenda y comunicación.</p>
         <a href={publicAssetPath('/descargas/iconos-mide.zip')} download>

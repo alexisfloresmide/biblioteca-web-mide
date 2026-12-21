@@ -6,6 +6,10 @@ import { Artwork } from './Artwork'
 import { CardGallery } from './CardGallery'
 import { Catalog } from './Utilities'
 import { DialogExamples } from './DialogExamples'
+import { Symbols } from './Symbols'
+import { Social } from './Social'
+import { Reading } from './Reading'
+import { Motion } from './Motion'
 import { Typography } from './Typography'
 import { Buttons } from './buttons'
 import { brandCss, toolkit } from './stylesheet'
@@ -23,7 +27,7 @@ import {
   typeCss,
 } from './foundations'
 import { Cards, Forms, Alerts, Navigation } from './Patterns'
-import { Brand, Download, Effects, Motion, Radius, Spacing, Symbols } from './Specs'
+import { Brand, Download, Effects, Radius, Spacing } from './Specs'
 import { Code, Copy, Dialog, Icon, normalize } from './ui'
 import s from './system.module.css'
 
@@ -61,13 +65,35 @@ const sections = [
       'Sharp Grotesk se carga desde la Biblioteca. Prueba sus ocho combinaciones de ancho y peso sin instalar fuentes en tu equipo.',
   },
   {
+    id: 'lectura',
+    title: 'Lectura y foco',
+    icon: 'accessible',
+    group: 'Fundamentos',
+    view: Reading,
+    keywords:
+      'accesibilidad wcag zoom espaciado de texto interlineado foco area tactil objetivos teclado legibilidad',
+    intro: 'Amplía la letra, cambia el espaciado y prueba el foco de teclado sobre una ficha del museo.',
+  },
+  {
     id: 'iconografia',
     title: 'Iconografía',
     icon: 'grid_view',
     group: 'Fundamentos',
     view: Symbols,
-    keywords: 'iconos simbolos google material symbols svg',
-    intro: 'Material Symbols Rounded de Google. Trazo de peso 400, grado 0, tamaño óptico 24 y sin relleno.',
+    keywords: 'iconos simbolos google material symbols svg contorno relleno filled outline',
+    intro:
+      'Material Symbols Rounded de Google. Compara contorno y relleno con peso 400, grado 0 y tamaño óptico 24.',
+  },
+  {
+    id: 'redes',
+    title: 'Redes sociales',
+    icon: 'share',
+    group: 'Fundamentos',
+    view: Social,
+    keywords:
+      'iconos redes sociales logotipos marcas svg instagram facebook x twitter threads youtube tiktok linkedin spotify whatsapp telegram bluesky pinterest blanco negro',
+    intro:
+      'Explora los símbolos de doce plataformas en sus colores de referencia, en blanco y negro o con la paleta del MIDE.',
   },
   {
     id: 'espaciado',
@@ -111,12 +137,14 @@ const sections = [
   },
   {
     id: 'movimiento',
-    title: 'Movimiento',
+    title: 'Motion design',
     icon: 'play_arrow',
     group: 'Fundamentos',
     view: Motion,
-    keywords: 'animacion microinteracciones transicion easing',
-    intro: 'Coordina la entrada de títulos y párrafos sin retrasar el acceso al contenido.',
+    keywords:
+      'animacion microinteracciones transicion easing duracion curva movimiento reducido css secuencia motion design',
+    intro:
+      'Elige un efecto, ajusta su duración y ensaya distintas curvas de velocidad. Reproduce la transición para comparar el resultado.',
   },
   {
     id: 'marca',
@@ -135,8 +163,9 @@ const sections = [
     group: 'Componentes',
     view: Buttons,
     keywords:
-      'links cta hover foco deshabilitado button estado primario secundario oscuro tonal discreto critico carga cargando icono contador grupo favorito',
-    intro: 'Reserva el verde para la acción principal. El borde Carbón distingue el botón del fondo claro.',
+      'links cta hover normal gradual circular barrido foco deshabilitado button estado primario secundario oscuro tonal discreto critico carga cargando icono contador grupo favorito',
+    intro:
+      'Reserva el verde para la acción principal. El hover normal es inmediato. Prueba también el cambio gradual, el círculo y el barrido.',
   },
   {
     id: 'tarjetas',
@@ -273,6 +302,25 @@ function Resources() {
           <a href="https://carbondesignsystem.com/components/data-table/usage/">Tablas</a> y{' '}
           <a href="https://carbondesignsystem.com/patterns/empty-states-pattern/">estados vacíos de Carbon</a> ·
           Búsqueda y recuperación
+        </li>
+        <li>
+          <a href="https://carbondesignsystem.com/elements/motion/overview/">Motion de Carbon</a> y{' '}
+          <a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html">W3C</a> · Curvas y
+          movimiento reducido
+        </li>
+        <li>
+          <a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html">Espaciado del texto</a> y{' '}
+          <a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">
+            tamaño de los controles
+          </a>{' '}
+          · Pruebas WCAG 2.2
+        </li>
+        <li>
+          <a href="https://design-system.service.gov.uk/get-started/focus-states/">GOV.UK</a> · Indicadores de foco
+        </li>
+        <li>
+          <a href={publicAssetPath('/sistema/redes/fuentes.txt')}>Fuentes de los símbolos sociales</a> ·
+          Referencias y guías de marca
         </li>
       </ul>
       <a className={s.control} href="#inicio">
@@ -414,7 +462,7 @@ export function System() {
           <div className={s.hero}>
             <div>
               <span className={s.version}>
-                MIDE WEB <i /> V1.1
+                MIDE WEB <i /> V1.2
               </span>
               <h1>Sistema de diseño</h1>
               <p>Estilos, componentes y código para diseñar y construir la web del MIDE.</p>
@@ -434,9 +482,13 @@ export function System() {
               <Icon name="menu" />
               Pestañas
             </a>
-            <a href="#filtros">
-              <Icon name="filter_list" />
-              Filtros
+            <a href="#redes">
+              <Icon name="share" />
+              Redes
+            </a>
+            <a href="#movimiento">
+              <Icon name="play_arrow" />
+              Motion
             </a>
             <a href="#tokens">
               <Icon name="code" />

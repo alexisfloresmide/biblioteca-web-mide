@@ -3,9 +3,15 @@ https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ff
 https://developers.google.com/fonts/docs/material_symbols
 
 Los SVG de esta carpeta proceden de Google y conservan sus trazados originales.
-Para obtener cada archivo se usó la ruta
+Se incluyeron las dos variantes Rounded con peso 400, grado 0 y tamaño óptico 24.
+
+Contorno (FILL 0) en iconos/{nombre}.svg
 symbols/web/{nombre}/materialsymbolsrounded/{nombre}_24px.svg
-con peso 400, grado 0, tamaño óptico 24 y sin relleno.
+
+Relleno (FILL 1) en iconos/relleno/{nombre}.svg
+symbols/web/{nombre}/materialsymbolsrounded/{nombre}_fill1_24px.svg
+
+Google conserva el mismo trazado para algunos símbolos en ambos estados.
 
 
                                  Apache License

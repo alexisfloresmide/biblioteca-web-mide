@@ -15,6 +15,13 @@ const variants = {
 }
 type Variant = keyof typeof variants
 const positions = ['Sin icono', 'Al inicio', 'Al final', 'Solo icono']
+const hovers = {
+  Normal: ['', 'Cambio inmediato, sin movimiento.'],
+  'Color gradual': [' mide-btn--fade', 'El fondo cambia de tono en 180 ms.'],
+  Circular: [' mide-btn--circle', 'El relleno parte de la base en 300 ms y la flecha gira 45°.'],
+  Barrido: [' mide-btn--sweep', 'El color entra desde la izquierda en 300 ms.'],
+}
+type Hover = keyof typeof hovers
 const states = ['Reposo', 'Hover', 'Foco', 'Presionado', 'Cargando', 'Deshabilitado']
 
 // Material Symbols Rounded de Google. Trazados de public/sistema/iconos/ (Apache 2.0).
@@ -61,6 +68,8 @@ export function Buttons() {
   const [variant, setVariant] = useState<Variant>('Primario')
   const [state, setState] = useState('Reposo')
   const [position, setPosition] = useState('Al final')
+  const [hover, setHover] = useState<Hover>('Normal')
+  const [still, setStill] = useState(false)
   const [full, setFull] = useState(false)
   const [applied, setApplied] = useState(false)
   const sample = useRef<HTMLButtonElement>(null)
@@ -71,7 +80,7 @@ export function Buttons() {
     const color = (name: string) => style.getPropertyValue(name).trim()
     const base = color('--base') === 'transparent' ? color('--mide-fondo-muestra') : color('--base')
     setScores([ratio(color('--ink'), base), ratio(color('--over'), color('--hover'))])
-  }, [variant])
+  }, [variant, hover])
   const small = size === '48 px'
   const busy = state === 'Cargando'
   const disabled = state === 'Deshabilitado' || busy
@@ -80,6 +89,8 @@ export function Buttons() {
   const cls =
     'mide-btn' +
     variants[variant][0] +
+    hovers[hover][0] +
+    (still ? ' mide-btn--still' : '') +
     (small ? ' mide-btn--sm' : '') +
     (iconOnly ? ' mide-btn--icon' : full ? ' mide-btn--block' : '')
   const label = busy
@@ -100,9 +111,23 @@ export function Buttons() {
     (disabled ? ' disabled' : '') +
     (busy ? ' aria-busy="true"' : '')
   const content = [start && svg(icon), !iconOnly && label, end && svg(icon)].filter(Boolean).join('\n  ')
+  const layer = !busy && (hover === 'Circular' || hover === 'Barrido')
+  const layerHtml = layer
+    ? `
+  <span class="mide-btn__layer" aria-hidden="true">
+    ${content}
+  </span>`
+    : ''
   const html = `<button type="button" class="${cls}"${attributes}>
-  ${content}
+  ${content}${layerHtml}
 </button>`
+  const face = (
+    <>
+      {start && <SymbolIcon name={icon} />}
+      {!iconOnly && label}
+      {end && <SymbolIcon name={icon} />}
+    </>
+  )
 
   return (
     <>
@@ -135,6 +160,21 @@ export function Buttons() {
           Ancho completo
         </label>
       </div>
+      <div className={s.row}>
+        <div className={b.hoverOptions}>
+          <strong>Hover</strong>
+          <Options
+            values={Object.keys(hovers) as Hover[]}
+            current={hover}
+            change={setHover}
+            label="Estilo de hover"
+          />
+        </div>
+        <label className={b.full}>
+          <input type="checkbox" checked={still} onChange={(e) => setStill(e.target.checked)} />
+          Reducir movimiento
+        </label>
+      </div>
       <div className={b.preview}>
         <button
           type="button"
@@ -147,9 +187,12 @@ export function Buttons() {
           data-muestra={state}
           onClick={() => setApplied(!applied)}
         >
-          {start && <SymbolIcon name={icon} />}
-          {!iconOnly && label}
-          {end && <SymbolIcon name={icon} />}
+          {face}
+          {layer && (
+            <span className="mide-btn__layer" aria-hidden="true">
+              {face}
+            </span>
+          )}
         </button>
         <div className={b.status} role="status">
           {busy ? 'Carga simulada. Elige Reposo para continuar.' : applied ? message : variants[variant][1]}
@@ -183,12 +226,12 @@ export function Buttons() {
           }}
           label="Simular estado"
         />
-        <Code css={controlCss} html={html} title={`Botón · ${variant}`} />
+        <Code css={controlCss} html={html} title={`Botón · ${variant} · ${hover}`} />
       </div>
       <p className={s.hint}>
-        Prueba el puntero o Tab en Reposo. El relleno circular y el giro de la flecha duran 300 ms. El foco se
-        separa 4 px. En carga, bloquea envíos duplicados y anuncia el resultado en una región de estado. El HTML
-        refleja la variante elegida. Los eventos se conectan desde tu aplicación.
+        <strong>{hover}.</strong> {still ? 'Vista sin animaciones.' : hovers[hover][1]} Prueba el puntero o Tab en
+        Reposo. El texto conserva el peso 500 y el foco se separa 4 px. Todos los estilos respetan la preferencia
+        de movimiento reducido del dispositivo. El HTML refleja la variante elegida.
       </p>
       <div className={s.dims}>
         {[
@@ -236,6 +279,7 @@ document.querySelectorAll('[data-guardar-visita]').forEach(boton => {
 })`
 
 function Examples() {
+  const [linkHover, setLinkHover] = useState(false)
   const [count, setCount] = useState(2)
   const [saved, setSaved] = useState(false)
   const file = asset('mide.css')
@@ -336,19 +380,20 @@ function Examples() {
         <article>
           <h4>Enlaces en contexto</h4>
           <div className={b.links}>
-            <a className="mide-link" href="#tarjetas">
+            <a className="mide-link" href="#tarjetas" data-hover={linkHover}>
               Ver tarjetas
             </a>
             <div>
-              <a className="mide-link mide-link--inverse" href="#iconografia">
+              <a className="mide-link mide-link--inverse" href="#iconografia" data-hover={linkHover}>
                 Ver iconos
               </a>
             </div>
           </div>
-          <p>
-            Usa enlaces para navegar a otro contenido. El subrayado mantiene el destino reconocible sobre ambos
-            fondos.
-          </p>
+          <label className={b.full}>
+            <input type="checkbox" checked={linkHover} onChange={(e) => setLinkHover(e.target.checked)} />
+            Simular hover de enlaces
+          </label>
+          <p>El subrayado pasa de 1 a 2 px al instante. El color y el peso se mantienen en ambos fondos.</p>
         </article>
       </div>
     </>

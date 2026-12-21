@@ -14,6 +14,14 @@
   font-size: .9375rem;
   padding-inline: 8px;
 }
+.hoverOptions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: .875rem;
+}
+.hoverOptions strong { font-weight: 600; }
 .full {
   display: flex;
   align-items: center;

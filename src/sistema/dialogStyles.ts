@@ -7,7 +7,7 @@ export const dialogCss = `.mide-lectura, .mide-lectura dialog {
 }
 .mide-lectura *, .mide-lectura *::before { box-sizing: border-box; }
 .mide-lectura :is(p, h3, fieldset, legend) { margin: 0; padding: 0; border: 0; }
-.mide-lectura :is(legend, strong) { font-weight: 700; }
+.mide-lectura :is(legend, strong, h3) { font-weight: 500; }
 .mide-lectura h3 { font-size: 1.5rem; line-height: 1.25; }
 .mide-lectura, .mide-lectura form, .mide-lectura__texto {
   display: grid;
@@ -107,8 +107,8 @@ body:has(.mide-lectura dialog[open]) { overflow: hidden; }
 .mide-lectura [role="switch"]:checked { background: #76BE21; }
 .mide-lectura [role="switch"]:checked::before { transform: translateX(18px); }
 @media (prefers-reduced-motion: no-preference) {
-  .mide-lectura [role="switch"]::before { transition: transform 150ms ease-out; }
-  .mide-lectura dialog[data-panel="true"][open] { animation: mide-panel-entrada 250ms ease-out; }
+  .mide-lectura [role="switch"]::before { transition: transform var(--mide-tiempo-rapido, 150ms) ease-out; }
+  .mide-lectura dialog[data-panel="true"][open] { animation: mide-panel-entrada var(--mide-tiempo-panel, 250ms) ease-out; }
   @keyframes mide-panel-entrada { from { transform: translateX(100%); } }
 }
 @media (forced-colors: active) {

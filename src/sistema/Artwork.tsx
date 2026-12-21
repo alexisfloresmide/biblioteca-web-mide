@@ -22,7 +22,7 @@ export function Artwork() {
           textAnchor="middle"
           fontFamily="MIDE Sharp 20, Arial, sans-serif"
           fontSize="78"
-          fontWeight="700"
+          fontWeight="600"
           letterSpacing="0"
           fill="#262420"
         >

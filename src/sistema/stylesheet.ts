@@ -1,9 +1,12 @@
+import { socialCss } from './socialStyles'
+import { readingCss } from './readingStyles'
+import { motionCss } from './motionStyles'
 import { dialogCss } from './dialogStyles'
 import { buttonCss } from './buttonStyles'
 import { navigationCss } from './navigationStyles'
 import { galleryCss } from './cardStyles'
 import { utilityCss } from './utilityStyles'
-import { fonts, gridCss, motionCss, paddingCss, tokens, typeCss } from './foundations'
+import { fonts, gridCss, paddingCss, tokens, typeCss } from './foundations'
 
 export { buttonCss }
 
@@ -49,7 +52,7 @@ export const cardCss = `.mide-ficha {
   font-size: 1.5rem;
   line-height: 2rem;
   letter-spacing: 0;
-  font-weight: 700;
+  font-weight: 500;
 }
 @media (min-width: 64rem) {
   .mide-ficha__contenido strong { font-size: 1.75rem; line-height: 2.25rem; }
@@ -75,10 +78,6 @@ export const cardCss = `.mide-ficha {
 }
 @media (prefers-reduced-motion: no-preference) {
   .mide-ficha { transition: box-shadow 300ms, border-color 300ms; }
-  .mide-ficha__accion > * { transition: transform 300ms; }
-  .mide-ficha:is(:hover, :focus-visible) .mide-ficha__accion > * {
-    transform: translateX(4px);
-  }
 }
 @media (width < 40rem) {
   .mide-ficha { --mide-ficha-padding: var(--mide-espacio-16, 16px); border-radius: var(--mide-radio-8, 8px); }
@@ -103,7 +102,7 @@ export const formCss = `.mide-form {
   display: grid;
   gap: 8px;
 }
-.mide-campo label, .mide-form legend { font-weight: 700; }
+.mide-campo label, .mide-form legend, .mide-form h3 { font-weight: 500; }
 .mide-campo :is(input, select) {
   box-sizing: border-box;
   width: 100%;
@@ -181,7 +180,7 @@ export const noticeCss = `.mide-aviso {
   line-height: 1.5;
 }
 .mide-aviso > :first-child { flex: none; }
-.mide-aviso strong { display: block; }
+.mide-aviso strong { display: block; font-weight: 500; }
 .mide-aviso--info { background: var(--mide-indigo-2, #d3dffa); }
 .mide-aviso--exito { background: #fcfaf5; border-left: 4px solid #76be21; }
 .mide-aviso--advertencia { background: var(--mide-ambar-2, #feeab7); }
@@ -189,13 +188,15 @@ export const noticeCss = `.mide-aviso {
 
 export const toolkit =
   [
-    '/* Sistema de diseño web MIDE · 1.1 */',
+    '/* Sistema de diseño web MIDE · 1.2 */',
     tokens,
     typeCss,
     paddingCss,
     gridCss,
     brandCss,
     motionCss,
+    readingCss,
+    socialCss,
     buttonCss,
     cardCss,
     galleryCss,

@@ -1,18 +1,7 @@
 import { useState } from 'react'
 import { publicAssetPath } from '../library/asset-path'
-import {
-  effects,
-  gradients,
-  logoColors,
-  mono,
-  motionCss,
-  palette,
-  radii,
-  spaces,
-  variables,
-} from './foundations'
-import { icons } from './icons'
-import { asset, Code, Copy, Icon, normalize, Options } from './ui'
+import { effects, gradients, logoColors, mono, palette, radii, spaces, variables } from './foundations'
+import { asset, Code, Copy, Icon, Options } from './ui'
 import s from './system.module.css'
 
 export function Brand() {
@@ -71,116 +60,6 @@ export function Brand() {
         </div>
         <Code title="Imagotipo monocolor" css={variables(logoColors.map((c) => [c.id, c.hex]))} />
       </details>
-    </>
-  )
-}
-
-const groups = ['Todos', ...new Set(icons.map((i) => i.group))]
-export function Symbols() {
-  const [query, setQuery] = useState('')
-  const [group, setGroup] = useState('Todos')
-  const [size, setSize] = useState('24 px')
-  const [current, select] = useState('museum')
-  const list = icons.filter(
-    (i) =>
-      (group === 'Todos' || i.group === group) && normalize(i.name + ' ' + i.label).includes(normalize(query)),
-  )
-  const item = list.find((i) => i.name === current) || list[0]
-  const path = item && asset('iconos/' + item.name + '.svg')
-  const px = parseInt(size)
-  const iconCss = item
-    ? `.mide-icono-${item.name} {
-  display: inline-block;
-  width: ${px}px;
-  height: ${px}px;
-  background: currentColor;
-  mask: url("./iconos/${item.name}.svg") center / contain no-repeat;
-}`
-    : ''
-  return (
-    <>
-      <div className={s.searchIcons}>
-        <input
-          type="search"
-          aria-label="Buscar iconos"
-          className={s.input}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nombre o uso"
-        />
-        <select
-          aria-label="Categoría"
-          className={s.select}
-          value={group}
-          onChange={(e) => setGroup(e.target.value)}
-        >
-          {groups.map((g) => (
-            <option key={g}>{g}</option>
-          ))}
-        </select>
-        <Options label="Tamaño de iconos" values={['16 px', '24 px', '32 px']} current={size} change={setSize} />
-      </div>
-      {item ? (
-        <>
-          <div className={s.symbols} role="group" aria-label="Material Symbols Rounded">
-            {list.map((i) => (
-              <button
-                type="button"
-                key={i.name}
-                aria-pressed={item.name === i.name}
-                title={i.name}
-                onClick={() => select(i.name)}
-              >
-                <Icon name={i.name} size={px} />
-                <span>{i.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className={s.row}>
-            <strong className={s.iconName}>
-              <Icon name={item.name} size={32} />
-              {item.name}
-            </strong>
-            <div className={s.inline}>
-              <Copy label="Copiar nombre" value={item.name} />
-              <Code
-                css={iconCss}
-                title={item.label}
-                html={`<span class="mide-icono-${item.name}" aria-hidden="true"></span>`}
-              >
-                <p>Descomprime el ZIP junto a tu CSS o ajusta la ruta al SVG descargado.</p>
-              </Code>
-              <a className={s.control} href={path} download>
-                <Icon name="download" /> SVG
-              </a>
-            </div>
-          </div>
-        </>
-      ) : (
-        <p role="status">
-          Sin coincidencias.{' '}
-          <button
-            className={s.control}
-            onClick={() => {
-              setQuery('')
-              setGroup('Todos')
-            }}
-          >
-            Ver todos
-          </button>
-        </p>
-      )}
-      <p className={s.hint}>
-        Usa 16 px junto a texto auxiliar, 24 px en controles y 32 px en destacados. Oculta el icono decorativo a
-        lectores de pantalla. Si es el único contenido de un botón, da un nombre accesible al botón.
-      </p>
-      <div className={s.inline}>
-        <a className={s.control} href={publicAssetPath('/descargas/iconos-mide.zip')} download>
-          <Icon name="download" /> {icons.length} SVG en ZIP
-        </a>
-        <a href="https://fonts.google.com/icons?icon.style=Rounded">Catálogo de Google</a>
-        <a href={asset('iconos/license.txt')}>Apache 2.0</a>
-      </div>
     </>
   )
 }
@@ -314,49 +193,6 @@ export function Effects({ gradient = false }: { gradient?: boolean }) {
         </article>
       ))}
     </div>
-  )
-}
-
-export function Motion() {
-  const [n, set] = useState(0)
-  return (
-    <>
-      <div className={s.stage}>
-        <div key={n}>
-          <h3 className="mide-entrada">Tus decisiones tienen un museo</h3>
-          <p className="mide-entrada">Explora las historias detrás de cada elección.</p>
-        </div>
-        <button className={s.control} onClick={() => set(n + 1)}>
-          <Icon name="refresh" /> Repetir entrada
-        </button>
-      </div>
-      <div className={s.dims}>
-        <div>
-          <strong>300 ms</strong>Botones y enlaces
-        </div>
-        <div>
-          <strong>400 ms</strong>Entrada de texto
-        </div>
-        <div>
-          <strong>80 ms</strong>Entre elementos
-        </div>
-        <div>
-          <strong>12 px</strong>Recorrido vertical
-        </div>
-      </div>
-      <p className={s.hint}>
-        Aplica la clase al entrar por primera vez en pantalla. En paneles, presenta primero el título y después los
-        controles. Con movimiento reducido, muestra el contenido de inmediato y conserva los cambios de color y
-        foco.
-      </p>
-      <Code
-        css={motionCss}
-        html={
-          '<h2 class="mide-entrada">Tus decisiones tienen un museo</h2>\n<p class="mide-entrada">Explora las historias detrás de cada elección.</p>'
-        }
-        title="Entrada de texto"
-      />
-    </>
   )
 }
 
