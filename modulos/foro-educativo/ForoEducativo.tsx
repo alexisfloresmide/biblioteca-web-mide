@@ -177,7 +177,7 @@ function Indicadores({ data, assets, id }: { data: Especialidad; assets: string;
           <div className="fe-disc" />
           <img
             className="fe-model"
-            decoding="async"
+            decoding="sync"
             src={assets + '/serie/01.webp'}
             alt=""
             width="1640"
