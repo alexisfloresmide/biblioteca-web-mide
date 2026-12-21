@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
-import {optica} from './optica.js?v=7'
-import {iluminar} from './luz.js?v=7'
+import {optica} from './optica.js?v=8'
+import {iluminar} from './luz.js?v=8'
 import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=7'
-import {calle,edificio,enlace,umbral} from './camara.js?v=7'
+import {calle,edificio,enlace,umbral} from './camara.js?v=8'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -37,6 +37,7 @@ export function iniciarVisor(canvas,repintar){
   renderer.shadowMap.type=THREE.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate=false
   const camara=new THREE.PerspectiveCamera(55,1,.06,650)
+  camara.layers.enable(1) // El cielo no se proyecta sobre las vistas ortográficas del vidrio.
   const loader=new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const roca=new THREE.TextureLoader().load('assets/tezontle.webp',repintar)
   roca.wrapS=roca.wrapT=THREE.MirroredRepeatWrapping
@@ -57,19 +58,22 @@ export function iniciarVisor(canvas,repintar){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=7'):
+      const pieza=callejon?import('./fachada.js?v=8'):
         nombre==='claustro'?import('./montajes.js?v=7'):import('./sala.js?v=7')
       if(!callejon)planos??=cargarPlanos(repintar)
-      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=7'),pieza])
+      const [{scene:modelo},modulo,fachada]=await Promise.all([
+        loader.loadAsync('assets/'+nombre+'.glb?v=7'),pieza,
+        callejon?pieza.then(m=>m.acabados(new THREE.TextureLoader())):null
+      ])
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)
       escena.add(modelo)
       let animar,trazar
       if(nombre==='sala')animar=vestirSala(modelo,modulo,repintar,portal)
+      if(callejon)animar=await modulo.vestirFachada(modelo,portal.patio,detalle,fachada.sol)
       const luz=iluminar(escena,modelo,nombre,roca,detalle,lente.superficie,
-        nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp?v=7',repintar)}}:{})
-      if(callejon)animar=await modulo.vestirFachada(modelo,portal.patio,detalle)
-      else trazar=arquitectura(escena,nombre,planos,repintar)
+        nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp?v=7',repintar)}}:{},fachada)
+      if(!callejon)trazar=arquitectura(escena,nombre,planos,repintar)
       if(nombre==='claustro'){
         const montajes=modulo.crearMontajes(repintar)
         for(const grupo of [montajes.boda,montajes.conferencia,montajes.coctel]){
@@ -89,6 +93,7 @@ export function iniciarVisor(canvas,repintar){
         }
       }
       await lente.compilar(escena)
+      if(callejon)modulo.reflejarCalle(renderer,escena,modelo,fachada.variables.frenteCalle)
       escenas.set(nombre,{escena,modelo,luz,animar,trazar})
       repintar()
     }catch(error){

@@ -59,6 +59,7 @@ const revelar=`
   uniform sampler2D contacto;
   uniform vec2 pixel;
   uniform float fuerza;
+  uniform float exterior;
   uniform float noche;
   uniform sampler2D toma;
   uniform float empalme;
@@ -88,6 +89,15 @@ const revelar=`
       float b=dot(x,vec3(.2126,.7152,.0722));
       x=mix(vec3(b),x,1.035);
       x=pow(max(x,vec3(0.)),vec3(1.042+noche*.026));
+      // Recuperar el detalle del lado en sombra de las dos calles.
+      // La corrección desaparece antes de empalmar con la toma del patio.
+      if(exterior>0.){
+        float luz=smoothstep(.035,.45,b);
+        vec3 temperatura=mix(vec3(.935,.997,1.103),vec3(1.039,1.01,.948),luz);
+        vec3 calle=x*temperatura*mix(.96,1.13,luz);
+        calle+=vec3(.0032,.0039,.0048)*(1.-luz);
+        x=mix(x,calle,exterior);
+      }
       x*=1.-(.17+.06*noche)*dot(uv-.5,uv-.5);
       x+=vec3(.0016,.0019,.0025)*noche;
       rgb=mix(papel,x,fuerza);
@@ -131,7 +141,7 @@ export function optica(renderer,camara){
     contacto:{value:sombra.texture},inversa:{value:camara.projectionMatrixInverse},
     pixel:{value:new THREE.Vector2()},radio:{value:0},escala:{value:0},
     toma:{value:null},empalme:{value:0},
-    fuerza:{value:0},noche:{value:0}
+    fuerza:{value:0},noche:{value:0},exterior:{value:0}
   }
   const contacto=pasada(oclusion,u),acabado=pasada(revelar,u)
   function encuadrar(){
@@ -170,6 +180,7 @@ export function optica(renderer,camara){
     u.escala.value=.5*tamano.y*camara.projectionMatrix.elements[5]
     u.fuerza.value=brillo
     u.noche.value=noche
+    u.exterior.value=exterior?THREE.MathUtils.smoothstep(camara.position.z,-2.5,4.4):0
     renderer.setRenderTarget(sombra)
     renderer.render(contacto,pantalla)
     renderer.setRenderTarget(null)

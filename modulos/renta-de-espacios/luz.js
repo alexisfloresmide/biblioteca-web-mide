@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {texturas,superficie,reflejos,tipo} from './texturas.js?v=7'
+import {texturas,superficie,reflejos,tipo} from './texturas.js?v=8'
 
 const patio=`
   vec2 q=abs(p.xz);
@@ -47,27 +47,6 @@ const maqueta = `
     outgoingLight=mix(yeso,outgoingLight,barniz);
   }
 `
-const calle=`
-  float portal=1.-smoothstep(1.1,2.3,abs(p.x));
-  float profundidad=smoothstep(-.26,1.9,-p.z);
-  float contacto=1.-smoothstep(-.16,1.25,p.z);
-  vec2 ramas=n.y>.68?p.xz:vec2(st.x+.63*p.y,p.y-.32*st.x);
-  float follaje=texture2D(detalle,ramas*.043).b+.56*texture2D(detalle,ramas*.13).b;
-  float proyectado=smoothstep(.55,.72,follaje)*smoothstep(1.,6.,p.y+.6*abs(p.x));
-  float sombra=(1.-.41*contacto*(1.-smoothstep(.025,1.41,p.y)))*(1.-.49*proyectado);
-  outgoingLight*=sombra*(1.-.72*profundidad*portal);
-  outgoingLight+=vec3(.052,.029,.017)*profundidad*portal*exp(-abs(p.y-3.42)*1.6);
-  outgoingLight+=vec3(.09,.055,.037)*smoothstep(5.,12.,p.y)*smoothstep(-3.,8.,p.x);
-  if(materialMide==8.)outgoingLight=outgoingLight*.85+diffuseColor.rgb*.265;
-  if(profundidad>.01&&portal>0.){
-    float tramo=min(abs(p.z+2.7),abs(p.z+4.75));
-    float distancia=length(vec3(p.x,p.y-3.71,tramo));
-    outgoingLight+=vec3(1.,.59,.24)*(.07*diffuseColor.rgb/(.035+distancia*distancia)
-      +max(0.,.89-1.25*distancia)*.158);
-    if(distancia<.125&&p.y<3.78)outgoingLight+=vec3(1.95,1.05,.35);
-  }
-`
-
 const salon=`
   float borde=max(abs(p.x)/3.,abs(p.z)/6.);
   float y=p.y;
@@ -89,27 +68,33 @@ const salon=`
   if(materialMide==5.) outgoingLight=mix(vec3(.63,.61,.58),vec3(2.35,2.14,1.94),smoothstep(10.58,10.92,viento));
 `
 
-export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,muebles) {
+export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,muebles,fachada) {
   const exterior=nombre==='fachada', interior=nombre==='sala'
-  const sol=new THREE.DirectionalLight(0xffe5bd,exterior?3.85:interior?1.08:2.07)
-  const cielo=new THREE.HemisphereLight(0xf2f7ff,0xe7ceb1,interior?1.58:1.45)
-  const relleno=new THREE.DirectionalLight(0xb3c5ff,.56)
-  sol.position.set(exterior?-18:-9,exterior?12:23,exterior?15:12)
+  const sol=new THREE.DirectionalLight(exterior?0xffedd1:0xffe5bd,exterior?5.34:interior?1.08:2.07)
+  const cielo=new THREE.HemisphereLight(exterior?0xcde3ff:0xf2f7ff,exterior?0xd7bfa6:0xe7ceb1,exterior?1.83:interior?1.58:1.45)
+  const relleno=new THREE.DirectionalLight(0xb3c5ff,exterior?.36:.56)
+  if(exterior)sol.position.copy(fachada.sol)
+  else sol.position.set(-9,23,12)
   relleno.position.set(8,12,-14)
   escena.add(sol,cielo,relleno)
   if (!interior) {
     sol.castShadow=true
     const sombra=sol.shadow
-    const tamano=window.innerWidth<760?1024:1536
+    const tamano=window.innerWidth<760?(exterior?1536:1024):(exterior?2048:1536)
     sombra.mapSize.set(tamano,tamano)
     sombra.normalBias=.015
     sombra.bias=-.0002
     Object.assign(sombra.camera,{left:-21,right:21,bottom:-20,top:22,near:.5,far:62})
+    if(exterior){
+      Object.assign(sombra.camera,{left:-28,right:26,bottom:-16,top:24,near:.1,far:78})
+      sombra.normalBias=.014
+      sombra.bias=-.00011
+    }
     sombra.camera.updateProjectionMatrix()
   }
-  const variables={pulso:{value:0},...muebles,...superficieOptica,detalle:{value:detalle},roca:{value:roca},tarde:{value:0},fiesta:{value:0},
+  const variables={pulso:{value:0},...muebles,...fachada?.variables,...superficieOptica,detalle:{value:detalle},roca:{value:roca},tarde:{value:0},fiesta:{value:0},
     limite:{value:100},acabado:{value:1},corte:{value:100},viento:{value:0}}
-  const acabado=exterior?calle:interior?salon:patio
+  const acabado=exterior?fachada.acabado:interior?salon:patio
   // En los batientes la veta pertenece a la hoja y gira con ella.
   if(exterior)for(const id of ['HojaIzquierda_MIDE','HojaDerecha_MIDE']){
     modelo.getObjectByName(id)?.traverse(m=>{
@@ -120,7 +105,7 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
   }
   const listos=new Set()
   modelo.traverse(m=>{
-    if(!m.isMesh)return
+    if(!m.isMesh||m.material.isShaderMaterial)return
     m.castShadow=!interior
     m.receiveShadow=!interior&&tipo(m.material.name)!==8
     const mat=m.material
@@ -144,9 +129,9 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
           coordenada = lugar;
         #endif
         #include <project_vertex>`)
-      shader.fragmentShader=(interior?'uniform sampler2D sombras; uniform vec2 ocupacion;\n':'')+texturas+shader.fragmentShader
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+superficie)
-        .replace('#include <opaque_fragment>',reflejos+acabado+(exterior?'':maqueta)+'\n#include <opaque_fragment>')
+      shader.fragmentShader=(interior?'uniform sampler2D sombras; uniform vec2 ocupacion;\n':'')+texturas+(fachada?.cabecera||'')+shader.fragmentShader
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+(fachada?.superficie||superficie))
+        .replace('#include <opaque_fragment>',(exterior?acabado:reflejos+acabado+maqueta)+'\n#include <opaque_fragment>')
     }
     mat.customProgramCacheKey=()=>nombre
   })

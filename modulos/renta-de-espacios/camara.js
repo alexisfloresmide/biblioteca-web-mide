@@ -32,8 +32,11 @@ export function calle(camara,w,h,t,giro){
   const centro=s(t,1.985,2.29)
   const cx=movil?L(.7,.5,abre):L(L(.735,.445,abre)+.218*entra,.5,centro)
   const cy=movil?.407-.057*abre+.042*entra+.108*centro:L(.447,.5,abre)
-  const fov=movil?66+8*entra+7*paseo:clamp(83*h/w,36,69)+9*paseo
-  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)-(movil?12.85:11.4)*abre*(1-entra)+(movil?4.7:7.8)*paseo,
+  // En retrato también se ve el retorno de Bolívar. El objetivo vuelve a
+  // su ángulo original antes de cruzar el zaguán.
+  const esquina=movil?s(t,.4,.89)*(1-s(t,1.04,1.54))*(1-s(w/h,.46,.8)):0
+  const fov=movil?66+8*entra+7*paseo+16*esquina:clamp(83*h/w,36,69)+9*paseo
+  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)-(movil?12.85+.45*esquina:11.4)*abre*(1-entra)+(movil?6.85:7.8)*paseo,
     6.16-.2*abre-3.65*entra-.5*centro,.5-.75*abre-10.5*cruza,giro*.32*(1-centro))
 }
 

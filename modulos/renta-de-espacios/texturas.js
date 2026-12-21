@@ -145,7 +145,9 @@ export function tipo(nombre){
   if(/costura/.test(nombre))return 14
   if(/Pendón/.test(nombre))return 8
   if(/Tezontle/.test(nombre))return 1
-  if(/Cantera|Basalto|Acera|Calle/.test(nombre))return 2
+  if(/Calle · adoquín/.test(nombre))return 16
+  if(/Acera · loseta/.test(nombre))return 17
+  if(/Cantera|Basalto/.test(nombre))return 2
   if(/Cal |Cal$|Cal_|de cal/.test(nombre))return 9
   if(/Duela/.test(nombre))return 10
   if(/Roble|Madera/.test(nombre))return 3

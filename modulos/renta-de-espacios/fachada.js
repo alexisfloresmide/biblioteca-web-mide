@@ -1,36 +1,51 @@
 import * as THREE from 'three'
 
-import {equiparCalle} from './calle.js?v=7'
-import {tacuba} from './tacuba.js?v=7'
+import {equiparCalle} from './calle.js?v=8'
+import {tacuba} from './tacuba.js?v=8'
+
+export {reflejarCalle,acabados} from './exterior.js?v=8'
 
 function vitrinas(modelo,logo){
-  const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#eeca87','#226880']].map(([acento,fondo],i)=>{
+  const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#eeca87','#226880'],['#323327','#e4e4cd']].map(([acento,fondo],i)=>{
     const c=document.createElement('canvas')
     c.width=256
     c.height=512
     const ctx=c.getContext('2d')
-    ctx.fillStyle=fondo
-    ctx.fillRect(0,0,256,512)
-    ctx.strokeStyle=acento
-    ctx.lineWidth=3.5
-    for(let j=0;j<22;j++){
-      ctx.beginPath()
-      ctx.ellipse(66+i*68,293,j*6+7,j*4+3,-.8+j*.023,0,Math.PI*2)
-      ctx.stroke()
-    }
-    if(i!==1)ctx.drawImage(logo,28,38,127,39)
-    if(i===1){
+    if(i===3){
+      ctx.drawImage(logo,20,225,216,62)
+      ctx.globalCompositeOperation='source-in'
       ctx.fillStyle=acento
-      ctx.textAlign='center'
-      ctx.font='400 44px Sharp, sans-serif'
-      ctx.fillText('Economía',128,88,224)
-      ctx.fillText('para todos',128,133,224)
-      ctx.drawImage(logo,75,441,106,33)
+      ctx.fillRect(0,0,256,512)
+      ctx.globalCompositeOperation='source-atop'
+      ctx.fillStyle='#75ab22'
+      ctx.fillRect(168,210,88,90)
+      ctx.globalCompositeOperation='destination-over'
+      ctx.fillStyle=fondo
+      ctx.fillRect(0,0,256,512)
+    }else{
+      ctx.fillStyle=fondo
+      ctx.fillRect(0,0,256,512)
+      ctx.strokeStyle=acento
+      ctx.lineWidth=3.5
+      for(let j=0;j<22;j++){
+        ctx.beginPath()
+        ctx.ellipse(66+i*68,293,j*6+7,j*4+3,-.8+j*.023,0,Math.PI*2)
+        ctx.stroke()
+      }
+      if(i!==1)ctx.drawImage(logo,28,38,127,39)
+      else{
+        ctx.fillStyle=acento
+        ctx.textAlign='center'
+        ctx.font='400 44px Sharp, sans-serif'
+        ctx.fillText('Economía',128,88,224)
+        ctx.fillText('para todos',128,133,224)
+        ctx.drawImage(logo,75,441,106,33)
+      }
     }
     const map=new THREE.CanvasTexture(c)
     map.colorSpace=THREE.SRGBColorSpace
     map.anisotropy=4
-    return new THREE.MeshStandardMaterial({map,roughness:.24,metalness:.17,color:0xf1f1ee})
+    return new THREE.MeshStandardMaterial({name:"Vidrio · vitrina",map,roughness:.24,metalness:.17,color:0xf1f1ee})
   })
   const frontal=[[-17.9,.81,.28,3.55],[-14,.70,.94,3.42],[-10.1,.82,.22,3.56],[-5.28,.81,1.01,3.47],
     [5.35,.81,1.01,3.47],[9.77,.72,.88,3.47],[12.64,.75,.26,3.52]]
@@ -38,7 +53,7 @@ function vitrinas(modelo,logo){
     [16.45,.75,.49,3.51],[20.08,.77,.49,3.51],[23.71,.74,.49,3.51]]
   for(const [i,[x,b,y,h]] of [...frontal,...lateral].entries()){
     if(i===1||i===3||i===9||i===12)continue
-    const cuadro=new THREE.Mesh(new THREE.PlaneGeometry(b*1.69,h-y-.3),materiales[(i+1)%3])
+    const cuadro=new THREE.Mesh(new THREE.PlaneGeometry(b*1.69,h-y-.3),materiales[i===6||i===7?3:(i+1)%3])
     if(i<frontal.length)cuadro.position.set(-x,(h+y)/2,-.155)
     else{
       cuadro.position.set(-14.418,(h+y)/2,-x-.23)
@@ -81,12 +96,12 @@ function texturaMarca(logo,placa=false){
   return textura
 }
 
-export async function vestirFachada(modelo,patio,detalle) {
+export async function vestirFachada(modelo,patio,detalle,sol) {
   const logo=new Image()
   logo.src='assets/mide-blanco.svg'
   await logo.decode()
   modelo.updateMatrixWorld(true)
-  const cielo=tacuba(modelo.parent,detalle)
+  const cielo=tacuba(modelo.parent,detalle,sol)
   equiparCalle(modelo.parent,logo,detalle)
   vitrinas(modelo,logo)
   const marca=texturaMarca(logo)
