@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import {asientos} from './asientos.js?v=6'
+import {asientos} from './asientos.js?v=7'
+import {fundirLote,fundirMaterial} from './fundidos.js?v=7'
 const {smoothstep:s,lerp}=THREE.MathUtils
 
 export function proyector(repintar) {
@@ -88,16 +89,20 @@ function contactos(raiz){
     transparent:true,depthWrite:false,uniforms:{intensidad:{value:1}},
     vertexShader:`
       varying vec2 punto;
+      attribute float presencia;
+      varying float vPresencia;
       void main(){
+        vPresencia=presencia;
         punto=uv*2.-1.;
         gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
       varying vec2 punto;
       uniform float intensidad;
+      varying float vPresencia;
       void main(){
         float d=dot(punto,punto);
-        gl_FragColor=vec4(.031,.014,.007,.46*intensidad*pow(max(0.,1.-d),2.4));
+        gl_FragColor=vec4(.031,.014,.007,.46*intensidad*vPresencia*pow(max(0.,1.-d),2.4));
       }`
   })
   return instancias(raiz,plano,superficie,54)
@@ -128,8 +133,14 @@ export function acomodar(modelo,pantalla,ocupacion){
   const raiz=new THREE.Group()
   raiz.scale.set(1/.75,1,1/1.2)
   modelo.add(raiz)
-  const sillas=piezas.map(p=>instancias(raiz,p.geometry,p.material,Editorial.length+Panel.length))
+  const sillas=piezas.map(p=>{
+    const material=p.material.clone()
+    fundirMaterial(material)
+    const lote=instancias(raiz,p.geometry,material,Editorial.length+Panel.length)
+    return {lote,alfa:fundirLote(lote)}
+  })
   const sombras=contactos(raiz)
+  const contacto=fundirLote(sombras)
   const matriz=new THREE.Matrix4()
   const piezasTaller=[],piezasForo=[]
   for(const obj of modelo.children){
@@ -139,7 +150,16 @@ export function acomodar(modelo,pantalla,ocupacion){
     const centro=caja.getCenter(new THREE.Vector3())
     const tamano=caja.getSize(new THREE.Vector3())
     const grupo=id[1]==='Taller'?piezasTaller:piezasForo
-    grupo.push({obj,tipo:id[2],i:+id[3],centro,tamano})
+    // El GLB comparte pinturas con la arquitectura. Cada mueble recibe
+    // opacidad propia sin afectar marcos, vigas ni las otras mesas.
+    const materiales=[]
+    if(id[2]!=='Proyeccion')obj.traverse(m=>{
+      if(!m.isMesh)return
+      m.material=m.material.clone()
+      fundirMaterial(m.material,false)
+      materiales.push(m.material)
+    })
+    grupo.push({obj,tipo:id[2],i:+id[3],centro,tamano,materiales})
   }
   // La lona baja del rodillo. La textura se revela sin deformar el logotipo.
   const grafito=new THREE.MeshStandardMaterial({color:0x393530,roughness:.71})
@@ -152,26 +172,30 @@ export function acomodar(modelo,pantalla,ocupacion){
   modelo.add(pantalla)
   const rollo=pantalla.material.map
   let n,k
-  function sombra(x,y,z,w,d){
+  function sombra(x,y,z,w,d,presencia){
+    contacto.setX(k,presencia)
     matriz.makeScale(w,1,d).setPosition(x,y,z)
     sombras.setMatrixAt(k++,matriz)
   }
-  function sentar(x,y,z,giro,panel=false){
+  function sentar(x,y,z,giro,presencia,panel=false){
+    if(presencia<=.002)return
     matriz.makeRotationY(giro).setPosition(x,y,z)
-    for(const lote of sillas)lote.setMatrixAt(n,matriz)
+    for(const {lote,alfa} of sillas){
+      lote.setMatrixAt(n,matriz)
+      alfa.setX(n,presencia)
+    }
     n++
     const piso=panel?.113:0
-    const r=1.14*s(y-piso,-.85,-.02)
-    if(r>0)sombra(x,piso+.014,z,r,r)
+    sombra(x,piso+.014,z,1.14,1.14,presencia)
   }
   function mover(pieza,fase,dx,dy,dz){
-    const {obj,centro,tamano}=pieza
-    obj.visible=fase>0
+    const {obj,centro,tamano,materiales}=pieza
+    obj.visible=fase>.002
     if(!obj.visible)return
+    for(const mat of materiales)mat.opacity=fase
     obj.position.set(dx/.75,dy,dz/1.2)
     if(centro.y-tamano.y/2<.05){
-      const f=s(fase,0,.56)
-      sombra(centro.x+dx,.014,centro.z+dz,(tamano.x+.68)*f,(tamano.z+.68)*f)
+      sombra(centro.x+dx,.014,centro.z+dz,tamano.x+.68,tamano.z+.68,fase)
     }
   }
   // Atriles, servicio y decoración llevan tiempos propios. Cada cuaderno
@@ -181,19 +205,20 @@ export function acomodar(modelo,pantalla,ocupacion){
       const {tipo,i,centro}=pieza
       if(tipo==='Flores'){
         const p=s(t-.038*i,10.55,10.85)-s(t+.02*i,11.11,11.28)
-        mover(pieza,p,0,(p-1)*1.5,.16*(1-p))
+        mover(pieza,p,-centro.x*.36*(1-p),0,.23*(1-p))
       }else if(tipo==='Rotafolios'){
         const p=s(t-.05*i,10.27,10.63)-s(t-.04*i,11.02,11.26)
-        mover(pieza,p,0,(p-1)*2.3,-1.18*(1-p))
+        mover(pieza,p,0,0,-.93*(1-p))
       }else{
         const papel=tipo==='Papeleria'
         const mesa=papel?Math.floor(i/2):i
         const turno=[.12,.16,0,.035,.095,.045,.14,.075][mesa]
         const p=s(t-turno,10.12,10.51)-s(t+turno*.52,11.136,11.35)
-        const desfase=papel?.115*(1-s(t-.012*i,10.53,10.721)):0
-        const paso=.21*(1-p)
-        mover(pieza,p,mesa>=4?-Math.sign(centro.x)*paso:0,
-          (p-1)*1.08+.14*desfase,(mesa<4?-Math.sign(centro.z)*paso:0)+desfase)
+        const hojas=papel?s(t-.012*i,10.475,10.737)-s(t+.004*i,11.053,11.221):1
+        const desfase=.115*(1-hojas)
+        const paso=.36*(1-p)
+        mover(pieza,p*hojas,mesa>=4?-Math.sign(centro.x)*paso:Math.sign(centro.x)*paso,
+          .14*desfase,desfase)
       }
     }
   }
@@ -204,7 +229,7 @@ export function acomodar(modelo,pantalla,ocupacion){
         // centro a medida que se incorporan a sus respectivas filas.
         const p=s(t,inicio,fila?11.864+(3-fila)*.046:11.69)
         if(p>0)sentar(lerp(fila?lateral*.303:b.x,b.x,s(p,.73,1)),0,
-          lerp(6.22,b.z,p),b.angulo+lateral*.44*Math.sin(p*2*Math.PI))
+          lerp(6.22,b.z,p),b.angulo+lateral*.44*Math.sin(p*2*Math.PI),s(p,.16,.62))
         continue
       }
       const entrada=s(t-llegada,0,.31)
@@ -216,11 +241,11 @@ export function acomodar(modelo,pantalla,ocupacion){
       const distancia=(1-entrada)*(lado?.118:.49)
       const x=lerp(a.x,b.x,p)+lateral*(lado?distancia:.09*arco)
       const z=lerp(a.z,b.z,p)+(lado?0:Math.sign(a.z)*distancia)
-      sentar(x,entrada-1+.019*arco,z,a.angulo+giro*vuelta+.22*lateral*(1-entrada))
+      sentar(x,0,z,a.angulo+giro*vuelta+.22*lateral*(1-entrada),entrada)
     }
     for(const silla of Panel){
       const p=s(t-.018*(silla.id-30),11.615,11.808)
-      if(p>0)sentar(silla.x,silla.y+p-1,silla.z-.33*(1-p),silla.angulo+.28*(1-p),true)
+      if(p>0)sentar(silla.x,silla.y,silla.z-.33*(1-p),silla.angulo+.28*(1-p),p,true)
     }
   }
   function foro(t){
@@ -238,14 +263,14 @@ export function acomodar(modelo,pantalla,ocupacion){
         pantalla.scale.y=rollo.repeat.y=p
       }else if(tipo==='Tarima'){
         const p=s(t,11.524,11.632)
-        mover(pieza,p,0,-.132*(1-p),0)
+        mover(pieza,p,0,0,-.09*(1-p))
       }else if(tipo==='MesaAV'||tipo==='Atril'){
         const p=s(t-(tipo==='Atril'?.07:0),11.602,11.87)
-        mover(pieza,p,Math.sign(centro.x)*.27*(1-p),-1.55*(1-p),0)
+        mover(pieza,p,Math.sign(centro.x)*.27*(1-p),0,0)
       }else{
         const demora=tipo==='Libros'?.02:tipo==='Microfonos'?.041:.017*i
-        const paso=tipo==='MesaPanel'?0:.054*(1-s(t-demora,11.794,11.918))
-        mover(pieza,panel,0,-1.53*(1-panel)+paso,.58*(1-panel))
+        const accesorio=tipo==='MesaPanel'?1:s(t-demora,11.733,11.906)
+        mover(pieza,panel*accesorio,0,.046*(1-accesorio),.58*(1-panel))
       }
     }
   }
@@ -259,10 +284,12 @@ export function acomodar(modelo,pantalla,ocupacion){
     taller(t)
     foro(t)
     butacas(t)
-    for(const lote of sillas){
+    for(const {lote,alfa} of sillas){
+      alfa.needsUpdate=true
       lote.count=n
       lote.instanceMatrix.needsUpdate=true
     }
+    contacto.needsUpdate=true
     sombras.count=k
     sombras.instanceMatrix.needsUpdate=true
     const a=s(t,10.802,10.985)-s(t,11.025,11.203)

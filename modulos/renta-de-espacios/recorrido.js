@@ -1,6 +1,6 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js?v=6'
-import {dirigirTextos} from './titulos.js?v=6'
+import {etapas, fotos, espacios} from './espacios.js?v=7'
+import {dirigirTextos} from './titulos.js?v=7'
 
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
@@ -48,7 +48,6 @@ function crearPaginas(){
           <span class="zona"></span><i></i></span>
           <span class="escala">${espacios[espacio].lados} aprox. · Superficie estimada</span>
         </button>`:''}
-        ${i===2?'<button class="porton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18M2 21h20M12 3v18M9 12v1m6-1v1"/></svg><span>Cerrar portón</span></button>':''}
         ${estilo.includes('relieve')?'<span class="orbitar" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M10 4C-6 7 3 18 17 18c17 0 17-11 7-13m-3 0 4-3m-4 3 3 4"/><circle cx="16" cy="10" r="2"/></svg>Arrastra para girar</span>':''}
         <div class="copia">
           <p class="tipo">${ubicacion}</p>
@@ -76,18 +75,6 @@ function crearPaginas(){
   }
 }
 crearPaginas()
-const porton=buscar('.porton')
-const hojas={abierto:1}
-let cerrada=false
-function puerta(cerrar){
-  cerrada=cerrar
-  porton.querySelector('span').textContent=cerrar?'Abrir portón':'Cerrar portón'
-  gsap.killTweensOf(hojas)
-  if(reducido.matches){
-    hojas.abierto=+!cerrar
-    pintar(valor)
-  }else gsap.to(hojas,{abierto:+!cerrar,duration:1.26,ease:'power2.inOut',onUpdate:()=>pintar(valor)})
-}
 const titulos=dirigirTextos(piezas)
 if(!reducido.matches)titulos.entrada()
 
@@ -125,6 +112,7 @@ function estadoActual(n) {
     capa.inert=i!==n
     capa.classList.toggle('actual',i===n)
   })
+  escenario.classList.toggle('cubierta',n===8)
   escenario.dataset.alinear=etapa.estilo?.split(' ')[0]||'inicio'
   buscar('#numero').innerHTML=dos(n+1)+' <small>/ '+dos(etapas.length)+'</small>'
   anterior.disabled=n===0
@@ -149,12 +137,6 @@ function pintar(posicion){
   tiempo.setAttribute('aria-valuetext',dos(n+1)+' de '+etapas.length+' · '+etapas[n].titulo)
   barra.style.transform='scaleX('+t/ultimo+')'
   const cobertura=titulos.posicion(t,n,!!(reproduccion||navegacion))
-  if((cerrada||hojas.abierto!==1)&&(t<1.585||t>2.165)){
-    gsap.killTweensOf(hojas)
-    hojas.abierto=1
-    cerrada=false
-    porton.querySelector('span').textContent='Cerrar portón'
-  }
   const instruccion=piezas[n].querySelector('.orbitar')
   if(instruccion)instruccion.style.opacity=1-rampa(Math.abs(t-n),.075,.215)
   if(etapas[n].mapa){
@@ -163,7 +145,7 @@ function pintar(posicion){
   }
   let listo=false
   if(render){
-    try { listo=render(t,hojas.abierto) } catch(error){respaldo(error)}
+    try { listo=render(t) } catch(error){respaldo(error)}
   }
   if(etapas[n].mapa||n===1||n===2){
     const planta=piezas[n].querySelector('.planta')
@@ -172,10 +154,6 @@ function pintar(posicion){
     const texto=(listo?etapas[n].avanzar:n===1?'Ver la entrada':n===2?'Ver el plano':'Ver el espacio')+' '
     if(accion.data!==texto)accion.data=texto
   }
-  const mostrar=+listo*(1-rampa(Math.abs(t-2),.057,.104))
-  porton.inert=mostrar<.36
-  porton.style.visibility=mostrar>0?'visible':'hidden'
-  porton.style.opacity=mostrar
   if(listo!==en3D){
     en3D=listo
     escenario.classList.toggle('volumen',listo)
@@ -189,7 +167,7 @@ function pintar(posicion){
     if(visible)visible.style.transform='scale('+(1.075+.125*(t-n))+')'
   }
   const claro=listo ? rampa(t,2.54,2.7)-rampa(t,4.22,4.52)
-    +rampa(t,7.55,7.865)-rampa(t,10.22,10.54) : Number(!!etapas[n].mapa)
+    +rampa(t,8.19,8.41)-rampa(t,10.22,10.54) : Number(!!etapas[n].mapa)
   escenario.classList.toggle('papel',claro>.48)
   const atenuar=Math.max(0,1-claro)
   velo.style.opacity=atenuar*(.21+.79*cobertura)
@@ -231,7 +209,7 @@ function ir(n,directo=false){
   }
   const cursor={t:valor}
   const paso=Math.floor(Math.min(n,valor)+.04)
-  const duracion=[2.15,2.58,4.9,2.75,3.26,2.46,2.46,3.07,3.14,2.94,3.09,2.38,3.25][paso]||2.2
+  const duracion=[2.15,2.58,4.9,2.75,3.26,2.46,2.46,3.84,4.86,2.94,3.09,2.38,3.25][paso]||2.2
   navegacion=gsap.to(cursor,{t:n,duration:duracion*Math.max(.26,Math.abs(n-valor)),ease:'sine.inOut',
     onUpdate:()=>fotograma(cursor),onComplete:()=>{navegacion=null}})
 }
@@ -245,7 +223,7 @@ function pelicula(){
   if(valor>=ultimo-.02)ir(0,true)
   if(!intento)cargar()
   const cursor={t:valor}
-  const tiempos=[4.8,5.35,8.4,5.7,6.4,5.55,5.15,5.9,6.7,5.9,6.1,5.5,6.65]
+  const tiempos=[4.8,5.35,8.4,5.7,6.4,5.55,5.15,6.6,8.95,5.9,6.1,5.5,6.65]
   reproduccion=gsap.timeline({onComplete:()=>{reproduccion=null;actualizarBoton()}})
   for(let i=Math.floor(valor);i<ultimo;i++){
     const restante=Math.min(1,i+1-valor)
@@ -315,7 +293,6 @@ document.addEventListener('click',event=>{
   if(!boton) return
   if(boton===siguiente||boton===anterior||boton===reproducir)return
   detener()
-  if(boton===porton)puerta(!cerrada)
   if(boton.dataset.ir!==undefined) {
     const n=Number(boton.dataset.ir)
     const directo=menu.open
@@ -426,7 +403,7 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=6')
+    const {iniciarVisor}=await import('./visor.js?v=7')
     render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
   } catch(error){respaldo(error)}

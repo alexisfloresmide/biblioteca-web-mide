@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {texturas,superficie,reflejos,tipo} from './texturas.js?v=6'
+import {texturas,superficie,reflejos,tipo} from './texturas.js?v=7'
 
 const patio=`
   vec2 q=abs(p.xz);
@@ -126,7 +126,9 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
     const mat=m.material
     if(listos.has(mat)||mat.isMeshBasicMaterial)return
     listos.add(mat)
+    const preparar=mat.onBeforeCompile
     mat.onBeforeCompile=shader=>{
+      preparar.call(mat,shader)
       Object.assign(shader.uniforms,variables,{materialMide:{value:tipo(mat.name)}})
       shader.vertexShader='varying vec3 lugar; varying vec3 lado; varying vec3 coordenada;\n'+shader.vertexShader.replace(
         '#include <project_vertex>',

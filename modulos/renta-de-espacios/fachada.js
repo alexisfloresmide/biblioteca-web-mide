@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 
-import {tacuba} from './tacuba.js?v=6'
+import {equiparCalle} from './calle.js?v=7'
+import {tacuba} from './tacuba.js?v=7'
 
 function vitrinas(modelo,logo){
-  const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#9e5a4a','#ffce8e']].map(([acento,fondo],i)=>{
+  const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#eeca87','#226880']].map(([acento,fondo],i)=>{
     const c=document.createElement('canvas')
     c.width=256
     c.height=512
@@ -17,9 +18,18 @@ function vitrinas(modelo,logo){
       ctx.ellipse(66+i*68,293,j*6+7,j*4+3,-.8+j*.023,0,Math.PI*2)
       ctx.stroke()
     }
-    ctx.drawImage(logo,28,38,141,44)
+    if(i!==1)ctx.drawImage(logo,28,38,127,39)
+    if(i===1){
+      ctx.fillStyle=acento
+      ctx.textAlign='center'
+      ctx.font='400 44px Sharp, sans-serif'
+      ctx.fillText('Economía',128,88,224)
+      ctx.fillText('para todos',128,133,224)
+      ctx.drawImage(logo,75,441,106,33)
+    }
     const map=new THREE.CanvasTexture(c)
     map.colorSpace=THREE.SRGBColorSpace
+    map.anisotropy=4
     return new THREE.MeshStandardMaterial({map,roughness:.24,metalness:.17,color:0xf1f1ee})
   })
   const frontal=[[-17.9,.81,.28,3.55],[-14,.70,.94,3.42],[-10.1,.82,.22,3.56],[-5.28,.81,1.01,3.47],
@@ -27,12 +37,12 @@ function vitrinas(modelo,logo){
   const lateral=[[2.01,.84,.16,3.60],[5.81,.77,.51,3.51],[9.19,.71,.66,3.47],[12.82,.77,.49,3.51],
     [16.45,.75,.49,3.51],[20.08,.77,.49,3.51],[23.71,.74,.49,3.51]]
   for(const [i,[x,b,y,h]] of [...frontal,...lateral].entries()){
-    if(i%4===1||i===3)continue
+    if(i===1||i===3||i===9||i===12)continue
     const cuadro=new THREE.Mesh(new THREE.PlaneGeometry(b*1.69,h-y-.3),materiales[(i+1)%3])
-    if(i<frontal.length)cuadro.position.set(x,(h+y)/2,-.155)
+    if(i<frontal.length)cuadro.position.set(-x,(h+y)/2,-.155)
     else{
-      cuadro.position.set(14.418,(h+y)/2,-x-.23)
-      cuadro.rotation.y=Math.PI/2
+      cuadro.position.set(-14.418,(h+y)/2,-x-.23)
+      cuadro.rotation.y=-Math.PI/2
     }
     cuadro.receiveShadow=true
     modelo.add(cuadro)
@@ -71,12 +81,13 @@ function texturaMarca(logo,placa=false){
   return textura
 }
 
-export async function vestirFachada(modelo,repintar,patio) {
+export async function vestirFachada(modelo,patio,detalle) {
   const logo=new Image()
   logo.src='assets/mide-blanco.svg'
   await logo.decode()
   modelo.updateMatrixWorld(true)
-  const cielo=tacuba(modelo.parent)
+  const cielo=tacuba(modelo.parent,detalle)
+  equiparCalle(modelo.parent,logo,detalle)
   vitrinas(modelo,logo)
   const marca=texturaMarca(logo)
   modelo.traverse(m=>{
@@ -87,7 +98,7 @@ export async function vestirFachada(modelo,repintar,patio) {
     const v=new THREE.Vector3()
     for(let i=0;i<posiciones.count;i++){
       v.fromBufferAttribute(posiciones,i).applyMatrix4(m.matrixWorld)
-      const distancia=v.x>14.6?-v.z-4.14:v.x>9?v.x-11.205:v.x-Math.sign(v.x)*3.82
+      const distancia=v.x< -14.6?v.z+4.14:v.x< -9?v.x+11.205:v.x-Math.sign(v.x)*3.82
       uv[i*2]=distancia/1.12+.5
       uv[i*2+1]=(v.y-4.62)/3.42
     }
@@ -126,17 +137,16 @@ export async function vestirFachada(modelo,repintar,patio) {
 
   const izquierda=modelo.getObjectByName('HojaIzquierda_MIDE')
   const derecha=modelo.getObjectByName('HojaDerecha_MIDE')
-  const {smootherstep:suave,lerp}=THREE.MathUtils
+  const {smootherstep:suave}=THREE.MathUtils
   const angulo=THREE.MathUtils.degToRad(86)
   let previo
-  return (t,manual)=>{
+  return t=>{
     cielo(t)
     // El segundo batiente se retrasa por el encuentro de las dos hojas.
     // Una vez que el visitante deja atrás el barrido, se cierran a su espalda.
     const cerrar=suave(t,2.215,2.375)
-    const control=suave(t,1.67,1.97)*(1-suave(t,2,2.143))
-    const a=lerp(suave(t,1.61,1.98),manual,control)*(1-suave(cerrar,.09,1))
-    const b=lerp(suave(t,1.68,2.01),manual,control)*(1-suave(cerrar,0,.91))
+    const a=suave(t,1.61,1.98)*(1-suave(cerrar,.09,1))
+    const b=suave(t,1.68,2.01)*(1-suave(cerrar,0,.91))
     izquierda.rotation.y=angulo*a
     derecha.rotation.y=-angulo*b
     const cambio=previo!==a+b

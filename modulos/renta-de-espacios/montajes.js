@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fundirLote, fundirMaterial } from './fundidos.js?v=7';
 
 const GIRO_PLANO = -Math.PI / 2;
 const EJE_Y = new THREE.Vector3(0, 1, 0);
@@ -371,6 +372,7 @@ function crearRecursos(repintar) {
 // Las piezas se dibujan en lotes por material. Un anclaje reúne las distintas
 // partes de un mueble (incluida su sombra) para moverlas como un solo cuerpo.
 const { smoothstep: suave, clamp: limitar } = THREE.MathUtils;
+const recorridoFila = 5.34;
 
 class Mobiliario {
     constructor(nombre, recursos) {
@@ -389,7 +391,7 @@ class Mobiliario {
         const fase = limitar((z + 9 + .11 * Math.abs(x)) / 18, 0, 1);
         this.anclaje = {
             x, z, tipo, fase, base, giro, orden,
-            avance: 1, visible: true, matriz: new THREE.Matrix4(),
+            avance: 1, presencia: 1, visible: true, matriz: new THREE.Matrix4(),
         };
         this.anclajes.push(this.anclaje);
         return this.anclaje;
@@ -445,7 +447,7 @@ class Mobiliario {
             }
             instancias.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
             this.mallas.push({
-                instancias, anclajes: lote.anclajes,
+                instancias, anclajes: lote.anclajes, alfa: fundirLote(instancias, true),
                 originales: instancias.instanceMatrix.array.slice(),
                 tonos: instancias.instanceColor?.array.slice(),
                 indices: Uint32Array.from(lote.anclajes, (_, i) => i),
@@ -528,7 +530,12 @@ class Mobiliario {
         for (const ancla of this.anclajes) {
             const avance = suave(t, ancla.entrada, ancla.llegada)
                 - suave(t, ancla.salida, ancla.retirada);
-            ancla.visible = ancla.base ? ancla.base.visible : avance > 0;
+            // Los accesorios terminan de llegar cuando su mesa ya está visible.
+            // Las sillas de conferencia se funden antes de cruzar las columnas.
+            const limite = ancla.tipo === 'fila'
+                ? 1 - suave(Math.abs(ancla.x) + recorridoFila * (1 - avance), 10.18, 11.31) : 1;
+            ancla.presencia = avance * limite * (ancla.base?.presencia ?? 1);
+            ancla.visible = ancla.presencia > .002;
             visible ||= ancla.visible;
             ancla.cambio = avance !== ancla.avance || !!ancla.base?.cambio;
             if (!ancla.cambio) continue;
@@ -548,7 +555,7 @@ class Mobiliario {
         // Se compactan las piezas visibles al principio del lote. Así tampoco
         // pasan las piezas ocultas por los sombreadores ni por el mapa de sombras.
         // Las matrices y los tonos originales se mantienen intactos al retroceder.
-        for (const { instancias, anclajes, originales, tonos, indices } of this.mallas) {
+        for (const { instancias, anclajes, originales, tonos, indices, alfa } of this.mallas) {
             let actualizar = false;
             let visibles = 0;
             for (let i = 0; i < anclajes.length; i++) {
@@ -558,6 +565,7 @@ class Mobiliario {
                 if (!ancla.cambio && posicion < instancias.count && indices[posicion] === i) continue;
                 matriz.fromArray(originales, i * 16).premultiply(ancla.matriz);
                 instancias.setMatrixAt(posicion, matriz);
+                alfa.setX(posicion, ancla.presencia);
                 if (tonos && indices[posicion] !== i) {
                     instancias.instanceColor.setXYZ(posicion, tonos[i * 3], tonos[i * 3 + 1], tonos[i * 3 + 2]);
                     instancias.instanceColor.needsUpdate = true;
@@ -567,15 +575,18 @@ class Mobiliario {
             }
             instancias.visible = visibles > 0;
             instancias.count = visibles;
-            if (actualizar) instancias.instanceMatrix.needsUpdate = true;
+            if (actualizar) {
+                instancias.instanceMatrix.needsUpdate = true;
+                alfa.needsUpdate = true;
+            }
         }
         return antes || visible;
     }
 }
 
 const matriz = new THREE.Matrix4();
-// Las piezas conservan sus dimensiones. Una plataforma eleva cada conjunto
-// por detrás de la línea de montaje y los muebles recorren el resto a ras de piso.
+// Los apoyos se desplazan sobre el piso. Las piezas de sobremesa se
+// orientan sobre la cubierta sin alterar la altura del conjunto.
 function transformar({ x, z, tipo, avance, matriz, base, giro, orden }) {
     if (avance === 1 && (!base || base.avance === 1)) return matriz.identity();
     const resto = 1 - avance;
@@ -583,18 +594,17 @@ function transformar({ x, z, tipo, avance, matriz, base, giro, orden }) {
         return matriz.makeScale(1, avance, 1).setPosition(0, 4.18 * resto, 0);
     }
     if (tipo === 'cable') {
-        return matriz.makeScale(1, avance, avance).setPosition(0, 5.4 * resto, z * resto);
+        // Mantener la forma de cada candil al tender las guirnaldas.
+        return matriz.makeTranslation(0, .56 * resto, 0);
     }
     const lado = Math.sign(x);
     let dx = 0, dy = 0, dz = 0, angulo = 0;
     if (tipo === 'fila') {
         // Una silla de cada fila tras otra sale desde la galería lateral,
         // gira en el último tramo y se alinea mirando a la pantalla.
-        dx = lado * 5.34 * resto;
+        dx = lado * recorridoFila * resto;
         dz = .155 * Math.sin(Math.PI * resto);
         angulo = lado * 1.19 * suave(resto, .02, .835);
-        const acceso = 1 - suave(Math.abs(x + dx),10.57,11.38);
-        dy = -(1 - acceso * suave(avance,0,.17));
     } else if (tipo === 'silla') {
         dx = -.316 * Math.sin(giro) * resto;
         dz = -.316 * Math.cos(giro) * resto;
@@ -611,16 +621,14 @@ function transformar({ x, z, tipo, avance, matriz, base, giro, orden }) {
         dy = .092 * Math.sin(Math.PI * avance);
         angulo = .83 * resto;
     } else if (tipo === 'escenario') {
-        dy = -4.57 * resto;
+        dz = -.63 * resto;
     } else if (tipo === 'barra') {
         dz = -1.3 * resto;
-        dy = -3.17 * (1 - suave(avance,0,.72));
     } else {
         const carrera = tipo === 'luminaria' ? .63 : Math.min(.226 * Math.abs(x), 10.07 - Math.abs(x));
         dx = lado * carrera * resto;
         dz = Math.sign(z) * .45 * resto;
         angulo = lado * .32 * resto;
-        dy = -1.695 * (1 - suave(avance,0,.28));
     }
     matriz.makeRotationY(angulo);
     const c = matriz.elements[0], s = matriz.elements[8];
@@ -1088,6 +1096,7 @@ function iluminarMontajes(materiales) {
 export function crearMontajes(repintar) {
     const recursos = crearRecursos(repintar);
     const luz = iluminarMontajes(recursos.acabado);
+    for (const material of Object.values(recursos.acabado)) fundirMaterial(material);
     const banquete = boda(recursos);
     const auditorio = conferencia(recursos);
     const fiesta = coctel(recursos);

@@ -31,6 +31,8 @@ body, p, h1, h2, figure { margin: 0 }
 h2, h3, h4, b, strong, th, option, optgroup { font-weight: 400 }
 button, input, select, textarea { color: inherit; font: inherit; letter-spacing: inherit }
 button {
+  position:relative;
+  isolation:isolate;
   background: none;
   padding: 0;
   border: 0;
@@ -39,11 +41,13 @@ button {
   align-items: center;
   justify-content: center;
   gap: .8em;
-  transition: background .22s ease, color .22s ease, transform .25s ease;
+  transition:transform .25s ease;
   -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 3px solid #fdb602;
+.papel, dialog:not(#galeria) { --foco:#3b661c }
+button:not(.planta):focus-visible { outline:none }
+button:focus-visible::after, .planta:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--foco,#fdb602);
   outline-offset: 4px;
 }
 button:active { transform: scale(.96) }
@@ -78,6 +82,7 @@ svg.izquierda { transform: rotate(90deg) }
 [data-alinear="inicio"] .velo::before { opacity:1; background:linear-gradient(92deg,#180f08d6,#1a10076e 38%,transparent 68%) }
 [data-alinear="derecha"] .velo::before,[data-alinear="centro"] .velo::before { opacity:0 }
 [data-alinear="derecha"] .velo::after { opacity:1 }
+.cubierta .velo::after { background:linear-gradient(265deg,#130e08e8 1%,#1b130db5 39%,transparent 66%) }
 [data-alinear="centro"] .velo::after { opacity:1; background:radial-gradient(ellipse at 50% 55%,#100c05d9, #0e0a064d 71%) }
 .portada,.capitulo { visibility:hidden; opacity:0; transition:none }
 .portada.actual,.capitulo.actual,.portada:not([inert]) { visibility:visible; opacity:1 }
@@ -103,14 +108,6 @@ h1 { font-size:min(4.04vw,6.7vh,90px); font-weight:500; line-height:1.04; letter
 .copia { position:absolute; width:min(41vw,820px); bottom:max(16dvh,104px); left:var(--margen) }
 .derecha .copia { left:auto; right:var(--margen); width:min(38.7vw,785px) }
 .capitulo .tipo::before { content:""; height:9px; width:9px; background:#abe559; border-radius:50%; flex-shrink:0 }
-.porton {
-  visibility:hidden; position:absolute; left:66.3%; top:72%; transform:translate(-50%,-50%);
-  gap:9px; border-radius:48px; background:#160f0aca; color:var(--hueso);
-  border:1px solid #fff8; padding:10px 17px; min-height:44px; font-size:14px;
-}
-.porton:active { transform:translate(-50%,-50%) scale(.97) }
-.porton svg { width:17px; height:17px; stroke:#c2ee84 }
-.porton:hover { background:#142116ed }
 .capitulo h2 { font-size:min(7vw,13dvh,160px); margin:1.2rem 0 0 -.04em; font-weight: 400; line-height:.99; letter-spacing:-.012em; text-wrap:balance }
 .capitulo.largo h2 { font-size:min(5.04vw,11vh,120px) }
 .detalle { max-width:42ch; line-height:1.5; text-wrap:pretty; margin-top:clamp(15px,2.5dvh,32px); font:400 clamp(16px,1.25vw,24px)/1.45 system-ui,sans-serif }
@@ -143,8 +140,9 @@ h1 { font-size:min(4.04vw,6.7vh,90px); font-weight:500; line-height:1.04; letter
 .plano .tipo::before { background:#76ae2b }
 .plano .principal { background:#1f3024; color:var(--hueso) }
 .plano .principal svg { color:#182b14 }
-.planta { display:block; position:absolute; top:47%; transform:translateY(-50%); width:min(47vw,94dvh); right:var(--margen) }
-.planta:active { transform:translateY(-50%) scale(.98) }
+/* Al girar el teléfono, el visor mide el plano en el primer fotograma. */
+.planta { display:block; position:absolute; top:47%; transform:translateY(-50%); transition:scale .25s ease; width:min(47vw,94dvh); right:var(--margen) }
+.planta:active { transform:translateY(-50%); scale:.98 }
 .inverso .planta { right:auto; left:var(--margen) }
 .plano-dibujo { position:relative; display:block; transform-origin:67.5% 49%; filter:drop-shadow(1px 6px 5px #4a382015) }
 .inverso .plano-dibujo { transform-origin:90% 92% }
@@ -213,7 +211,6 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 /* La superficie interactiva del plano coincide con su proyección en Three.js. */
 .volumen .plano { background:none }
 .volumen .plano::before,.volumen .plano-dibujo img,.volumen .zona { opacity:0 }
-.volumen .plano .planta:hover i { box-shadow:0 0 0 15px #7aba2a66; scale:1.24 }
 .planta i { transition:box-shadow .28s,scale .28s }
 .relieve .copia { width:min(32vw,700px) }
 .orbitar { display:none; position:absolute; color:#334630; align-items:center; gap:.7em; left:68%; transform:translateX(-50%); bottom:max(14.6dvh,94px); white-space:nowrap; font-size:clamp(12px,1vw,16px) }
@@ -247,14 +244,46 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 .instruccion { position:absolute; right:var(--margen); top:11dvh; display:flex; flex-direction:column; align-items:center; gap:16px; writing-mode:vertical-rl; text-transform:uppercase; font:400 clamp(10px,.79vw,15px) Sharp,sans-serif; letter-spacing:.11em; text-shadow:0 1px 6px #171004; pointer-events:none }
 .instruccion svg { animation:llamar 1.7s ease-in-out infinite }
 @keyframes llamar { 50% { transform:translateY(9px) } }
+/* El color avanza detrás del rótulo. Cada fondo conserva su contraste
+   durante todo el barrido, incluso si se invierte a medio recorrido. */
+:where(button:not(.planta),.planta i)::before,button:not(.planta):focus-visible::after {
+  content:""; position:absolute; inset:var(--aire,0); pointer-events:none;
+  border-radius:inherit;
+}
+:where(button:not(.planta),.planta i)::before {
+  z-index:-1; background:var(--relleno,#406923);
+  clip-path:ellipse(var(--avance,0%) 160% at left center);
+  transition:clip-path .43s cubic-bezier(.22,.74,.3,1);
+}
+.principal { --relleno:#aae052 }
+.principal svg { overflow:hidden; transition:background-color .26s ease }
+:is(.papel,.plano,dialog) .principal { --relleno:#406923 }
+:is(.papel,.plano) :is(.fotos,.aforo,.control button),dialog:not(#galeria) button:not(.principal),.planta i {
+  --relleno:#bde986;
+}
+:where(#indice,#reproducir,.aforo,.fotos) { --aire:0 -.74em; border-radius:60px }
+.aforo { --aire:-.25em -.74em }
+.previsualizar { --aire:-5px -.82em -5px -5px; border-radius:12px 60px 60px 12px }
+#menu button[data-ir] { --aire:0 -10px }
+#menu [data-ir]::before,#menu [data-ir]::after { border-radius:7px }
+button:focus-visible { --avance:106% }
+.principal:focus-visible svg { background:var(--hueso) }
 @media(hover:hover) {
-  .principal:hover,.redondo:hover,dialog .principal:hover { background:#bde986; color:#182d16 }
-  .aforo:hover span,.fotos:hover,#indice:hover { text-decoration:underline; text-underline-offset:4px }
-  #menu button[data-ir]:hover { color:#436b10; transform:translateX(3px) }
+  button:enabled:hover { --avance:106% }
+  .principal:hover svg { background:var(--hueso); transition-delay:.12s }
+  .principal:hover use { animation:impulso .46s cubic-bezier(.3,.1,.24,1) }
+  #menu button[data-ir] svg { transition:translate .35s ease }
+  #menu button[data-ir]:hover svg { translate:4px 0 }
+  .planta:hover i { box-shadow:0 0 0 15px #7aba2a66; scale:1.24 }
   .planta:hover .zona { background:#9ed348 }
 }
+@keyframes impulso {
+  0%,100% { transform:translateY(0) }
+  26% { transform:translateY(-6%) }
+  62% { transform:translateY(10%) }
+}
 @media (orientation:portrait), (max-width:850px) {
-  #reproducir { width:40px; height:40px; border:1px solid #fff8; border-radius:100%; min-height:0 }
+  #reproducir { --aire:0; width:40px; height:40px; border:1px solid #fff8; border-radius:100%; min-height:0 }
   .papel #reproducir { border-color:#36433177 }
   #reproducir span,.instruccion { display:none }
   .banda { position:absolute; bottom:calc(-1 * var(--pie)); left:0; right:0; width:100%; height:var(--pie) }
@@ -268,13 +297,12 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   .escena { --pie:calc(env(safe-area-inset-bottom,0px) + 26px) }
   .banda { height:26px; bottom:-26px }
   .firma { top:8.7dvh }
-  .porton { left:50%; top:19%; font-size:13px; padding:8px 14px }
   .firma img { width:min(64vw,39dvh) }
   h1 { font-size:min(6.64vw,4.1dvh); margin-top:1.6dvh }
   #portadaFoto img { object-position:67% center }
   .presentacion { width:calc(100% - 2 * var(--margen)); bottom:max(13.5dvh,86px) }
   .invitacion { font-size:clamp(21px,min(5.5vw,3.5dvh),38px); margin:1.55dvh 0 2.75dvh }
-  .previsualizar { left:auto; right:var(--margen); bottom:max(13.5dvh,86px); min-height:49px }
+  .previsualizar { --aire:0 -.7em; border-radius:60px; left:auto; right:var(--margen); bottom:max(13.5dvh,86px); min-height:49px }
   .previsualizar img { display:none }
   .tipo { font-size:clamp(10px,2.2vw,13px); letter-spacing:.078em; gap:7px }
   .copia,.derecha .copia,.plano .copia,.centro .copia,.relieve .copia {
@@ -288,7 +316,7 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   .detalle { font-size:clamp(14px,1.92dvh,20px); line-height:1.4; margin-top:1.35dvh; max-width:52ch }
   .aforo { margin-top:1.35dvh; font-size:clamp(12px,2.95vw,16px) }
   .planta,.inverso .planta { width:min(82vw,52dvh); inset:clamp(5.8dvh,calc(25dvh - 30vw),11dvh) 0 auto; transform:none; margin:auto }
-  .planta:active { transform:scale(.98) }
+  .planta:active { transform:none }
   .escala { margin-top:1.6dvh; font-size:12px }
   .velo { background:linear-gradient(0deg,#0c0b08f5 0%,#0e0d09bc 30%,#0f0c0750 55%,transparent 74%) }
   [data-alinear] .velo::before,[data-alinear] .velo::after { opacity:0 }
@@ -300,6 +328,8 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   .pie-foto { font-size:12px; padding:12px 10px }
 }
 @media (orientation:landscape) and (max-width:1000px) {
+  .derecha.relieve .copia { width:35vw }
+  .derecha.relieve .acciones { width:fit-content; max-width:100%; justify-content:flex-end }
   .copia,.derecha .copia,.plano .copia { width:41vw }
   .presentacion { width:48vw }
   .invitacion { font-size:2.77vw }
@@ -319,6 +349,11 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   .capitulo h2 { margin-top:10px }
   .redondo { width:39px; height:39px }
 }
+@media (orientation:portrait) and (max-width:414px) {
+  .acciones { gap:14px; font-size:13px }
+  .acciones .principal { font-size:13px; padding-left:14px; gap:.8em }
+  .acciones .fotos { gap:6px }
+}
 @media (max-width:360px) {
   :root { --margen:16px }
   #numero { display:none }
@@ -326,18 +361,32 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   .tipo,.presentacion .tipo { font-size:9px }
   .invitacion { font-size:20px }
   .previsualizar { min-height:43px }
-  .acciones { gap:12px }
-  .acciones .principal { padding-left:12px; gap:.6em }
+  .acciones { gap:12px; font-size:clamp(12px,3.75vw,13px) }
+  .acciones .principal { font-size:inherit; padding-left:12px; gap:.6em }
   .aforo { font-size:11.5px }
 }
 @media (max-height:740px) and (orientation:portrait) {
   .planta,.inverso .planta { top:4dvh; width:min(76vw,43dvh) }
-  .plano .copia { bottom:max(11dvh,calc(var(--pie) + 47px)) }
+  .plano .copia { bottom:max(11dvh,calc(var(--pie) + 54px)) }
   .plano.largo h2 { font-size:min(8.6vw,5.65dvh) }
   .escala { font-size:11px }
 }
+@media (max-height:820px) and (orientation:portrait) {
+  .relieve.largo h2 { font-size:min(9.5vw,5.4dvh); margin-top:6px }
+  .relieve .aforo { margin-top:6px }
+}
+@media (max-height:570px) and (orientation:portrait) {
+  .relieve .detalle { font-size:13px; margin-top:6px; line-height:1.3 }
+  .relieve .acciones { margin-top:8px }
+}
+@media (max-height:505px) and (orientation:portrait) {
+  .planta,.inverso .planta { top:2dvh; width:36dvh }
+  .escala { margin-top:4px }
+}
 @media (max-height:540px) and (orientation:landscape) {
   .copia,.derecha .copia,.plano .copia { width:48vw; bottom:58px; transform:none; top:auto }
+  .izquierda.relieve .copia { min-width:min(42vw,248px) }
+  .derecha.relieve .copia { width:38vw }
   .planta { width:38vw; top:43% }
   .centro .copia { bottom:58px; top:auto; transform:translateX(-50%) }
   .capitulo h2,.capitulo.largo h2,.centro.largo h2 { font-size:min(5.2vw,9.6vh); margin-top:6px }
@@ -352,14 +401,19 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
   .principal { gap:8px }
   .escena { --pie:4px }
   .banda { display:none }
-  .porton { top:24%; font-size:12px; padding:6px 12px }
+}
+@media (orientation:landscape) and (max-width:620px) {
+  .acciones { gap:10px }
+  .principal { padding-left:12px; gap:6px }
+  .fotos { gap:4px }
+  .fotos svg { width:17px; height:17px }
 }
 @media(max-width:430px) {
   #numero { display:none }
 }
 @media (orientation:portrait) and (max-height:710px) {
   .presentacion,.previsualizar { bottom:max(13.5dvh,calc(var(--pie) + 53px)) }
-  .copia,.derecha .copia,.centro .copia,.relieve .copia { bottom:max(12.5dvh,calc(var(--pie) + 51px)) }
+  .copia,.derecha .copia,.centro .copia,.relieve .copia { bottom:max(12.5dvh,calc(var(--pie) + 54px)) }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::after,*::before { transition:none!important; animation:none!important }

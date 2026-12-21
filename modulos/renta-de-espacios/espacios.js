@@ -27,7 +27,7 @@ export const espacios = {
     m2: 460, lados: '21.5 × 21.5 m', nota: 'La estimación incluye la fuente y excluye los corredores.',
     aforos: [['Auditorio', 'Hasta 500'], ['Cóctel', 'Hasta 500'], ['Banquete', '350 a 400']],
     servicios: [
-      'La cubierta retráctil protege del sol y la lluvia. Hay un área de cocina y un espacio privado que puede funcionar como camerino.',
+      'La velaria retráctil protege del sol y la lluvia. Hay un área de cocina y un espacio privado que puede funcionar como camerino.',
       'Pregunta por la renta de pantallas, la cubierta para la fuente y las tarimas de hasta 9.76 × 3.66 m.',
     ],
   },
@@ -47,7 +47,7 @@ export const etapas = [
   {
     titulo:'Tacuba 17', tipo:'MIDE  /  Ciudad de México', estilo:'derecha', fondo:'fachada',
     texto:'Desde la esquina de Bolívar, sigue los pendones verdes hasta la entrada del MIDE, en el antiguo convento de Betlemitas.',
-    fotos:['fachada','tacuba','arcos'], avanzar:'Abrir el portón',
+    fotos:['fachada','tacuba','arcos'], avanzar:'Ver la entrada',
   },
   {
     titulo:'Del otro lado', tipo:'Museo Interactivo de Economía', estilo:'izquierda umbral', fondo:'tacuba',
@@ -61,7 +61,7 @@ export const etapas = [
   },
   {
     titulo:'Entre arcadas', tipo:'Planta baja', estilo:'izquierda relieve', espacio:patio, fondo:'reflejo',
-    texto:'Imagina la llegada de tus invitados bajo los arcos. La cubierta retráctil protege el patio del sol y la lluvia.',
+    texto:'Imagina la llegada de tus invitados bajo los arcos. Hay una cocina para el banquete y un espacio privado que puedes usar como camerino.',
     aforo:'Hasta 500 personas', fotos:['reflejo','arcos','arcadas'], avanzar:'Ver el banquete',
   },
   {
@@ -80,9 +80,9 @@ export const etapas = [
     aforo:'Hasta 500 personas', fotos:['recepcion','arcadas','patio'],
   },
   {
-    titulo:'Tras bambalinas', grupo:'Servicios del Claustro', tipo:'Servicios', espacio:patio, aforo:'Hasta 500 personas', estilo:'derecha relieve servicios', fondo:'mesa',
-    texto:'Tu equipo cuenta con cocina y camerino. Para ampliar la pista, pregunta por la cubierta de la fuente.',
-    fotos:['mesa','gala','portada'], avanzar:'Subir al tercer piso',
+    titulo:'Velaria retráctil', grupo:'Servicios del Claustro', tipo:'Servicios', espacio:patio, aforo:'Hasta 500 personas', estilo:'derecha servicios', fondo:'arcos',
+    texto:'Con la velaria abierta, el patio recibe luz natural. Al extenderla, proteges a tus invitados del sol y la lluvia.',
+    fotos:['arcos','recepcion','mesa'], avanzar:'Subir al tercer piso',
   },
   {
     titulo:sala, grupo:'Tercer piso', tipo:'MIDE  /  Tercer piso', espacio:sala, estilo:'plano inverso', mapa:'tercer-piso', fondo:'taller',

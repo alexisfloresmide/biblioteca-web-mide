@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {espacios} from './espacios.js?v=6'
+import {espacios} from './espacios.js?v=7'
 
 const {smoothstep:s,lerp:mix}=THREE.MathUtils
 export const papel=0xf5efdf
@@ -16,9 +16,9 @@ export function encuadre(salon,w,h){
 
 const dibujoPiso=`
   varying vec2 papelUV;
-  uniform sampler2D baja,alta;
+  uniform sampler2D planta;
   uniform vec4 zona;
-  uniform float trazo,piso,intensidad,foco,volumen,anillos;
+  uniform float trazo,intensidad,foco,volumen,anillos;
   const vec2 escala=vec2(1.,.63636);
   const vec3 tinta=vec3(.024,.054,.035);
   const vec3 hoja=vec3(.9131,.8632,.7379);
@@ -29,16 +29,6 @@ const dibujoPiso=`
   float plano(sampler2D textura,vec2 uv){
     float dentro=step(0.,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
     return texture2D(textura,vec2(uv.x,1.-uv.y)).a*dentro;
-  }
-  // En el paso al tercer piso se ven las dos plantas superpuestas en perspectiva.
-  // A ambos extremos la proyección recupera las coordenadas del plano original.
-  vec2 lamina(vec2 uv,float nivel,float giro){
-    vec2 p=(uv-.5)*escala;
-    p.y-=(piso-nivel)*giro*.37;
-    p.x+=.24*p.y*giro;
-    p/=1.-giro*vec2(.133,.53);
-    p.y-=p.x*.136*giro;
-    return p/escala+.5;
   }
   void main(){
     vec2 uv=papelUV;
@@ -52,11 +42,7 @@ const dibujoPiso=`
     vec3 fondo=hoja;
     float muestra=1.-smoothstep(trazo,trazo+.089,radio);
     float destacada=1.-smoothstep(.495,.505,caja);
-    float giro=sin(piso*3.141593);
-    vec2 inferior=lamina(uv,0.,giro),superior=lamina(uv,1.,giro);
-    float p0=plano(baja,inferior)*(1.-smoothstep(.42,1.,piso));
-    float p1=plano(alta,superior)*smoothstep(0.,.58,piso);
-    float linea=max(p0,p1);
+    float linea=plano(planta,uv);
     vec3 color=mix(fondo,tinta,cuadricula*.074*(1.-smoothstep(.35,.86,length(uv-.5))));
     float sombra=length(max(d-vec2(.54,.59),0.));
     color*=1.-.21*volumen*exp(-5.5*sombra);
@@ -68,16 +54,6 @@ const dibujoPiso=`
     color=mix(color,vec3(.09,.25,.012),marcas*foco);
     float onda=(borde(radio-trazo)*.69+borde(radio-trazo+.004)*.28)*(1.-smoothstep(.7,1.2,trazo));
     color=mix(color,lima,onda);
-    if(giro>.0001){
-      vec2 q=abs(superior-.5);
-      float marco=max(q.x,q.y);
-      float tapa=(1.-smoothstep(.51,.525,marco))*giro*smoothstep(.0,.46,piso);
-      color=mix(color,mix(hoja,tinta,p1),tapa*.92);
-      color=mix(color,lima,giro*borde((marco-.513)*.4)*.68);
-      vec2 centro=mix(vec2(.677,.489),vec2(.902,.915),piso);
-      float marca=length((mix(inferior,superior,piso)-centro)*escala);
-      color=mix(color,lima,giro*(1.-smoothstep(.006,.009,marca)));
-    }
     color=mix(fondo,color,muestra*intensidad);
     if(anillos>0.){
       float r=radio*93.02;
@@ -103,8 +79,8 @@ export function arquitectura(escena,nombre,mapas,redibujar){
   const zona=salon?sala:patio
   const ancho=(salon?12:24)/zona[2]
   const controles={
-    baja:{value:mapas[0]},alta:{value:mapas[1]},zona:{value:new THREE.Vector4(...zona)},
-    piso:{value:0},trazo:{value:0},intensidad:{value:1},foco:{value:0},volumen:{value:0},anillos:{value:0}
+    planta:{value:mapas[+salon]},zona:{value:new THREE.Vector4(...zona)},
+    trazo:{value:0},intensidad:{value:1},foco:{value:0},volumen:{value:0},anillos:{value:0}
   }
   const pagina=new THREE.Mesh(new THREE.PlaneGeometry(ancho*5,ancho*5),new THREE.ShaderMaterial({
     uniforms:controles,depthWrite:false,
@@ -153,7 +129,7 @@ export function arquitectura(escena,nombre,mapas,redibujar){
   }))
   trazos.frustumCulled=false
   trazos.renderOrder=2
-  fetch('assets/'+nombre+'.bin?v=6').then(r=>{
+  fetch('assets/'+nombre+'.bin?v=7').then(r=>{
     if(!r.ok)throw Error(r.status)
     return r.arrayBuffer()
   }).then(datos=>{
@@ -164,10 +140,12 @@ export function arquitectura(escena,nombre,mapas,redibujar){
 
   return (t,construccion,color)=>{
     const regreso=t<3
-    controles.piso.value=s(t,8.35,8.84)
+    // Elegir la planta cuando el papel está oculto. Desde la retirada de
+    // las arcadas hasta levantar la Sala, toda la toma usa el mismo dibujo.
+    controles.planta.value=mapas[+(salon||t>7.8)]
     controles.trazo.value=.024+1.3*s(t,2.692,3.006)
     controles.anillos.value=s(t,2.625,2.708)-s(t,2.76,2.968)
-    controles.foco.value=(salon?s(t,8.74,8.98):s(t,2.79,3.005)-s(t,8.16,8.35))*(1-s(construccion,.16,.84))
+    controles.foco.value=(salon?s(t,8.56,8.91):s(t,2.79,3.005)-s(t,7.8,8))*(1-s(construccion,.16,.84))
     controles.volumen.value=construccion
     controles.intensidad.value=regreso?1-s(construccion,.1,.65):1-.83*s(construccion,.18,.96)-.17*s(color,0,.41)
     pagina.visible=controles.intensidad.value>.001
@@ -209,7 +187,7 @@ export function acotar(canvas){
   const medidas=Object.values(espacios).map(({lados})=>lados.split(' × ').map(parseFloat))
   return (camara,t,w,h)=>{
     const sala=t>9
-    const abrir=s(t,3.48,3.87)-s(t,4.073,4.248)+s(t,7.832,7.98)-s(t,8.025,8.211)
+    const abrir=s(t,3.48,3.87)-s(t,4.073,4.248)
       +s(t,9.54,9.89)-s(t,10.058,10.236)
     capa.style.opacity=abrir
     if(!abrir)return

@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
-import {optica} from './optica.js?v=6'
-import {iluminar} from './luz.js?v=6'
-import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=6'
-import {calle,edificio,enlace,umbral} from './camara.js?v=6'
+import {optica} from './optica.js?v=7'
+import {iluminar} from './luz.js?v=7'
+import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=7'
+import {calle,edificio,enlace,umbral} from './camara.js?v=7'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -57,18 +57,18 @@ export function iniciarVisor(canvas,repintar){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=6'):
-        nombre==='claustro'?import('./montajes.js?v=6'):import('./sala.js?v=6')
+      const pieza=callejon?import('./fachada.js?v=7'):
+        nombre==='claustro'?import('./montajes.js?v=7'):import('./sala.js?v=7')
       if(!callejon)planos??=cargarPlanos(repintar)
-      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=6'),pieza])
+      const [{scene:modelo},modulo]=await Promise.all([loader.loadAsync('assets/'+nombre+'.glb?v=7'),pieza])
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)
       escena.add(modelo)
       let animar,trazar
       if(nombre==='sala')animar=vestirSala(modelo,modulo,repintar,portal)
       const luz=iluminar(escena,modelo,nombre,roca,detalle,lente.superficie,
-        nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp?v=6',repintar)}}:{})
-      if(callejon)animar=await modulo.vestirFachada(modelo,repintar,portal.patio)
+        nombre==='sala'?{ocupacion:portal.ocupacion,sombras:{value:new THREE.TextureLoader().load('assets/sala-sombras.webp?v=7',repintar)}}:{})
+      if(callejon)animar=await modulo.vestirFachada(modelo,portal.patio,detalle)
       else trazar=arquitectura(escena,nombre,planos,repintar)
       if(nombre==='claustro'){
         const montajes=modulo.crearMontajes(repintar)
@@ -81,7 +81,12 @@ export function iniciarVisor(canvas,repintar){
           })
           escena.add(grupo)
         }
-        animar=montajes.animar
+        const {crearVelaria}=await import('./velaria.js?v=7')
+        const velaria=crearVelaria(escena)
+        animar=(t,noche)=>{
+          velaria(t,noche)
+          return montajes.animar(t)
+        }
       }
       await lente.compilar(escena)
       escenas.set(nombre,{escena,modelo,luz,animar,trazar})
@@ -140,7 +145,7 @@ export function iniciarVisor(canvas,repintar){
     acceso.updateMatrixWorld()
     patio.trazar(5,1,1)
     patio.modelo.visible=true
-    if(patio.animar(3))renderer.shadowMap.needsUpdate=true
+    if(patio.animar(3,0))renderer.shadowMap.needsUpdate=true
     patio.luz(0,0)
     patio.escena.background.setRGB(.636,.692,.795)
     renderer.setRenderTarget(fondo)
@@ -165,12 +170,12 @@ export function iniciarVisor(canvas,repintar){
     patio.trazar(5,1,1)
     patio.luz(1,0,100,1,100,t)
     patio.escena.background.setRGB(.036,.022,.065)
-    if(patio.animar(5))renderer.shadowMap.needsUpdate=true
+    if(patio.animar(5,1))renderer.shadowMap.needsUpdate=true
     edificio(camara,w,h,t,desvio,false,marcos[0])
     lente.mostrar(patio.escena,'claustro',1,1)
     portal.ventana.value=copiar()
   }
-  return (t,manual=1)=>{
+  return t=>{
     const nombre=t<umbral?'fachada':t<8.55||t>12.76?'claustro':'sala'
     const salon=nombre==='sala'
     preparar(nombre)
@@ -217,12 +222,12 @@ export function iniciarVisor(canvas,repintar){
       calle(camara,w,h,t,desvio)
       luz(0,0,100,1,100,t)
       zaguan(t)
-      if(animar(t,manual))renderer.shadowMap.needsUpdate=true
+      if(animar(t))renderer.shadowMap.needsUpdate=true
     }else{
       const construccion=salon?s(t,9.01,10.04):
-        1-s(t,2.581,2.778)+s(t,3.023,4.017)-s(t,7.972,8.368)+s(t,12.3,12.72)
+        1-s(t,2.581,2.778)+s(t,3.023,4.017)-s(t,8.288,8.526)+s(t,12.3,12.72)
       color=salon?s(t,9.833,10.656):
-        1-s(t,2.452,2.715)+s(t,3.85,4.665)-s(t,7.438,8.119)+s(t,12.3,12.72)
+        1-s(t,2.452,2.715)+s(t,3.85,4.665)-s(t,8.084,8.37)+s(t,12.3,12.72)
       const nivel=trazar(t,construccion,color)
       modelo.visible=construccion>.0001
       const fiesta=s(t,6.08,6.94)-s(t,7.26,7.88)
@@ -232,12 +237,12 @@ export function iniciarVisor(canvas,repintar){
       // de la cámara una vez que ésta ya bajó del intradós de madera.
       const corte=salon&&t<11?3.59+.5*(1-s(camara.position.y,2.34,3.45)):100
       luz(noche,fiesta,nivel+(salon?4*s(t,10.6,10.8):0),color,corte,t)
-      const adentro=salon?s(t,10.4,10.94):t<3||t>12?1:s(t,4.335,4.823)-s(t,7.27,7.652)
+      const adentro=salon?s(t,10.4,10.94):t<3||t>12?1:s(t,4.335,4.823)-s(t,8.125,8.27)
       cielo.setRGB(.036+.6*(1-noche),.022+.67*(1-noche),.065+.73*(1-noche))
       escena.background.setHex(papel).lerp(cielo,s(color,.34,1)*adentro)
       if(salon)animar(t)
       else{
-        if(animar(t>12.76?5:t))renderer.shadowMap.needsUpdate=true
+        if(animar(t>12.76?5:t,noche))renderer.shadowMap.needsUpdate=true
         if(fuente){
           lente.mostrar(escena,nombre,color,noche)
           copiar()
