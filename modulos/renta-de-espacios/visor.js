@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
 import {optica} from './optica.js?v=8'
 import {iluminar} from './luz.js?v=8'
-import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=7'
-import {calle,edificio,enlace,umbral} from './camara.js?v=8'
+import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=11'
+import {calle,edificio,enlace,umbral} from './camara.js?v=11'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){

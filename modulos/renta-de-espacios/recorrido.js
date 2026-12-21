@@ -1,11 +1,20 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js?v=7'
+import {etapas, fotos, espacios} from './espacios.js?v=11'
 import {dirigirTextos} from './titulos.js?v=7'
 
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
 const viaje = buscar('#viaje')
 const beneficios = buscar('#beneficios')
+const preguntas = buscar('#preguntas-frecuentes')
+function destinoDeLectura(){
+  const destino=document.getElementById(location.hash.slice(1))
+  if(destino===beneficios||destino===preguntas||destino?.matches('#preguntas-frecuentes details'))return destino
+}
+function mostrarDestino(destino){
+  if(destino.matches('details'))destino.open=true
+  destino.scrollIntoView({block:'start',behavior:'instant'})
+}
 const tituloBeneficios = buscar('#tituloBeneficios')
 const escenario = buscar('.escena')
 const velo=buscar('.velo')
@@ -47,8 +56,8 @@ function crearPaginas(){
           <button type="button" class="info-aforo" aria-label="Ver ficha de ${espacio}" aria-controls="ficha" aria-haspopup="dialog">${icono('info')}</button>
         </p>` : ''
       capa.innerHTML=`
-        ${mapa?`<button class="planta" data-ir="${i+1}" aria-label="Entrar a ${titulo}">
-          <span class="plano-dibujo"><img alt="" width="1452" height="924">
+        ${mapa?`<button class="planta" data-ir="${i+1}" aria-label="Entrar a ${titulo}" aria-describedby="plano-${mapa}">
+          <span class="plano-dibujo"><img id="plano-${mapa}" alt="${vista.alt}" width="1452" height="924">
           <span class="zona"></span><i></i></span>
           <span class="escala">${espacios[espacio].lados} aprox. · Superficie estimada</span>
         </button>`:''}
@@ -81,7 +90,7 @@ function crearPaginas(){
 }
 crearPaginas()
 const titulos=dirigirTextos(piezas)
-if(!reducido.matches&&location.hash!=='#beneficios')titulos.entrada()
+if(!reducido.matches&&!destinoDeLectura())titulos.entrada()
 
 // Una foto visible mientras se carga la siguiente. Solo la portada se descarga al abrir.
 const fotosListas=new Map()
@@ -94,7 +103,8 @@ function prepararFoto(i){
   }
   if(!fotosListas.has(fondo)){
     const img=new Image()
-    img.alt=''
+    img.alt=fotos[fondo].alt
+    img.setAttribute('aria-hidden','true')
     img.decoding='async'
     img.src='assets/'+fondo+'.webp'
     img.onload=()=>{ if(etapas[indice].fondo===fondo) fondoActivo(img) }
@@ -106,12 +116,29 @@ function prepararFoto(i){
 let visible
 function fondoActivo(img){
   if(visible===img)return
-  visible?.classList.remove('presente')
-  img?.classList.add('presente')
+  if(visible){
+    visible.setAttribute('aria-hidden','true')
+    visible.classList.remove('presente')
+  }
+  if(img){
+    img.removeAttribute('aria-hidden')
+    img.classList.add('presente')
+  }
   visible=img
+}
+// La portada, los planos y la vista en 3D sustituyen a la foto de fondo.
+// Solo una descripción queda disponible al cambiar de encuadre.
+function describirEscena(){
+  const vista=etapas[indice]
+  portada.setAttribute('aria-hidden',String(indice!==0))
+  const mostrar=indice!==0&&!vista.mapa
+  fondos.setAttribute('aria-hidden',String(!mostrar||en3D))
+  if(mostrar&&en3D)lienzo.setAttribute('aria-label',vista.alt)
+  lienzo.setAttribute('aria-hidden',String(!mostrar||!en3D))
 }
 function estadoActual(n) {
   indice=n
+  describirEscena()
   const etapa=etapas[n]
   piezas.forEach((capa,i)=>{
     capa.inert=i!==n
@@ -160,6 +187,7 @@ function pintar(posicion){
   }
   if(listo!==en3D){
     en3D=listo
+    describirEscena()
     escenario.classList.toggle('volumen',listo)
     lienzo.style.opacity=listo?1:0
     lienzo.style.pointerEvents=listo?'auto':'none'
@@ -268,8 +296,9 @@ function preparar() {
     tramo.scrollTrigger?.kill(false)
     tramo.kill()
     window.scrollTo(0,limitar(anterior)*distancia+extra)
-  }else if(location.hash==='#beneficios'){
-    beneficios.scrollIntoView({block:'start',behavior:'instant'})
+  }else{
+    const destino=destinoDeLectura()
+    if(destino)mostrarDestino(destino)
   }
   tramo = gsap.fromTo({v:0},{v:0},{
     v:ultimo,ease:'none',immediateRender:false,
@@ -285,9 +314,10 @@ function mostrarFoto(incremento=0) {
   const lista=etapas[album].fotos
   foto=(foto+incremento+lista.length)%lista.length
   const id=lista[foto]
+  const {alt,pie}=fotos[id]
+  buscar('#imagen').alt=alt
   buscar('#imagen').src='assets/'+id+'.webp'
-  buscar('#imagen').alt=fotos[id]
-  buscar('#leyenda').textContent=`${fotos[id]} · ${foto+1} / ${lista.length}`
+  buscar('#leyenda').textContent=`${pie} · ${foto+1} / ${lista.length}`
 }
 function mostrarFicha() {
   const nombre=etapas[indice].espacio
@@ -348,8 +378,20 @@ buscar('#sigFoto').onclick=()=>mostrarFoto(1)
 siguiente.onclick=()=>indice===ultimo?verBeneficios():ir(indice+1)
 anterior.onclick=()=>ir(indice-1)
 beneficios.addEventListener('focusin',detener)
+preguntas.addEventListener('focusin',detener)
+buscar('#menu a[href="#preguntas-frecuentes"]').addEventListener('click',()=>{
+  detener()
+  menu.close()
+})
 window.addEventListener('hashchange',()=>{
-  if(location.hash==='#beneficios')verBeneficios()
+  const destino=destinoDeLectura()
+  if(!destino)return
+  detener()
+  if(menu.open)menu.close()
+  mostrarDestino(destino)
+  if(destino===beneficios)tituloBeneficios.focus({preventScroll:true})
+  if(destino.matches('details'))destino.querySelector('summary').focus({preventScroll:true})
+  sincronizar(ultimo)
 })
 for (const dialogo of document.querySelectorAll('dialog')) {
   dialogo.addEventListener('click',ev=>{
@@ -364,7 +406,7 @@ document.addEventListener('keydown',ev=>{
   if(galeria.open && ['ArrowLeft','ArrowRight'].includes(ev.key)) mostrarFoto(ev.key==='ArrowLeft'?-1:1)
   if(document.querySelector('dialog[open]')) return
   if(['End','Home','Escape'].includes(ev.key))detener()
-  if(trasRecorrido()||beneficios.contains(ev.target))return
+  if(trasRecorrido()||beneficios.contains(ev.target)||preguntas.contains(ev.target))return
   if(ev.key===' '&&ev.target===document.body){
     ev.preventDefault()
     pelicula()
@@ -434,6 +476,7 @@ reducido.addEventListener('change',preparar)
 function respaldo(error){
   render=null
   en3D=false
+  describirEscena()
   escenario.classList.remove('volumen')
   lienzo.style.opacity=0
   lienzo.style.pointerEvents='none'
@@ -445,7 +488,7 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=8')
+    const {iniciarVisor}=await import('./visor.js?v=11')
     render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
   } catch(error){respaldo(error)}

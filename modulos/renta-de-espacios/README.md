@@ -54,3 +54,11 @@ Estas cifras orientan la elección del espacio. Para contratar o preparar un mon
 Los collages combinan fotografías de los espacios y recortes del Foro Educativo del MIDE con ilustraciones animadas en After Effects. En `assets/beneficios/` cada JSON de Lottie incluye sus imágenes WebP. El WebP separado del mismo nombre es el primer fotograma. Conserva ambos archivos al sustituir una pieza.
 
 `beneficios.js` carga el reproductor local [lottie-web](https://github.com/airbnb/lottie-web) 5.13.0, versión SVG ligera ([licencia MIT](lib/lottie-LICENSE.txt)), cuando las tarjetas se acercan a la pantalla. Las piezas son cuadradas y se repiten en bucle mientras están a la vista. Se detienen fuera de la pantalla, al ocultar la pestaña o al abrir un diálogo. Con movimiento reducido o ahorro de datos se muestra la portada estática.
+
+## Preguntas, accesibilidad y vista previa social
+
+[Preguntas frecuentes](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/renta-de-espacios/#preguntas-frecuentes) se puede abrir desde el índice y desde Beneficios. Cada pregunta tiene su propio enlace. Por ejemplo, [aforo del Claustro](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/renta-de-espacios/#aforo-claustro). El contenido se sirve en HTML con `details` y `summary`. Al editar una respuesta en `index.html`, actualiza también su entrada con el mismo identificador en `FAQPage.mainEntity` del JSON-LD. La ubicación y el transporte se basan en [Ven al MIDE](https://www.mide.org.mx/ven-al-mide).
+
+La portada y los collages tienen sus textos alternativos en `index.html`. En `espacios.js`, `fotos` separa la descripción visual (`alt`) del pie de la galería (`pie`) y `etapas` describe los planos y cada vista 3D. La imagen de respaldo y el modelo se alternan también para lectores de pantalla.
+
+La tarjeta social usa `assets/renta-de-espacios-mide.jpg` (1200 × 630), con la fotografía del Claustro, el logo y Sharp Grotesk del MIDE. Al migrar la sección a otro dominio, sustituye la base `https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/renta-de-espacios/` en la URL canónica, Open Graph, X y los datos estructurados de `index.html`. Conserva las direcciones absolutas y los identificadores de las preguntas.

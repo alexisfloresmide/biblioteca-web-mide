@@ -183,7 +183,7 @@ dialog {
 dialog::backdrop { background:#050c1cc9; backdrop-filter: blur(9px) }
 dialog h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.05; letter-spacing: -.009em; padding-right: 44px; margin-bottom: 23px }
 .cerrar { position:absolute; top: 17px; right: 17px; width: 42px; height:42px; background-color:#e5e6e4; border: none }
-#menu button:is([data-ir],[data-beneficios]) { display:flex; width:100%; justify-content: space-between; text-align: left; padding:13px 0; border-top:1px solid #22304c26; font-size:15px }
+#menu #opciones :is(button,a) { display:flex; width:100%; justify-content: space-between; text-align: left; padding:13px 0; border-top:1px solid #22304c26; font-size:15px }
 #menu button[aria-current] { color: #426416; font-weight: 400 }
 #menu small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.1em; margin: 16px 0 9px; color: #434c5a }
 #menu svg { width: 18px }
@@ -213,7 +213,7 @@ dialog .principal { background:var(--noche); color:var(--hueso); font-size:15px;
 dialog .principal svg { color:#1c2517 }
 dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; z-index:3; right:auto }
 #galeria .cerrar { position:absolute; right:14px; top:14px; margin:0 }
-#menu button:is([data-ir],[data-beneficios]) { padding:9px 0 }
+#menu #opciones :is(button,a) { padding:9px 0 }
 /* La superficie interactiva del plano coincide con su proyección en Three.js. */
 .volumen .plano { background:none }
 .volumen .plano::before,.volumen .plano-dibujo img,.volumen .zona { opacity:0 }
@@ -252,11 +252,11 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 @keyframes llamar { 50% { transform:translateY(9px) } }
 /* El color avanza detrás del rótulo. Cada fondo conserva su contraste
    durante todo el barrido, incluso si se invierte a medio recorrido. */
-:where(button:not(.planta),.planta i)::before,button:not(.planta):focus-visible::after {
+:where(button:not(.planta),.planta i,#opciones a)::before,button:not(.planta):focus-visible::after {
   content:""; position:absolute; inset:var(--aire,0); pointer-events:none;
   border-radius:inherit;
 }
-:where(button:not(.planta),.planta i)::before {
+:where(button:not(.planta),.planta i,#opciones a)::before {
   z-index:-1; background:var(--relleno,#406923);
   clip-path:ellipse(var(--avance,0%) 160% at left center);
   transition:clip-path .43s cubic-bezier(.22,.74,.3,1);
@@ -269,16 +269,16 @@ dialog .cerrar { position:sticky; top:0; float:right; margin:-8px -8px 2px 2px; 
 }
 :where(#indice,#reproducir,.fotos) { --aire:0 -.74em; border-radius:60px }
 .previsualizar { --aire:-5px -.82em -5px -5px; border-radius:12px 60px 60px 12px }
-#menu button:is([data-ir],[data-beneficios]) { --aire:0 -10px }
-#menu :is([data-ir],[data-beneficios])::before,#menu :is([data-ir],[data-beneficios])::after { border-radius:7px }
-button:focus-visible { --avance:106% }
+#menu #opciones :is(button,a) { --aire:0 -10px }
+#opciones :is(button,a)::before,#opciones :is(button,a)::after { border-radius:7px }
+button:focus-visible,#opciones a:focus-visible { --avance:106% }
 .principal:focus-visible svg { background:var(--hueso) }
 @media(hover:hover) {
-  button:enabled:hover { --avance:106% }
+  button:enabled:hover,#opciones a:hover { --avance:106% }
   .principal:hover svg { background:var(--hueso); transition-delay:.12s }
   .principal:hover use { animation:impulso .46s cubic-bezier(.3,.1,.24,1) }
-  #menu button:is([data-ir],[data-beneficios]) svg { transition:translate .35s ease }
-  #menu button:is([data-ir],[data-beneficios]):hover svg { translate:4px 0 }
+  #menu #opciones :is(button,a) svg { transition:translate .35s ease }
+  #menu #opciones :is(button,a):hover svg { translate:4px 0 }
   .planta:hover i { box-shadow:0 0 0 15px #7aba2a66; scale:1.24 }
   .planta:hover .zona { background:#9ed348 }
 }
@@ -435,7 +435,7 @@ button:focus-visible { --avance:106% }
 .escena:not(.volumen) .cotas { display:none }
 @media (orientation:portrait) { .cotas text { font-size:11px } }
 
-/* La ventana circular y los colores proceden de las composiciones de After Effects. */
+/* Tipografía del Home para los beneficios y las preguntas frecuentes. */
 @font-face {
   font-family: SharpEstrecha;
   font-weight:400;
@@ -482,7 +482,9 @@ button:focus-visible { --avance:106% }
 [data-lottie="educacion"] { background:#ffe378 }
 .lamina img,.lienzo-lottie,.lienzo-lottie svg { display:block; width:100%; height:100% }
 .lamina img,.lienzo-lottie { position:absolute; inset:0 }
-.lienzo-lottie,.lamina.lista img { visibility:hidden }
+.lienzo-lottie { visibility:hidden }
+/* El texto alternativo del cartel describe también el collage en movimiento. */
+.lamina.lista img { opacity:0 }
 .lamina.lista .lienzo-lottie { visibility:visible }
 .tarjetas h3 {
   font-size:clamp(19px,1.45vw,28px); line-height:1.27; margin:1.3em 0 .55em;
@@ -518,4 +520,77 @@ button:focus-visible { --avance:106% }
 @media(max-height:500px) and (orientation:landscape) {
   .cierre .copia { width:91% }
   .cierre h2 { max-width:none }
+}
+
+/* Enlaces nativos para compartir las respuestas, incluso sin cargar el recorrido. */
+#opciones a { position:relative; isolation:isolate; align-items:center; text-decoration:none; --relleno:#bde986 }
+.ir-preguntas {
+  display:inline-flex; gap:.6em; align-items:center; flex:none; margin-left:auto;
+  min-height:44px; font-size:clamp(14px,1.02vw,18px); text-underline-offset:.25em;
+}
+.ir-preguntas svg { width:1.1em; height:1.1em; transition:translate .25s ease }
+.ir-preguntas:is(:hover,:focus-visible) svg { translate:0 3px }
+#preguntas-frecuentes {
+  background:#fffaee; color:#10100e; --foco:#375d25;
+  padding:0 var(--margen) max(74px,10vh,env(safe-area-inset-bottom));
+  letter-spacing:0; outline:none;
+}
+.consultas {
+  width:100%; max-width:1820px; margin:auto; padding-top:clamp(56px,6vw,114px);
+  border-top:1px solid #10100e4d; display:grid;
+  grid-template-columns:32% minmax(0,1fr); column-gap:7%;
+  grid-template-rows:auto 1fr; align-items:start;
+}
+.tema .tipo { font-size:clamp(11px,.78vw,15px); letter-spacing:.09em }
+.tema .tipo::before { content:""; width:.8em; aspect-ratio:1; border-radius:50%; background:#80ad1e }
+#tituloPreguntas {
+  font:400 clamp(60px,5.85vw,115px)/1 SharpEstrecha,Sharp,sans-serif;
+  text-wrap:balance; margin-top:.3em; max-width:5em;
+}
+.respuestas { grid-column:2; grid-row:1/3 }
+.respuestas details { border-bottom:1px solid #10100e4d; scroll-margin-top:2em }
+.respuestas summary {
+  list-style:none; display:flex; align-items:center; justify-content:space-between; gap:1em;
+  padding:.95em 0; cursor:pointer; font-size:clamp(18px,1.45vw,27px); line-height:1.35;
+  text-wrap:pretty; -webkit-tap-highlight-color:transparent;
+}
+.respuestas summary::-webkit-details-marker { display:none }
+.respuestas summary::after {
+  content:""; flex:none; width:1.72em; aspect-ratio:1; border-radius:50%; border:1px solid;
+  background:linear-gradient(currentColor 0 0) center / .72em 1.5px no-repeat,
+             linear-gradient(currentColor 0 0) center / 1.5px .72em no-repeat;
+  transition:background-size .24s ease, background-color .24s ease, border-color .24s ease;
+}
+.respuestas details[open] summary::after {
+  background-size:.72em 1.5px,1.5px 0; background-color:#d7df5e; border-color:#d7df5e;
+}
+.respuestas summary:focus-visible { outline:3px solid var(--foco); outline-offset:4px }
+.respuestas p {
+  color:#353930; max-width:68ch; margin:0 3em 1.6em 0;
+  font-size:clamp(16px,1.1vw,21px); line-height:1.55; overflow-wrap:anywhere; text-wrap:pretty;
+}
+.consulta-eventos { display:grid; justify-items:start; gap:12px; margin-top:2.5em; font-size:clamp(16px,1.1vw,21px) }
+.consulta-eventos .principal { background:var(--noche); color:var(--hueso); --relleno:#406923; margin-bottom:.8em }
+.consulta-eventos .principal svg { color:var(--noche) }
+@media (hover:hover) {
+  .respuestas summary:hover::after { background-color:#d7df5e; border-color:#d7df5e }
+  #preguntas-frecuentes a:hover { text-decoration-thickness:2px }
+}
+@media(max-width:950px) {
+  .introduccion { gap:18px; flex-wrap:wrap }
+  #tituloBeneficios { flex-basis:100% }
+  .ir-preguntas { margin:0 auto 0 0 }
+  .consultas { display:block; padding-top:42px }
+  #tituloPreguntas { font-size:clamp(44px,7.5vw,66px); max-width:none; margin-bottom:.6em }
+  .respuestas p { margin-right:1em }
+  .consulta-eventos { margin-top:32px }
+}
+@media(max-width:700px) {
+  .ir-preguntas { order:1; align-self:center; margin:28px 0 0 }
+  .volver { margin-top:12px }
+  .respuestas summary { gap:12px; font-size:17px; padding:1.15em 0 }
+  .respuestas p { margin-right:0 }
+}
+@media (scripting:none) {
+  .escena button,.escena nav,.tarjetas button,.volver,.consulta-eventos button { display:none }
 }

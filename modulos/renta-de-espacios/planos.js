@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {espacios} from './espacios.js?v=7'
+import {espacios} from './espacios.js?v=11'
 
 const {smoothstep:s,lerp:mix}=THREE.MathUtils
 export const papel=0xf5efdf
