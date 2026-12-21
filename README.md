@@ -27,6 +27,7 @@ Después de `pnpm run build`, ejecuta `node --test scripts/check-sistema.mjs` pa
 | Página | Módulo | Archivos |
 | --- | --- | --- |
 | [2x1 en el MIDE](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/2x1/) | Home · Promoción de fin de año | [Carpeta](modulos/2x1) · [Descargar ZIP](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/2x1.zip) |
+| [404 · Página no encontrada](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/404/) | Pilón interactivo en 3D | [Carpeta](modulos/404) · [Descargar ZIP](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/404.zip) |
 | [Día Nu en el MIDE](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/dia-nu/) | Día Nu | [Carpeta](modulos/dia-nu) · [Descargar ZIP](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/dia-nu.zip) |
 | [Epic Life](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/epic-life/) | Recorrido interactivo en 3D | [Carpeta](modulos/epic-life) · [Descargar ZIP](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/epic-life.zip) |
 | [Foro Educativo](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/foro-educativo/) | Home · Especialidad en Indicadores Macroeconómicos de Coyuntura 2027 | [Carpeta](modulos/foro-educativo) · [Descargar ZIP](https://alexisfloresmide.github.io/biblioteca-web-mide/descargas/foro-educativo.zip) |

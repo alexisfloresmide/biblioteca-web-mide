@@ -31,6 +31,19 @@ export const libraryPages: readonly LibraryPage[] = [
     ],
   },
   {
+    slug: '404',
+    title: '404 · Página no encontrada',
+    href: '/secciones/404/',
+    modules: [
+      {
+        slug: '404',
+        title: 'Pilón interactivo en 3D',
+        folderUrl: repository + '/tree/main/modulos/404',
+        downloadUrl: publicAssetPath('/descargas/404.zip'),
+      },
+    ],
+  },
+  {
     slug: 'dia-nu',
     title: 'Día Nu en el MIDE',
     href: '/secciones/dia-nu/',
