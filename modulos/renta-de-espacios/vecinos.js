@@ -229,12 +229,14 @@ export function vecinos(escena,detalle){
   }
 
   // Cantera con rejería en planta baja y balcones sobre la arcada.
-  const centro=26.05,ancho=11.9
+  // Los predios ponientes se encadenan desde el lindero del MIDE.
+  const lindero=14.4,ancho=11.9,centro=ancho/2
+  orientar(lindero,-.4)
   moldura(centro,-.36,ancho,13.94,0,0xaaa399,-18,0,.58)
   for(const y of [4.35,8.38,13.2])cornisa(centro,y,ancho)
-  for(let i=0;i<42;i++)moldura(20.225+.284*i,13.073,.124,.13,.229,piedra)
+  for(let i=0;i<42;i++)moldura(.125+.284*i,13.073,.124,.13,.229,piedra)
   for(let i=0;i<4;i++){
-    const x=20.1+(i+.5)*ancho/4
+    const x=(i+.5)*ancho/4
     arco(x,.08,1,2.86,.25)
     for(let j=-6;j<=6;j++){
       const dx=j*.15
@@ -249,7 +251,7 @@ export function vecinos(escena,detalle){
     balcon(x,9.11,2.08)
   }
   for(let j=0;j<=4;j++){
-    const x=20.27+j*(ancho-.34)/4
+    const x=.17+j*(ancho-.34)/4
     for(const y of [4.73,8.76]){
       moldura(x,y,.29,3.65,.16,piedra)
       for(const k of [-1,1])moldura(x+k*.105,y,.043,3.4,.181,clara)
@@ -258,39 +260,42 @@ export function vecinos(escena,detalle){
   }
 
   // Local crema con toldo oscuro.
-  moldura(36,-.36,8,12.75,0,0xdbc196,-17,5,.69)
-  for(const y of [3.97,11.98])cornisa(36,y,8)
+  orientar(lindero+ancho,-.4)
+  moldura(4,-.36,8,12.75,0,0xdbc196,-17,5,.69)
+  for(const y of [3.97,11.98])cornisa(4,y,8)
   for(let j=0;j<3;j++){
-    const x=33.42+j*2.58
+    const x=1.42+j*2.58
     vano(x,.075,1.99,3.31,0x55463b)
     for(const y of [4.92,8.57])vano(x,y,1.42,2.52,0x343635)
   }
-  toldo(36,3.15,7.84,0x343230)
+  toldo(4,3.15,7.84,0x343230)
 
   // Portal de cantera sobre tezontle y perfil de la cúpula.
-  moldura(50,-.36,20,12.8,0,0x864f45,-23,4,.8)
-  cornisa(50,12.06,20)
-  arco(47,.07,2.14,4.16,.48)
+  const templo=lindero+ancho+8
+  orientar(templo,-.4)
+  moldura(10,-.36,20,12.8,0,0x864f45,-23,4,.8)
+  cornisa(10,12.06,20)
+  arco(7,.07,2.14,4.16,.48)
   for(const k of [-1,1]){
-    panel(47+k*1.066,.07,2.112,4.16,.12,0x4a3724,.42,3)
-    for(let j=0;j<4;j++)panel(47+k*(.263+j*.544),.182,.42,3.85,.143,0x6c4633,.46,3)
+    panel(7+k*1.066,.07,2.112,4.16,.12,0x4a3724,.42,3)
+    for(let j=0;j<4;j++)panel(7+k*(.263+j*.544),.182,.42,3.85,.143,0x6c4633,.46,3)
   }
-  for(const x of [41.95,52.26,55.32,58.37]){
+  for(const x of [1.95,12.26,15.32,18.37]){
     vano(x,6.31,1.19,2.46,0x655543)
     arco(x,.35,.88,2.85,.23)
   }
   for(const k of [-1,1]){
-    moldura(47+k*2.97,0,.64,7.35,.46,piedra)
-    moldura(47+k*2.97,6.85,.91,.5,.64,clara)
-    moldura(47+k*2.97,0,.92,1.15,.57,gris)
+    moldura(7+k*2.97,0,.64,7.35,.46,piedra)
+    moldura(7+k*2.97,6.85,.91,.5,.64,clara)
+    moldura(7+k*2.97,0,.92,1.15,.57,gris)
   }
-  cornisa(47,7.35,7.2,.7)
-  arco(47,8.27,.85,1.27,.32)
+  cornisa(7,7.35,7.2,.7)
+  arco(7,8.27,.85,1.27,.32)
   const perfil=[[4,12],[4,14.35],[4.22,14.48],[4.22,14.65],[4,14.78],
     [3.88,15.52],[3.43,16.8],[2.65,17.76],[1.66,18.44],[.72,18.74],
     [.68,19.85],[.81,19.95],[.55,20.31],[.09,20.62]]
   for(let i=0;i<24;i++){
-    const v=(k,j)=>[48+Math.cos(k*Math.PI/12)*perfil[j][0],perfil[j][1],-7+Math.sin(k*Math.PI/12)*perfil[j][0]]
+    const v=(k,j)=>[8+Math.cos(k*Math.PI/12)*perfil[j][0],perfil[j][1],-7+Math.sin(k*Math.PI/12)*perfil[j][0]]
     for(let j=1;j<perfil.length;j++){
       const color=j<=4||j===10||j===11?piedra:i%3===0?0x94503a:0xbc694a
       cara([v(i+1,j-1),v(i,j-1),v(i,j),v(i+1,j)],color,.77+.23*Math.sin(i*Math.PI/12))
@@ -298,7 +303,7 @@ export function vecinos(escena,detalle){
   }
 
   // Frente sobre Bolívar y vuelta de la esquina hacia Tacuba.
-  orientar(-29,0,0,-1)
+  orientar(-44,0,0,-1)
   moldura(13.5,-.36,27,15.41,0,0xd2c9b7,-12)
   function locales(n){
     const w=n*3
@@ -314,7 +319,7 @@ export function vecinos(escena,detalle){
     }
   }
   locales(9)
-  orientar(-41,0)
+  orientar(-56,0)
   locales(4)
 
 
@@ -368,14 +373,14 @@ export function vecinos(escena,detalle){
 
   // Los corredores se prolongan hacia el punto de fuga de cada calle.
   // Al norte se respetan los vanos de los toldos instalados en calle.js.
-  manzana(-14.14,-104,0,1,[[6,3,0],[6,4,1],[5,3,2],[4,4,3],[4,3,4]],3.126)
-  manzana(-29.05,-27,0,-1,[[4,3,2],[5,4,4],[4,3,5],[6,4,0],[5,3,6]])
-  manzana(60,-.41,1,0,[[4,3,3],[5,4,6],[6,3,2]])
-  manzana(-66.4,-.03,1,0,[[5,4,2],[3,3,5]],3.171)
-  manzana(105.26,15.3,-1,0,[[4,3,5],[5,4,2],[6,3,1],[6,3,4],[5,4,1],[3,3,5],[4,4,2]],3.32)
-  manzana(-4.3,15.3,0,1,[[4,4,2],[4,3,0]],3.32)
-  manzana(-29,15.3,-1,0,[[4,3,4],[4,4,3]],3.32)
-  manzana(-29,41.86,0,-1,[[4,4,3],[4,3,4]],3.32)
+  manzana(-29.57,-144,0,1,[[6,3,0],[6,4,1],[5,3,2],[4,4,3],[4,3,4]],(144-65.86)/25)
+  manzana(-44.05,-27,0,-1,[[4,3,2],[5,4,4],[4,3,5],[6,4,0],[5,3,6]])
+  manzana(templo+20,-.41,1,0,[[4,3,3],[5,4,6],[6,3,2]])
+  manzana(-81.4,-.03,1,0,[[5,4,2],[3,3,5]],3.175)
+  manzana(106.86,15.3,-1,0,[[4,3,5],[5,4,2],[6,3,1],[6,3,4],[5,4,1],[3,3,5],[4,4,2],[5,3,0]],3.32)
+  manzana(-19.3,15.3,0,1,[[4,4,2],[4,3,0]],3.32)
+  manzana(-44,15.3,-1,0,[[4,3,4],[4,4,3]],3.32)
+  manzana(-44,41.86,0,-1,[[4,4,3],[4,3,4]],3.32)
   // Siluetas a contraluz. Continúan los costados, sin una pared transversal
   // al final de la escena, hasta perderse por completo en la bruma.
   function horizonte(x,z,u,v){
@@ -388,10 +393,10 @@ export function vecinos(escena,detalle){
       for(let j=0;j<4;j++)for(let m=0;m<3;m++)panel(k*14+j*3.5+1.75,h-3.2-3.24*m,1.5,2.15,-.37,hierro,.64,3)
     }
   }
-  horizonte(-14.14,-188,0,1)
-  horizonte(-29.05,-103.56,0,-1)
-  horizonte(104.66,-.41,1,0)
-  horizonte(189.26,15.3,-1,0)
+  horizonte(-29.57,-228,0,1)
+  horizonte(-44.05,-103.56,0,-1)
+  horizonte(templo+20+15*3.19,-.41,1,0)
+  horizonte(190.86,15.3,-1,0)
   // Última cuadra. Entre azoteas queda una franja estrecha a contraluz.
   // Asoman detrás del punto de fuga las siluetas de los inmuebles lejanos.
   function lejania(x,z,u,v){
@@ -406,31 +411,32 @@ export function vecinos(escena,detalle){
     }
     cara([[-20,-.185,0],[20,-.185,0],[20,-.185,-70],[-20,-.185,-70]],gris)
   }
-  lejania(-21,-190,1,0)
+  lejania(-36,-190,1,0)
   lejania(191,7,0,1)
   // Retornos de las medianeras. La calle pasa por delante de estos volúmenes.
-  orientar(-14.15,-25.91)
+  orientar(-29.57,-65.86)
   moldura(15.4,0,30.8,11.57,0,0x9f9083,-3.21)
   orientar(0,0)
   // Extensión de banquetas y calzada tras el límite de los adoquines del museo.
   function suelo(x1,x2,z1,z2,y,color){
     cara([[x1,y,z1],[x1,y,z2],[x2,y,z2],[x2,y,z1]],color,.75,.93,0)
   }
-  suelo(-30,-13,-190,-55.97,-.184,0x635f5c)
+  suelo(-45,-28,-190,-75.97,-.184,0x635f5c)
+  suelo(-81.4,-57.98,-1,16,-.184,0x635f5c)
   suelo(57.98,191,-1,16,-.184,0x635f5c)
-  suelo(-29,-26.22,-186,-34.79,0,gris)
-  suelo(-17.36,-14.18,-186,-42.2,0,gris)
+  suelo(-44.05,-41.22,-186,-74.79,0,gris)
+  suelo(-32.395,-29.57,-186,-82.2,0,gris)
   suelo(56.1,185,-.45,2.86,0,gris)
   suelo(46.91,185,10.75,15.42,0,gris)
   panel(120.55,-.18,128.9,.18,2.86,gris)
   panel(115.95,-.18,138.08,.18,10.75,gris)
-  orientar(-26.22,-34.78,0,-1)
-  panel(75.6,-.18,151.2,.18,0,gris)
-  orientar(-17.36,-42.19,0,-1)
-  panel(71.9,-.18,143.8,.18,0,gris)
+  orientar(-41.22,-74.79,0,-1)
+  panel(55.605,-.18,111.21,.18,0,gris)
+  orientar(-32.395,-82.2,0,-1)
+  panel(51.9,-.18,103.8,.18,0,gris)
   // Continuidad de los bordes de la calzada.
   orientar(0,0)
-  for(const x of [-25.86,-17.8])cara([[x,-.165,-31.1],[x,-.165,-142],[x+.069,-.165,-142],[x+.069,-.165,-31.1]],0xb69755,.73,1,3)
+  for(const x of [-40.86,-32.8])cara([[x-.035,-.165,-72.5],[x-.035,-.165,-142],[x+.035,-.165,-142],[x+.035,-.165,-72.5]],0xb69755,.73,1,3)
   for(const z of [3.38,10.48])cara([[55.38,-.165,z],[55.38,-.165,z+.067],[148,-.165,z+.067],[148,-.165,z]],0xb69755,.73,1,3)
 
   // Faroles de fundición al fondo. El recorte de cada brazo se conserva
@@ -456,7 +462,9 @@ export function vecinos(escena,detalle){
   }
   for(const k of [-1,1]){
     for(let j=0;j<6;j++){
-      farola(-21.79+4.85*k,-31.8-j*14.95,-k,1,0)
+      // La banqueta angosta junto al MIDE queda libre hasta la colindancia.
+      const z=-31.8-j*14.95
+      if(k<0||z< -65.86)farola(-36.79+4.85*k,z,-k,1,0)
       farola(38.5+j*14.86,6.82+4.61*k,-k,0,1)
     }
   }
@@ -490,7 +498,7 @@ export function vecinos(escena,detalle){
           gl_FragColor.rgb=mix(gl_FragColor.rgb,bruma,aire*(.86+.074*distancia));
           gl_FragColor.rgb+=vec3(.149,.097,.061)*smoothstep(146.,275.,vFogDepth);
           // Igualar la bruma del suelo del GLB en las dos juntas lejanas.
-          float costura=min(abs(calleP.z+56.),abs(calleP.x-58.));
+          float costura=min(abs(calleP.z+76.),abs(abs(calleP.x)-58.));
           if(calleP.y<-.17)gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,
             (1.-smoothstep(0.,19.,costura))*smoothstep(fogNear,fogFar,vFogDepth)*.72);
         #endif

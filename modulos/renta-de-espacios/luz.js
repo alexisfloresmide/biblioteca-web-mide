@@ -86,7 +86,7 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
     sombra.bias=-.0002
     Object.assign(sombra.camera,{left:-21,right:21,bottom:-20,top:22,near:.5,far:62})
     if(exterior){
-      Object.assign(sombra.camera,{left:-28,right:26,bottom:-16,top:24,near:.1,far:78})
+      Object.assign(sombra.camera,{left:-45,right:21,bottom:-16,top:33,near:.1,far:96})
       sombra.normalBias=.014
       sombra.bias=-.00011
     }

@@ -5,10 +5,10 @@ import * as THREE from 'three'
 function oclusion(accesorios){
   const w=1024,h=512,datos=new Uint8Array(w*h).fill(255)
   for(const [x,z,r,peso] of accesorios){
-    const u=(x+36)*10,v=(z+34)*10,d=r*10
-    for(let j=Math.max(0,Math.floor(v-d));j<=Math.min(h-1,v+d);j++){
+    const u=(x+51)*10,v=(z+82)*5,d=r*10
+    for(let j=Math.max(0,Math.floor(v-d/2));j<=Math.min(h-1,v+d/2);j++){
       for(let i=Math.max(0,Math.floor(u-d));i<=Math.min(w-1,u+d);i++){
-        const a=(i+.5-u)/d,b=(j+.5-v)/d
+        const a=(i+.5-u)/d,b=(j+.5-v)*2/d
         const t=Math.max(0,1-Math.sqrt(a*a+b*b))
         datos[j*w+i]*=Math.max(0,1-peso*t*t)
       }
@@ -52,7 +52,7 @@ const cantera=`
   vec2 st=canto?vec2(ejeCalle.x>.5?sitio.z:sitio.x,sitio.y+.28):plano;
   vec2 p=st*vec2(1.43,1.95);
   vec3 grano=texture2D(granoCalle,p*.35).rgb;
-  float contacto=texture2D(contactoCalle,(plano+vec2(36.,34.))*vec2(10./1024.,10./512.)).r;
+  float contacto=texture2D(contactoCalle,(plano+vec2(51.,82.))*(10./1024.)).r;
   // En el canto, la veta de las piezas de la guarnición continúa hasta el pavimento.
   vec2 uv=canto?vec2(ejeCalle.x>.5?plano.y*1.95:plano.x*1.43,.5):p;
   vec2 derivada=clamp(fwidth(uv),vec2(.004),vec2(.35));
@@ -198,45 +198,46 @@ export function equiparCalle(escena,logo,detalle){
   function guarnicion(x0,x1,z0,z1){
     repetir(firme,0x999184,(x1+x0)/2,-.085,(z1+z0)/2,x1-x0,.188,z1-z0)
   }
-  banqueta(21.5,56.1,-.48,2.68)
-  guarnicion(21.5,56.1,2.68,2.86)
-  banqueta(-55.4,-26.4,-.03,2.68)
-  guarnicion(-55.4,-26.4,2.68,2.86)
-  banqueta(-28.995,-26.4,-34.79,-.03)
-  guarnicion(-26.4,-26.22,-34.79,2.86)
-  banqueta(-17.18,-14.395,-42.2,-25.86)
-  guarnicion(-17.36,-17.18,-42.2,-25.86)
-  banqueta(-9.57,46.91,10.93,15.37)
-  guarnicion(-9.75,46.91,10.75,10.93)
-  guarnicion(-9.75,-9.57,10.93,15.37)
-  banqueta(-55.72,-26.66,10.93,15.37)
-  guarnicion(-55.72,-26.48,10.75,10.93)
-  guarnicion(-26.66,-26.48,10.93,15.37)
+  // Las dos rampas del GLB desembocan a nivel de banqueta en los linderos.
+  banqueta(14.4,56.1,-.48,2.68)
+  guarnicion(14.4,56.1,2.68,2.86)
+  banqueta(-81.4,-41.4,-.03,2.68)
+  guarnicion(-81.4,-41.4,2.68,2.86)
+  banqueta(-44.05,-41.4,-74.79,-.03)
+  guarnicion(-41.4,-41.22,-74.79,2.86)
+  banqueta(-32.215,-29.57,-82.2,-65.86)
+  guarnicion(-32.395,-32.215,-82.2,-65.86)
+  banqueta(-24.57,46.91,10.93,15.37)
+  guarnicion(-24.75,46.91,10.75,10.93)
+  guarnicion(-24.75,-24.57,10.93,15.37)
+  banqueta(-70.72,-41.66,10.93,15.37)
+  guarnicion(-70.72,-41.48,10.75,10.93)
+  guarnicion(-41.66,-41.48,10.93,15.37)
   const pintar=(x,z,w,l,color=0xc7c3b8)=>repetir(franja,color,x,-.153,z,w,l,1,0,-Math.PI/2)
-  for(const [x,z,w,l] of [[19.04,3.38,72.66,.068],[-40.9,3.38,28.9,.068],[-17.8,-16.67,.07,31.67],[-25.86,-16.67,.07,31.67],[18.1,10.48,56,.068]]){
+  for(const [x,z,w,l] of [[11.54,3.38,87.66,.068],[-55.9,3.38,28.9,.068],[-32.8,-36.67,.07,71.66],[-40.86,-36.67,.07,71.66],[15.24,10.48,80.28,.068]]){
     pintar(x,z,w,l,0xd2a438)
   }
   for(let i=0;i<9;i++){
-    pintar(-18.13-i*.916,1.45,.52,2.32)
-    pintar(-15.49,3.84+.77*i,2.56,.405)
-    pintar(-27.83,3.84+.77*i,2.22,.405)
+    pintar(-33.13-i*.916,1.45,.52,2.32)
+    pintar(-30.49,3.84+.77*i,2.56,.405)
+    pintar(-42.83,3.84+.77*i,2.22,.405)
   }
 
   // Coladeras entre la acera y la línea de pintura, por debajo del nivel
   // del peatón. Tapas de registro y tierra en los alcorques.
-  for(const x of [-11.8,-3.1,3.46,16.3,25.55]){
+  for(const x of [-26.8,-18.1,-11.8,-3.1,3.46,16.3,25.55]){
     bloque(0x161618,x,-.16,3.129,.59,.025,.32)
     for(let i=0;i<10;i++)bloque(0x4c4945,x-.248+i*.055,-.141,3.129,.023,.016,.27)
     for(const k of [-1,1])bloque(acero,x,-.14,3.129+k*.148,.582,.018,.024)
   }
-  for(const [x,z] of [[-10.47,1.3],[2.62,1.62],[-8.5,11.93],[3.4,11.92],[-27.28,.53]]){
+  for(const [x,z] of [[-23.5,11.93],[3.4,11.92],[-42.28,.53]]){
     bloque(acero,x,.006,z,.63,.016,.483)
     bloque(0x635f56,x,.018,z,.58,.01,.438)
     for(let i=0;i<5;i++)bloque(acero,x-.206+.103*i,.025,z,.066,.006,.012)
     sombras.push([x,z,.69,.34])
   }
-  for(const [x,z] of [[-5.15,11.93],[4.7,11.99],[14.67,12.16],[-28.7,12],[18.92,1.87],[27.8,2.1],
-    [-27.55,2],[-27.52,-12.5],[-26.98,-31.1],[-16.14,-22.8]]){
+  for(const [x,z] of [[-5.15,11.93],[4.7,11.99],[14.67,12.16],[-43.7,12],[18.92,1.87],[27.8,2.1],
+    [-42.55,2],[-42.52,-12.5],[-42.18,-31.1],[-42.6,-42],[-42.49,-56.8],[-30.9,-71.3]]){
     sombras.push([x,z,2.82,.78])
     bloque(0x352b23,x,.002,z,1.31,.014,1.31)
     for(const k of [-1,1]){
@@ -250,12 +251,15 @@ export function equiparCalle(escena,logo,detalle){
     }
   }
   for(let i=0;i<13;i++){
-    bolardo(-26.62,1.39-i*2.1)
-    if(i!==4)bolardo(21.34+1.62*i,2.42)
-    if(i!==7)bolardo(-9.32+i*1.58,11.12)
+    bolardo(-41.62,1.39-i*2.1)
+    if(i!==4)bolardo(15.64+1.62*i,2.42)
+    if(i!==7)bolardo(-24.32+i*1.58,11.12)
   }
-  for(const [x,z,signo] of [[7.62,1.92,-1],[17.41,2.03,1],[31.5,2.09,-1],[-16.1,-7.93,-1],[-16.12,-20.37,-1],[-26.79,-2.1,1],[-26.85,-17.13,1],[-3.65,11.42,1],[1.72,11.37,-1],[-27.1,11.34,1]])farol(x,z,signo)
-  for(const [x,z] of [[-26.63,2.34],[-17.02,-1.97]]){
+  for(const [x,z,signo] of [[-16.35,2.51,-1],[17.41,2.03,1],[31.5,2.09,-1],
+    [-41.79,-2.1,1],[-41.85,-17.13,1],[-3.65,11.42,1],[1.72,11.37,-1],[-42.1,11.34,1]])farol(x,z,signo)
+  // El semáforo queda en la esquina opuesta, fuera de la rampa del museo.
+  {
+    const x=-41.63,z=2.34
     sombras.push([x,z,.76,.85])
     fuste(x,z,2.1,.084,4.2)
     fuste(x,z,.57,.126,1.16)
@@ -266,23 +270,24 @@ export function equiparCalle(escena,logo,detalle){
     }
   }
   for(let i=0;i<7;i++)for(const este of [true,false]){
-    const x=este?-30.56-i*3.32:-2.66+i*3.32,tono=este?0x2b5443:0x783631
+    const x=este?-45.56-i*3.32:-17.66+i*3.32,tono=este?0x2b5443:0x783631
     bloque(tono,x,3.14,14.44,3.2,.07,1.56,0,-.41)
     bloque(tono,x,2.75,13.72,3.2,.225,.055)
   }
-  // Las chapas se apoyan sobre el ochavo, con un canto bajo el esmalte.
-  bloque(0x252846,-13.94,2.84,.078,.712,.269,.18)
-  bloque(0x252846,-14.683,2.84,-.765,.226,.269,.712)
-  // Caballete de acceso del lado izquierdo del portón.
-  const x=-2.16
+  // Las piezas del museo comparten el desnivel con respecto a la calle.
+  const nivel=-.68
+  bloque(0x252846,-28.94,nivel+2.84,.078,.712,.269,.18)
+  bloque(0x252846,-29.683,nivel+2.84,-.765,.226,.269,.712)
+  // Caballete a la derecha del portón, con la flecha hacia la entrada.
+  const x=2.16
   for(const lado of [-1,1]){
     const pie=x+lado*.238
-    bloque(hierro,pie,.69,.888,.031,1.408,.034,0,-.11)
-    bloque(hierro,pie,.69,.641,.031,1.408,.034,0,.24)
-    repetir(poste,laton,pie,1.339,.81,.026,.06,.026,Math.PI/2)
+    bloque(hierro,pie,nivel+.69,.888,.031,1.408,.034,0,-.11)
+    bloque(hierro,pie,nivel+.69,.641,.031,1.408,.034,0,.24)
+    repetir(poste,laton,pie,nivel+1.339,.81,.026,.06,.026,Math.PI/2)
   }
-  bloque(0x638e22,x,.736,.895,.47,1.317,.06,0,-.11)
-  bloque(hierro,x,.113,.497,.45,.026,.031)
+  bloque(0x638e22,x,nivel+.736,.895,.47,1.317,.06,0,-.11)
+  bloque(hierro,x,nivel+.113,.497,.45,.026,.031)
 
   // El perfil de cada pináculo continúa la base ya tallada en el GLB.
   // Los caños salen desde el pretil, con una pequeña caída hacia la calle.
@@ -291,29 +296,29 @@ export function equiparCalle(escena,logo,detalle){
     [.246,.284],[.189,.325],[.068,.392],[.059,.509],[.094,.536],[0,.626]
   ],4)
   function pretil(x,z,lateral){
-    fuste(x,z,12.88,1,1,0x806e58,remate)
+    fuste(x,z,nivel+12.88,1,1,0x806e58,remate)
     const arcilla=0xae9980
     if(lateral){
-      bloque(arcilla,x-.515,12.22,z,1.07,.119,.174,.113)
-      bloque(0x695948,x-1.052,12.16,z,.031,.14,.191,.113)
+      bloque(arcilla,x-.515,nivel+12.22,z,1.07,.119,.174,.113)
+      bloque(0x695948,x-1.052,nivel+12.16,z,.031,.14,.191,.113)
     }else{
-      bloque(arcilla,x,12.22,z+.515,.174,.119,1.07,0,.113)
-      bloque(0x695948,x,12.16,z+1.052,.191,.14,.031,0,.113)
+      bloque(arcilla,x,nivel+12.22,z+.515,.174,.119,1.07,0,.113)
+      bloque(0x695948,x,nivel+12.16,z+1.052,.191,.14,.031,0,.113)
     }
   }
-  for(let i=0;i<8;i++)pretil(19.18-i*4.27,.012,false)
-  pretil(-13.61,.012,false)
-  for(let i=0;i<6;i++)pretil(-14.57,-1.37-i*4.27,true)
+  for(let i=0;i<10;i++)pretil(13.48-i*4.27,.012,false)
+  pretil(-28.61,.012,false)
+  for(let i=0;i<16;i++)pretil(-29.57,-1.37-i*4.27,true)
 
   // Herrajes anclados a la fachada de Bolívar.
-  bloque(hierro,-14.625,6.45,-11.23,.042,2.23,.113)
-  bloque(hierro,-14.629,7.1,-11.23,.043,.112,1.48)
-  for(const y of [5.5,6.9,7.45])bloque(acero,-14.61,y,-11.23,.21,.065,.185)
-  brazo(-14.39,12.54,-2.64,-14.86,13.36,.035)
-  brazo(-14.87,13.31,-2.85,-14.87,13.31,.026,-2.43)
+  bloque(hierro,-29.625,nivel+6.45,-11.23,.042,2.23,.113)
+  bloque(hierro,-29.629,nivel+7.1,-11.23,.043,.112,1.48)
+  for(const y of [5.5,6.9,7.45])bloque(acero,-29.61,nivel+y,-11.23,.21,.065,.185)
+  brazo(-29.39,nivel+12.54,-2.64,-29.86,nivel+13.36,.035)
+  brazo(-29.87,nivel+13.31,-2.85,-29.87,nivel+13.31,.026,-2.43)
   for(const i of [-1,1]){
     // Cableado suspendido entre ambos lados de la calle.
-    const tramo=t=>[-14.87-14.33*t,13.31+.67*t-3.08*t*(1-t),-2.64-.78*t+i*.16]
+    const tramo=t=>[-29.87-14.33*t,13.31+.67*t+(nivel-3.08*t)*(1-t),-2.64-.78*t+i*.16]
     for(let j=0;j<14;j++){
       const [x,y,z]=tramo((j+1)/14)
       brazo(...tramo(j/14),x,y,.0105,z)
@@ -359,8 +364,8 @@ export function equiparCalle(escena,logo,detalle){
   ctx.fillStyle=ctx.strokeStyle='#fff'
   ctx.fillText('Entrada',424,170)
   ctx.beginPath()
-  ctx.moveTo(363,85);ctx.lineTo(475,85);ctx.lineTo(434,44)
-  ctx.moveTo(475,85);ctx.lineTo(434,126)
+  ctx.moveTo(475,85);ctx.lineTo(363,85);ctx.lineTo(404,44)
+  ctx.moveTo(363,85);ctx.lineTo(404,126)
   ctx.lineWidth=12
   ctx.stroke()
   const mapa=new THREE.CanvasTexture(rotulos)
@@ -378,7 +383,7 @@ export function equiparCalle(escena,logo,detalle){
     escena.add(objeto)
     return objeto
   }
-  placa(-13.94,2.84,.172,.702,.259,0,1,1,329,122)
-  placa(-14.801,2.84,-.765,.702,.259,-Math.PI/2,1,129,329,122)
-  placa(x,.74,.928,.448,1.3,0,339,2,171,501).rotation.x=-.11
+  placa(-28.94,nivel+2.84,.172,.702,.259,0,1,1,329,122)
+  placa(-29.801,nivel+2.84,-.765,.702,.259,-Math.PI/2,1,129,329,122)
+  placa(x,nivel+.74,.928,.448,1.3,0,339,2,171,501).rotation.x=-.11
 }

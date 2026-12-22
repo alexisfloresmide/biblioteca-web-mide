@@ -17,8 +17,8 @@ export function reflejarCalle(renderer,escena,modelo,uniforme){
     renderer.setRenderTarget(atlas)
     renderer.clear()
     for(let i=0;i<2;i++){
-      cam.position.set(i?-14.6:0,10,i?-8:0)
-      cam.lookAt(i?-30:0,10,i?-8:14)
+      cam.position.set(i?-29.6:0,10,i?-30:0)
+      cam.lookAt(i?-45:0,10,i?-30:14)
       atlas.viewport.set(0,i*alto,ancho,alto)
       renderer.setRenderTarget(atlas)
       renderer.render(escena,cam)
@@ -36,7 +36,7 @@ export function reflejarCalle(renderer,escena,modelo,uniforme){
 export function acabados(loader){
   // Una descarga fallida sólo elimina esa capa de detalle de la fachada.
   function capa(archivo,neutro){
-    return loader.loadAsync('assets/'+archivo+'.webp').catch(()=>{
+    return loader.loadAsync('assets/'+archivo+'.webp'+(archivo==='fachada-ambiente'?'?v=12':'')).catch(()=>{
       const pixel=new THREE.DataTexture(new Uint8Array([neutro]),1,1,THREE.RedFormat)
       pixel.needsUpdate=true
       return pixel
@@ -55,16 +55,16 @@ export function acabados(loader){
 const cabecera=`
   uniform sampler2D frenteCalle,ambiente,piedra;
 
-  // Dos alzados a 56 texeles por metro. El plano de la puerta móvil y
+  // Dos alzados a 48 texeles por metro. El plano de la puerta móvil y
   // el interior del zaguán reciben sus sombras de la luz en tiempo real.
   float oclusionMuro(vec3 p,vec3 cara){
-    bool lateral=p.x< -14.12 && cara.x>.65;
-    vec2 uv=lateral?vec2(p.z+26.,p.y+.25):vec2(p.x+15.,p.y+.25);
-    float nv=lateral?-p.x-14.57:p.z;
+    bool lateral=p.x< -29.12 && cara.x>.65;
+    vec2 uv=lateral?vec2(p.z+66.,p.y+.25):vec2(p.x+30.,p.y+.25);
+    float nv=lateral?-p.x-29.57:p.z;
     float registro=smoothstep(-.45,-.20,nv)*(1.-smoothstep(.52,.94,nv));
     registro*=smoothstep(.1,.55,lateral?cara.x:cara.z);
-    vec2 pixel=vec2(16.,lateral?8.:808.)+56.*uv;
-    return mix(1.,texture2D(ambiente,pixel/vec2(2048.,1600.)).r,registro);
+    vec2 pixel=vec2(16.,lateral?8.:696.)+48.*uv;
+    return mix(1.,texture2D(ambiente,pixel/vec2(3264.,1376.)).r,registro);
   }
 
   // Poros del tezontle y la cantera medidos en dos franjas de la misma foto.
@@ -90,21 +90,21 @@ const cabecera=`
   }
   float contactoPiso(vec2 p){
     float borde=1.-smoothstep(-.04,.69,p.y);
-    if(p.y<0.)borde=1.-smoothstep(14.5,15.41,-p.x);
-    float poste=sombraBase(p,vec2(-7.65,1.942))+sombraBase(p,vec2(7.62,1.92))+
-      sombraBase(p,vec2(17.41,2.03))+sombraBase(p,vec2(-16.1,-7.93))+sombraBase(p,vec2(-16.12,-20.37));
-    vec2 esquina=p-vec2(-15.04,.024);
-    float bolardos=1.-smoothstep(.0,.42,abs(length(esquina)-1.62));
-    float atril=sombraBase(p,vec2(-2.16,.9));
-    return 1.-min(.76,.53*borde+.66*poste+.28*bolardos+.46*atril);
+    if(p.y<0.)borde=1.-smoothstep(29.5,30.41,-p.x);
+    float poste=sombraBase(p,vec2(-16.35,2.51))+sombraBase(p,vec2(8.15,2.51));
+    float bolardos=sombraBase(p,vec2(-30.48,2.35))+sombraBase(p,vec2(-31.65,2.35))
+      +sombraBase(p,vec2(-31.65,1.17));
+    float murete=p.y<0.?abs(p.x+31.85):abs(p.y-1.94);
+    float atril=sombraBase(p,vec2(2.16,.9));
+    return 1.-min(.76,.53*borde+.66*poste+.63*bolardos+.46*atril+.27*(1.-smoothstep(.0,.29,murete)));
   }
 
   // Cada vidrio toma su reflejo del lado de calle que le corresponde.
   vec3 escaparate(vec3 sitio,vec3 reflejo,float ondulacion){
-    bool este=reflejo.x<0. && sitio.x< -14.22 && sitio.z<-.32;
-    float distancia=este?(-27.1-sitio.x)/min(-.06,reflejo.x):(13.63-sitio.z)/max(.06,reflejo.z);
+    bool este=reflejo.x<0. && sitio.x< -29.22 && sitio.z<-.32;
+    float distancia=este?(-42.1-sitio.x)/min(-.06,reflejo.x):(13.63-sitio.z)/max(.06,reflejo.z);
     vec3 hit=sitio+reflejo*distancia;
-    vec2 calle=vec2(este?hit.z+8.:hit.x,hit.y-10.);
+    vec2 calle=vec2(este?hit.z+30.:hit.x,hit.y-10.);
     vec2 q=vec2(.5,.5)+calle*vec2(-1./96.,1./24.)+ondulacion*vec2(.008,.02);
     float lejos=smoothstep(.42,.5,max(abs(q.x-.5),abs(q.y-.5)));
     q=clamp(q,.017,.983);

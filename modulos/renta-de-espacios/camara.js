@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {sobrePlano} from './planos.js?v=11'
+import {sobrePlano} from './planos.js?v=12'
 const {smoothstep:s,lerp:L,clamp}=THREE.MathUtils
 const grados=180/Math.PI
 
@@ -19,25 +19,32 @@ export const enlace={x:.56,z:18.83}
 
 export function calle(camara,w,h,t,giro){
   const movil=w<=h
-  const abre=s(t,-.04,1.1),entra=s(t,.86,1.98)
+  const abre=s(t,-.04,1.08),entra=s(t,1.095,1.973)
   // Al volver desde Bolívar, dirigir la mirada a lo largo de Tacuba
   // antes de centrar la puerta. La trayectoria de ida queda despejada.
-  const paseo=s(t,1.02,1.45)*(1-s(t,1.45,1.905))
+  const paseo=s(t,1.20,1.56)*(1-s(t,1.56,1.935))
+  const bolivar=s(t,1.01,1.24)*(1-s(t,1.24,1.52))
   const avance=clamp((t-1.97)/(umbral-1.97),0,1)
   // Salir del zaguán con velocidad para empalmar con el avance por el patio.
   const cruza=avance*avance*(2.43-1.43*avance)
-  const x=L(movil?1.85:.52,movil?-24.5:-25.2,abre)*(1-entra)
-  const y=L(movil?4.18:4.45,2.5,abre)-.69*entra
-  const z=L(L(movil?5.73:4.94,movil?25.3:21.5,abre),movil?6.15:5.15,entra)-(movil?13.25:12.25)*cruza
+  const tramo=abre*(1-entra)
+  const x=L(movil?1.85:.52,movil?-39.4:-40.1,abre)*(1-entra)
+  // Librar los toldos de la acera opuesta y pasar sobre el barandal de
+  // Tacuba. La cámara desciende al nivel del museo antes del zaguán.
+  const barandal=s(t,1.48,1.95)*(1-s(t,2.074,2.305))
+  const y=L(movil?4.18:4.45,4.93,abre)-3.12*entra+1.13*barandal
+  const curva=4*tramo*(1-tramo)*(movil?3.27:1.7)
+  const orilla=L(movil?22.1:20.4,9.25,s(t,.991,1.38))
+  const z=L(L(movil?5.73:4.94,orilla,abre),movil?6.15:5.15,entra)-curva*(1-s(t,1,1.385))-(movil?13.25:12.25)*cruza
   const centro=s(t,1.985,2.29)
   const cx=movil?L(.7,.5,abre):L(L(.735,.445,abre)+.218*entra,.5,centro)
-  const cy=movil?.407-.057*abre+.042*entra+.108*centro:L(.447,.5,abre)
+  const cy=movil?.407-.057*abre+.042*entra+.108*centro+.089*bolivar:L(.447,.5,abre)
   // En retrato también se ve el retorno de Bolívar. El objetivo vuelve a
   // su ángulo original antes de cruzar el zaguán.
   const esquina=movil?s(t,.4,.89)*(1-s(t,1.04,1.54))*(1-s(w/h,.46,.8)):0
-  const fov=movil?66+8*entra+7*paseo+16*esquina:clamp(83*h/w,36,69)+9*paseo
-  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)-(movil?12.85+.45*esquina:11.4)*abre*(1-entra)+(movil?6.85:7.8)*paseo,
-    6.16-.2*abre-3.65*entra-.5*centro,.5-.75*abre-10.5*cruza,giro*.32*(1-centro))
+  const fov=movil?66+8*entra+7*paseo+16*esquina+3*bolivar:clamp(83*h/w,36,69)+9*paseo+10*bolivar
+  toma(camara,w,h,fov,cx,cy,x,y,z,3.82*(1-abre)-(movil?28.2+.45*esquina:24.9)*tramo+(movil?7.9:9.3)*paseo-(movil?3.6:6.8)*bolivar,
+    6.16-.2*abre-3.65*entra-.5*centro+.16*barandal-1.07*bolivar,.5-.75*abre-4.7*tramo-6.85*bolivar-10.5*cruza,giro*.32*(1-centro))
 }
 
 // Al elevarse sobre la fuente, la cámara conserva el centro de los anillos.

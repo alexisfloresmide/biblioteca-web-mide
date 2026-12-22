@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
 import {optica} from './optica.js?v=8'
-import {iluminar} from './luz.js?v=8'
-import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=11'
-import {calle,edificio,enlace,umbral} from './camara.js?v=11'
+import {iluminar} from './luz.js?v=12'
+import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=12'
+import {calle,edificio,enlace,umbral} from './camara.js?v=12'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -58,11 +58,11 @@ export function iniciarVisor(canvas,repintar){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=8'):
+      const pieza=callejon?import('./fachada.js?v=12'):
         nombre==='claustro'?import('./montajes.js?v=7'):import('./sala.js?v=7')
       if(!callejon)planos??=cargarPlanos(repintar)
       const [{scene:modelo},modulo,fachada]=await Promise.all([
-        loader.loadAsync('assets/'+nombre+'.glb?v=7'),pieza,
+        loader.loadAsync('assets/'+nombre+'.glb?v='+(callejon?12:7)),pieza,
         callejon?pieza.then(m=>m.acabados(new THREE.TextureLoader())):null
       ])
       const escena=new THREE.Scene()

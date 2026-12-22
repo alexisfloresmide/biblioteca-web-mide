@@ -1,9 +1,10 @@
 import * as THREE from 'three'
+import {vitrinasMide} from './vitrinas.js?v=12'
 
-import {equiparCalle} from './calle.js?v=8'
-import {tacuba} from './tacuba.js?v=8'
+import {equiparCalle} from './calle.js?v=12'
+import {tacuba} from './tacuba.js?v=12'
 
-export {reflejarCalle,acabados} from './exterior.js?v=8'
+export {reflejarCalle,acabados} from './exterior.js?v=12'
 
 function vitrinas(modelo,logo){
   const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#eeca87','#226880'],['#323327','#e4e4cd']].map(([acento,fondo],i)=>{
@@ -47,21 +48,28 @@ function vitrinas(modelo,logo){
     map.anisotropy=4
     return new THREE.MeshStandardMaterial({name:"Vidrio · vitrina",map,roughness:.24,metalness:.17,color:0xf1f1ee})
   })
-  const frontal=[[-17.9,.81,.28,3.55],[-14,.70,.94,3.42],[-10.1,.82,.22,3.56],[-5.28,.81,1.01,3.47],
-    [5.35,.81,1.01,3.47],[9.77,.72,.88,3.47],[12.64,.75,.26,3.52]]
-  const lateral=[[2.01,.84,.16,3.60],[5.81,.77,.51,3.51],[9.19,.71,.66,3.47],[12.82,.77,.49,3.51],
-    [16.45,.75,.49,3.51],[20.08,.77,.49,3.51],[23.71,.74,.49,3.51]]
-  for(const [i,[x,b,y,h]] of [...frontal,...lateral].entries()){
-    if(i===1||i===3||i===9||i===12)continue
-    const cuadro=new THREE.Mesh(new THREE.PlaneGeometry(b*1.69,h-y-.3),materiales[i===6||i===7?3:(i+1)%3])
-    if(i<frontal.length)cuadro.position.set(-x,(h+y)/2,-.155)
-    else{
-      cuadro.position.set(-14.418,(h+y)/2,-x-.23)
-      cuadro.rotation.y=-Math.PI/2
-    }
-    cuadro.receiveShadow=true
-    modelo.add(cuadro)
-  }
+  // Una malla por diseño. La posición queda registrada al exportar cada
+  // hueco de Blender, sin duplicar las medidas ni pintar sobre las puertas.
+  materiales.forEach((material,indice)=>{
+    const puntos=[],uv=[],caras=[]
+    vitrinasMide.forEach(([x,y,z,ancho,alto,lateral],i)=>{
+      const esquina=lateral?z>-4:x< -26
+      if((esquina?3:(i*7+1)%3)!==indice)return
+      const k=puntos.length/3
+      for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
+        const d=(u-.5)*ancho
+        puntos.push(x+(lateral?0:d),y+(v-.5)*alto,z+(lateral?d:0))
+        uv.push(u,v)
+      }
+      caras.push(k,k+1,k+2,k+2,k+3,k)
+    })
+    const geometria=new THREE.BufferGeometry()
+    geometria.setAttribute('position',new THREE.Float32BufferAttribute(puntos,3))
+    geometria.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+    geometria.setIndex(caras)
+    geometria.computeVertexNormals()
+    modelo.add(new THREE.Mesh(geometria,material))
+  })
 }
 
 function texturaMarca(logo,placa=false){
@@ -101,8 +109,13 @@ export async function vestirFachada(modelo,patio,detalle,sol) {
   logo.src='assets/mide-blanco.svg'
   await logo.decode()
   modelo.updateMatrixWorld(true)
-  const cielo=tacuba(modelo.parent,detalle,sol)
-  equiparCalle(modelo.parent,logo,detalle)
+  // El zaguán y el patio conservan su cota. La calle y las banquetas
+  // vecinas se apoyan en los descansos superiores de las rampas.
+  const ciudad=new THREE.Group()
+  ciudad.position.y=.68
+  modelo.parent.add(ciudad)
+  const cielo=tacuba(modelo.parent,ciudad,detalle,sol)
+  equiparCalle(ciudad,logo,detalle)
   vitrinas(modelo,logo)
   const marca=texturaMarca(logo)
   modelo.traverse(m=>{
@@ -113,7 +126,9 @@ export async function vestirFachada(modelo,patio,detalle,sol) {
     const v=new THREE.Vector3()
     for(let i=0;i<posiciones.count;i++){
       v.fromBufferAttribute(posiciones,i).applyMatrix4(m.matrixWorld)
-      const distancia=v.x< -14.6?v.z+4.14:v.x< -9?v.x+11.205:v.x-Math.sign(v.x)*3.82
+      // Paños perpendiculares en los extremos y frontales en el portal.
+      const distancia=v.x< -29.57?v.x+30.39:
+        Math.abs(v.x)>10?.82-v.z:v.x+(v.x<0?2.62:-3.82)
       uv[i*2]=distancia/1.12+.5
       uv[i*2+1]=(v.y-4.62)/3.42
     }
@@ -121,6 +136,15 @@ export async function vestirFachada(modelo,patio,detalle,sol) {
     m.material.map=marca
     m.material.color.set(0xffffff)
     m.material.side=THREE.DoubleSide
+    // La lona tiene una impresión por cara. Al rodear la esquina el
+    // logotipo conserva la orientación de lectura en los dos sentidos.
+    m.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 impresion=vMapUv;
+        if(!gl_FrontFacing)impresion.x=1.-impresion.x;
+        diffuseColor*=texture2D(map,impresion);
+      `)
+    }
     m.material.needsUpdate=true
   })
   const placa=new THREE.Mesh(new THREE.PlaneGeometry(1.315,1.06),

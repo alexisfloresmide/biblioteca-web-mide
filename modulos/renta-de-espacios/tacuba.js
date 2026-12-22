@@ -1,14 +1,14 @@
 import * as THREE from 'three'
-import {vecinos} from './vecinos.js?v=8'
-import {arbolado} from './arbolado.js?v=8'
+import {vecinos} from './vecinos.js?v=12'
+import {arbolado} from './arbolado.js?v=12'
 
-export function tacuba(escena,detalle,sol){
+export function tacuba(escena,ciudad,detalle,sol){
   let semilla=1517
   const azar=()=>((semilla=Math.imul(1664525,semilla)+1013904223|0)>>>0)/4294967296
   escena.fog=new THREE.Fog(0xb1c5d6,36,121)
 
-  vecinos(escena,detalle)
-  arbolado(escena,azar,detalle,sol)
+  vecinos(ciudad,detalle)
+  arbolado(ciudad,azar,detalle,sol)
 
   // Un solo canal de ruido repetible. El mismo campo alimenta dos capas
   // a distinta altura y sólo se evalúa en los huecos entre árboles y azoteas.

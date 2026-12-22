@@ -1,5 +1,5 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js?v=11'
+import {etapas, fotos, espacios} from './espacios.js?v=12'
 import {dirigirTextos} from './titulos.js?v=7'
 
 const buscar = selector=>document.querySelector(selector)
@@ -254,7 +254,7 @@ function ir(n,directo=false){
   }
   const cursor={t:valor}
   const paso=Math.floor(Math.min(n,valor)+.04)
-  const duracion=[2.15,2.58,4.9,2.75,3.26,2.46,2.46,3.84,4.86,2.94,3.09,2.38,3.25][paso]||2.2
+  const duracion=[2.15,3.35,4.9,2.75,3.26,2.46,2.46,3.84,4.86,2.94,3.09,2.38,3.25][paso]||2.2
   navegacion=gsap.to(cursor,{t:n,duration:duracion*Math.max(.26,Math.abs(n-valor)),ease:'sine.inOut',
     onUpdate:()=>fotograma(cursor),onComplete:()=>{navegacion=null}})
 }
@@ -268,7 +268,7 @@ function pelicula(){
   if(valor>=ultimo-.02)ir(0,true)
   if(!intento)cargar()
   const cursor={t:valor}
-  const tiempos=[4.8,5.35,8.4,5.7,6.4,5.55,5.15,6.6,8.95,5.9,6.1,5.5,6.65]
+  const tiempos=[4.8,6.6,8.4,5.7,6.4,5.55,5.15,6.6,8.95,5.9,6.1,5.5,6.65]
   reproduccion=gsap.timeline({onComplete:()=>{reproduccion=null;actualizarBoton()}})
   for(let i=Math.floor(valor);i<ultimo;i++){
     const restante=Math.min(1,i+1-valor)
@@ -488,7 +488,7 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=11')
+    const {iniciarVisor}=await import('./visor.js?v=12')
     render=await iniciarVisor(lienzo,()=>pintar(valor))
     pintar(valor)
   } catch(error){respaldo(error)}
