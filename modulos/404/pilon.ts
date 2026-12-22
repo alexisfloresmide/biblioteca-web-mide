@@ -39,15 +39,14 @@ function estudio(modelo: Group) {
 
 export async function activarPilon(
   zona: HTMLElement,
-  boton: HTMLButtonElement,
   canvas: HTMLCanvasElement,
-  url: string,
+  datos: ArrayBuffer,
   signal: AbortSignal,
 ) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
   if (!gl || signal.aborted) return
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const { scene: modelo } = await loader.loadAsync(url)
+  const { scene: modelo } = await loader.parseAsync(datos, '')
   if (signal.aborted || gl.isContextLost()) return
 
   const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
@@ -80,6 +79,7 @@ export async function activarPilon(
     nariz.rotation.z = 0.22 * Math.sin(4 * Math.PI * u)
     canvas.style.transform = 'translateY(' + -11 * salto + '%)'
     renderer.render(escena, camara)
+    if (!zona.hasAttribute('data-3d')) zona.setAttribute('data-3d', '')
     if (u === 1) {
       inicio = null
       zona.removeAttribute('data-girando')
@@ -91,6 +91,7 @@ export async function activarPilon(
   }
   function ajustar() {
     const lado = Math.min(1080, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2.5)))
+    if (canvas.width === lado && canvas.height === lado) return
     renderer.setSize(lado, lado, false)
     solicitar()
   }
@@ -112,23 +113,14 @@ export async function activarPilon(
     inicio = performance.now()
     zona.setAttribute('data-girando', '')
     solicitar()
-    zona.querySelectorAll('.p404-moneda').forEach((moneda, i) => {
-      moneda.animate?.(
-        [{ transform: 'translateY(-18%) rotate(18deg)', offset: 0.4 }, { transform: 'none' }],
-        { duration: 650, delay: i * 80, easing: 'ease-in-out' },
-      )
-    })
   }
   const observador = new ResizeObserver(ajustar)
   observador.observe(canvas)
   ajustar()
-  zona.addEventListener('pointermove', mirar, { signal })
-  zona.addEventListener('pointerleave', volver, { signal })
-  boton.addEventListener('click', saltar, { signal })
+  solicitar()
   signal.addEventListener('abort', () => {
     observador.disconnect()
     cancelAnimationFrame(cuadro)
-    boton.hidden = true
     zona.removeAttribute('data-3d')
     zona.removeAttribute('data-girando')
     modelo.traverse((objeto) => {
@@ -139,7 +131,5 @@ export async function activarPilon(
     })
     renderer.dispose()
   })
-  renderer.render(escena, camara)
-  boton.hidden = false
-  zona.setAttribute('data-3d', '')
+  return { mirar, volver, saltar }
 }

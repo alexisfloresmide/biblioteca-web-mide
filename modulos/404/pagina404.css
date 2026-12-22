@@ -69,6 +69,7 @@
 .p404-brillos { inset: 0; width: 100%; fill: var(--mide-hueso); }
 .p404-cuatro {
   width: 24%;
+  height: auto;
   top: 17%;
   filter: drop-shadow(0 12px 10px rgb(38 36 32 / 10%));
 }
@@ -114,10 +115,6 @@
   outline: 3px dashed var(--mide-foco);
   outline-offset: 5px;
 }
-.p404-moneda { filter: drop-shadow(0 8px 6px rgb(38 36 32 / 10%)); }
-.p404-moneda-1 { top: 4%; left: -5%; width: 12%; }
-.p404-moneda-2 { bottom: 1%; left: 11%; width: 8%; }
-.p404-moneda-3 { bottom: 4%; right: -6%; width: 13%; }
 
 .p404-guia {
   position: absolute;
@@ -129,6 +126,9 @@
 }
 .p404-escena .p404-guia svg { pointer-events: auto; }
 .p404-guia svg { width: 65%; top: 42%; right: 106%; }
+.p404-girar[aria-busy] { cursor: progress; }
+.p404-girar[aria-busy] .p404-guia span { display: none; }
+.p404-girar[aria-busy] .p404-guia::after { content: 'Cargando…'; }
 .p404-escena[data-girando] .p404-guia { opacity: 0; }
 .p404-escena[data-girando] .p404-pilon::before { opacity: .45; transform: scale(.75); }
 @media (prefers-reduced-motion: no-preference) {
@@ -144,10 +144,7 @@
 }
 @media (width < 40rem) {
   .p404 { gap: 40px; }
-  .p404-escena { width: 100%; margin-block: 14% 10%; }
-  .p404-moneda-1 { top: -29%; left: 12%; width: 17%; }
-  .p404-moneda-2 { bottom: -24%; left: 12%; width: 13%; }
-  .p404-moneda-3 { bottom: -28%; right: 11%; width: 17%; }
+  .p404-escena { width: 100%; margin-block: 14% 2%; }
   .p404-guia { top: -39%; left: 82%; font-size: 1rem; }
   .p404-guia svg { width: 62%; top: 90%; right: 102%; transform: rotate(-14deg); }
   .p404-destellos { transform: translate(2%, -27%); }

@@ -5,7 +5,7 @@ import { controlCss } from '../sistema/buttonStyles'
 import { tokens, typeCss } from '../sistema/foundations'
 
 export const metadata: Metadata = {
-  icons: { icon: publicAssetPath('/modulos/404/pilon.webp') },
+  icons: { icon: publicAssetPath('/modulos/404/pilon-48.webp') },
   title: { absolute: '404 · Página no encontrada | MIDE' },
   description: 'No encontramos esta página. Pilón te ayuda a volver al inicio del Museo Interactivo de Economía.',
 }

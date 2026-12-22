@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/prepare-modules.mjs && next dev --hostname 127.0.0.1 --port 4174",
-    "build": "node scripts/prepare-modules.mjs && next build",
+    "build": "node scripts/prepare-modules.mjs && next build && node scripts/export-404.mjs",
     "check:types": "tsc --noEmit"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "0.180.0",
+    "esbuild": "0.25.12",
     "typescript": "^5.8.0"
   }
 }
