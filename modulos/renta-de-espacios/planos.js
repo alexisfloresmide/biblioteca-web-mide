@@ -2,7 +2,15 @@ import * as THREE from 'three'
 import {espacios} from './espacios.js?v=12'
 
 const {smoothstep:s,lerp:mix}=THREE.MathUtils
-export const papel=0xf5efdf
+// Una lectura al abrir el visor. Three.js convierte los HEX sRGB a RGB lineal.
+const estilos=typeof document==='undefined'?null:getComputedStyle(document.documentElement)
+const colorMide=(nombre,base)=>new THREE.Color(estilos?.getPropertyValue('--mide-'+nombre).trim()||base)
+const colores={
+  tinta:{value:colorMide('noche',0x22304c)},
+  hoja:{value:colorMide('hueso',0xfcfaf5)},
+  lima:{value:colorMide('verde',0x76be21)}
+}
+export const papel=colores.hoja.value.getHex()
 const alto=924/1452
 // Fracciones medidas en las plantas del folleto. El origen del modelo 3D
 // coincide con el centro del recinto destacado al inclinar la cámara.
@@ -11,7 +19,9 @@ const patio=[.677,.489,.258,.40], sala=[.902,.915,.155,.132]
 export function encuadre(salon,w,h){
   const dibujo=document.querySelector(salon?'.inverso .plano-dibujo':'.plano:not(.inverso) .plano-dibujo')
   const r=dibujo.getBoundingClientRect()
-  return [(r.x+r.width*.5)/w,(r.y+r.height*.5)/h,r.width/w]
+  const texto=dibujo.closest('.capitulo').nextElementSibling.querySelector('.copia')
+  const lado=salon?texto.offsetLeft:w-texto.offsetLeft-texto.offsetWidth
+  return [(r.x+r.width*.5)/w,(r.y+r.height*.5)/h,r.width/w,texto.offsetTop/h,lado/w]
 }
 
 const dibujoPiso=`
@@ -20,9 +30,7 @@ const dibujoPiso=`
   uniform vec4 zona;
   uniform float trazo,intensidad,foco,volumen,anillos;
   const vec2 escala=vec2(1.,.63636);
-  const vec3 tinta=vec3(.024,.054,.035);
-  const vec3 hoja=vec3(.9131,.8632,.7379);
-  const vec3 lima=vec3(.26,.53,.035);
+  uniform vec3 tinta,hoja,lima;
   float borde(float d){
     return 1.-smoothstep(.00047,.00052+fwidth(d),abs(d));
   }
@@ -51,7 +59,7 @@ const dibujoPiso=`
     // El levantamiento se lee en las esquinas y después en los alzados.
     float canto=min(abs(d.x-.517),abs(d.y-.517));
     float marcas=borde(canto*.16)*smoothstep(.34,.46,min(d.x,d.y))*(1.-step(.577,caja));
-    color=mix(color,vec3(.09,.25,.012),marcas*foco);
+    color=mix(color,tinta,marcas*foco);
     float onda=(borde(radio-trazo)*.69+borde(radio-trazo+.004)*.28)*(1.-smoothstep(.7,1.2,trazo));
     color=mix(color,lima,onda);
     color=mix(fondo,color,muestra*intensidad);
@@ -79,6 +87,7 @@ export function arquitectura(escena,nombre,mapas,redibujar){
   const zona=salon?sala:patio
   const ancho=(salon?12:24)/zona[2]
   const controles={
+    ...colores,
     planta:{value:mapas[+salon]},zona:{value:new THREE.Vector4(...zona)},
     trazo:{value:0},intensidad:{value:1},foco:{value:0},volumen:{value:0},anillos:{value:0}
   }
@@ -103,7 +112,7 @@ export function arquitectura(escena,nombre,mapas,redibujar){
 
   const nivel={value:0}, tinta={value:1}, pulso={value:0}
   const trazos=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,uniforms:{nivel,tinta,pulso},
+    transparent:true,depthWrite:false,uniforms:{nivel,tinta,pulso,contorno:colores.tinta,lima:colores.lima},
     vertexShader:`
       varying float altura;
       uniform float pulso;
@@ -118,11 +127,12 @@ export function arquitectura(escena,nombre,mapas,redibujar){
     fragmentShader:`
       varying float altura;
       uniform float tinta,nivel;
+      uniform vec3 contorno,lima;
       void main(){
         float delta=altura-nivel;
         float avance=1.-smoothstep(.12,1.1,delta);
         if(avance<.003)discard;
-        vec3 borde=mix(vec3(.016,.052,.028),vec3(.19,.46,.012),smoothstep(-.38,.18,delta));
+        vec3 borde=mix(contorno,lima,smoothstep(-.38,.18,delta));
         gl_FragColor=vec4(borde,tinta*avance);
         #include <colorspace_fragment>
       }`

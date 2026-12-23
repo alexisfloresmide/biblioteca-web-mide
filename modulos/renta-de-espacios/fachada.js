@@ -37,7 +37,7 @@ function vitrinas(modelo,logo){
       else{
         ctx.fillStyle=acento
         ctx.textAlign='center'
-        ctx.font='400 44px Sharp, sans-serif'
+        ctx.font='400 44px "MIDE Sharp 20", Arial, sans-serif'
         ctx.fillText('Economía',128,88,224)
         ctx.fillText('para todos',128,133,224)
         ctx.drawImage(logo,75,441,106,33)
@@ -87,7 +87,7 @@ function texturaMarca(logo,placa=false){
     ctx.fillRect(0,0,640,512)
     ctx.globalCompositeOperation='source-over'
     ctx.fillStyle='#22271d'
-    ctx.font='400 25px Sharp, sans-serif'
+    ctx.font='400 25px "MIDE Sharp 20", Arial, sans-serif'
     ctx.letterSpacing='1px'
     ctx.textAlign='center'
     ctx.fillText('Museo Interactivo de Economía',320,345,445)

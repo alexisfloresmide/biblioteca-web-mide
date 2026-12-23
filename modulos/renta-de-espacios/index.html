@@ -23,16 +23,20 @@
   <meta name="twitter:description" content="Recorre el Claustro Principal y la Sala Aristóteles en 3D. Conoce los montajes, compara aforos y solicita una cotización para tu evento.">
   <meta name="twitter:image" content="https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/renta-de-espacios/assets/renta-de-espacios-mide.jpg">
   <meta name="twitter:image:alt" content="Renta de espacios en el MIDE, Centro Histórico de CDMX. Mesas de banquete y arreglos florales bajo las arcadas iluminadas del Claustro Principal.">
-  <meta name="theme-color" content="#261e15">
+  <meta name="theme-color" content="#262420">
+  <link rel="stylesheet" href="sistema.css?v=16">
+  <link rel="stylesheet" href="estilos.css?v=16">
+  <link rel="stylesheet" href="informacion.css?v=16">
+  <link rel="stylesheet" href="dialogos.css?v=16">
   <link rel="preload" href="assets/SharpGrotesk-Book20.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/SharpGrotesk-Medium20.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/SharpGrotesk-SemiBold20.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="assets/mide-blanco.svg">
   <link rel="preload" as="image" type="image/avif" href="assets/inicio.avif?v=12" media="(orientation: landscape)" fetchpriority="high">
   <link rel="preload" as="image" type="image/avif" href="assets/inicio-vertical.avif?v=12" media="(orientation: portrait)" fetchpriority="high">
-  <link rel="stylesheet" href="estilos.css?v=11">
   <script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
   <link rel="author" href="assets/gente/CREDITOS.txt" title="Créditos de los personajes y sus movimientos">
-  <script type="module" src="recorrido.js?v=15"></script>
+  <script type="module" src="recorrido.js?v=16"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -169,15 +173,19 @@
 </head>
 <body>
 <svg class="iconos" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="flecha" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
-  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 16v-5m0-3v-.1"/></symbol>
-  <symbol id="inicio" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-7H9v7H3Z"/></symbol>
-  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
-  <symbol id="foto" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m3 18 5-5 3 3 6-6 5 5"/></symbol>
-  <symbol id="cerrar" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
-  <symbol id="lista" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
-  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
-  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+  <symbol id="flecha" viewBox="0 -960 960 960"><path d="M480-97q-8 0-15-2.5t-13-8.5L228-332q-11-11-11-28t11-28q12-12 28.5-11.5T284-388l156 155v-607q0-17 11.5-28.5T480-880q17 0 28.5 11.5T520-840v607l155-155q12-12 28.5-12t28.5 12q11 12 11 28.5T732-332L508-108q-6 6-13 8.5T480-97Z"/></symbol>
+  <symbol id="salir" viewBox="0 -960 960 960"><path d="M640-624 284-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l356-356H280q-17 0-28.5-11.5T240-720q0-17 11.5-28.5T280-760h400q17 0 28.5 11.5T720-720v400q0 17-11.5 28.5T680-280q-17 0-28.5-11.5T640-320v-304Z"/></symbol>
+  <symbol id="info" viewBox="0 -960 960 960"><path d="M480-280q17 0 28.5-11.5T520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280Zm0-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></symbol>
+  <symbol id="pin" viewBox="0 -960 960 960"><path d="M480-186q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 79q-14 0-28-5t-25-15q-65-60-115-117t-83.5-110.5q-33.5-53.5-51-103T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 45-17.5 94.5t-51 103Q698-301 648-244T533-127q-11 10-25 15t-28 5Zm0-453Zm0 80q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Z"/></symbol>
+  <symbol id="foto" viewBox="0 -960 960 960"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0 0v-560 560Zm80-80h400q12 0 18-11t-2-21L586-459q-6-8-16-8t-16 8L450-320l-74-99q-6-8-16-8t-16 8l-80 107q-8 10-2 21t18 11Z"/></symbol>
+  <symbol id="cerrar" viewBox="0 -960 960 960"><path d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z"/></symbol>
+  <symbol id="lista" viewBox="0 -960 960 960"><path d="M160-240q-17 0-28.5-11.5T120-280q0-17 11.5-28.5T160-320h640q17 0 28.5 11.5T840-280q0 17-11.5 28.5T800-240H160Zm0-200q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h640q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H160Zm0-200q-17 0-28.5-11.5T120-680q0-17 11.5-28.5T160-720h640q17 0 28.5 11.5T840-680q0 17-11.5 28.5T800-640H160Z"/></symbol>
+  <symbol id="play" viewBox="0 -960 960 960"><path d="M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z"/></symbol>
+  <symbol id="pause" viewBox="0 -960 960 960"><path d="M640-200q-33 0-56.5-23.5T560-280v-400q0-33 23.5-56.5T640-760q33 0 56.5 23.5T720-680v400q0 33-23.5 56.5T640-200Zm-320 0q-33 0-56.5-23.5T240-280v-400q0-33 23.5-56.5T320-760q33 0 56.5 23.5T400-680v400q0 33-23.5 56.5T320-200Z"/></symbol>
+  <symbol id="correo" viewBox="0 -960 960 960"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm640-480L501-453q-5 3-10.5 4.5T480-447q-5 0-10.5-1.5T459-453L160-640v400h640v-400ZM480-520l320-200H160l320 200ZM160-640v10-59 1-32 32-.5 58.5-10 400-400Z"/></symbol>
+  <symbol id="telefono" viewBox="0 -960 960 960"><path d="M798-120q-125 0-247-54.5T329-329Q229-429 174.5-551T120-798q0-18 12-30t30-12h162q14 0 25 9.5t13 22.5l26 140q2 16-1 27t-11 19l-97 98q20 37 47.5 71.5T387-386q31 31 65 57.5t72 48.5l94-94q9-9 23.5-13.5T670-390l138 28q14 4 23 14.5t9 23.5v162q0 18-12 30t-30 12ZM241-600l66-66-17-94h-89q5 41 14 81t26 79Zm358 358q39 17 79.5 27t81.5 13v-88l-94-19-67 67ZM241-600Zm358 358Z"/></symbol>
+  <symbol id="giro" viewBox="0 -960 960 960"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-70q0-17 11.5-28.5T760-800q17 0 28.5 11.5T800-760v200q0 17-11.5 28.5T760-520H560q-17 0-28.5-11.5T520-560q0-17 11.5-28.5T560-600h128q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q68 0 124.5-34.5T692-367q8-14 22.5-19.5t29.5-.5q16 5 23 21t-1 30q-41 80-117 128t-169 48Z"/></symbol>
+  <symbol id="desplegar" viewBox="0 -960 960 960"><path d="M480-362q-8 0-15-2.5t-13-8.5L268-557q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-373q-6 6-13 8.5t-15 2.5Z"/></symbol>
 </svg>
 <main>
   <div id="viaje">
@@ -192,35 +200,37 @@
     <canvas id="museo" role="img" aria-hidden="true"></canvas>
     <div class="velo" aria-hidden="true"></div>
     <div class="portada">
-      <div class="instruccion" aria-hidden="true"><span>Desplázate para explorar</span><svg><use href="#flecha"/></svg></div>
+      <div class="instruccion mide-nota" aria-hidden="true">Desplázate para explorar<svg><use href="#flecha"/></svg></div>
       <div class="firma">
         <img width="902" height="280" src="assets/mide-blanco.svg" alt="MIDE">
-        <h1>Renta de espacios<span class="lector"> en el MIDE</span></h1>
       </div>
       <div class="presentacion">
-        <p class="tipo"><svg><use href="#pin"/></svg>Tacuba 17 · Centro Histórico, CDMX</p>
-        <p class="invitacion">Tu evento en un convento<br>del siglo XVIII. Hoy, el MIDE.</p>
-        <button class="principal" data-ir="1">Entrar al museo <svg><use href="#flecha"/></svg></button>
+        <p class="tipo mide-cuerpo"><svg aria-hidden="true"><use href="#pin"/></svg>Tacuba 17 · Centro Histórico, CDMX</p>
+        <h1 class="mide-h1">Renta de espacios<span class="lector"> en el MIDE</span></h1>
+        <p class="invitacion mide-intro mide-entrada">Tu evento en un convento<br>del siglo XVIII. Hoy, el MIDE.</p>
+        <div class="acciones mide-btn-group">
+          <button class="principal mide-btn mide-btn--sweep" data-ir="1">Entrar al museo <svg aria-hidden="true"><use href="#flecha"/></svg></button>
+          <button class="fotos previsualizar mide-link mide-link--inverse" aria-label="Ver fotos de los espacios del MIDE" aria-haspopup="dialog">
+            <img loading="lazy" width="110" height="70" alt="Fachada del MIDE en la esquina de Tacuba y Bolívar" src="assets/inicio-mini.webp?v=12">
+            <span>Ver fotos <svg aria-hidden="true"><use href="#salir"/></svg></span>
+          </button>
+        </div>
       </div>
-      <button class="fotos previsualizar" aria-label="Ver fotos de los espacios del MIDE">
-        <img width="110" height="70" alt="Fachada del MIDE en la esquina de Tacuba y Bolívar" src="assets/inicio-mini.webp?v=12">
-        <span>Ver fotos <svg class="salir"><use href="#flecha"/></svg></span>
-      </button>
     </div>
     <div id="capitulos"></div>
     <nav class="control" aria-label="Navegar por los espacios">
-      <button id="indice" aria-haspopup="dialog"><svg><use href="#lista"/></svg><span>Espacios y eventos</span></button>
+      <button id="indice" class="mide-btn mide-btn--sm mide-btn--quiet mide-btn--sweep" aria-haspopup="dialog" aria-label="Espacios y eventos"><svg aria-hidden="true"><use href="#lista"/></svg><span>Espacios<span class="amplio"> y eventos</span></span></button>
       <div class="reproduccion">
-        <button id="reproducir" aria-label="Reproducir recorrido" title="Reproducir recorrido"><svg aria-hidden="true"><use href="#play"/></svg><span>Reproducir</span></button>
+        <button id="reproducir" class="mide-btn mide-btn--sm mide-btn--quiet mide-btn--sweep" aria-label="Reproducir recorrido" title="Reproducir recorrido"><svg aria-hidden="true"><use href="#play"/></svg><span class="modo">Reproducir</span></button>
         <div class="banda">
           <div class="carril"><div class="progreso"></div></div>
           <input type="range" min="0" max="13" step=".001" value="0" id="tiempo" aria-label="Posición del recorrido">
         </div>
       </div>
       <div class="avance">
-        <span id="numero" aria-hidden="true"></span>
-        <button class="redondo" id="anterior" aria-label="Vista anterior" disabled><svg class="arriba"><use href="#flecha"/></svg></button>
-        <button class="redondo" id="siguiente" aria-label="Vista siguiente"><svg><use href="#flecha"/></svg></button>
+        <span id="numero" class="mide-nota" aria-hidden="true"></span>
+        <button class="redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" id="anterior" aria-label="Vista anterior" disabled><svg aria-hidden="true" class="arriba"><use href="#flecha"/></svg></button>
+        <button class="redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" id="siguiente" aria-label="Vista siguiente"><svg aria-hidden="true"><use href="#flecha"/></svg></button>
       </div>
     </nav>
     <span class="lector" role="status" id="estado"></span>
@@ -229,145 +239,189 @@
   </div>
   <section id="beneficios" aria-labelledby="tituloBeneficios">
     <div class="ventajas">
-      <div class="introduccion">
-        <h2 id="tituloBeneficios" tabindex="-1">¿Por qué rentar en el MIDE?</h2>
-        <a class="ir-preguntas" href="#preguntas-frecuentes">Preguntas frecuentes <svg aria-hidden="true"><use href="#flecha"/></svg></a>
-        <button type="button" class="volver" data-ir="0">Volver al inicio <svg aria-hidden="true" class="arriba"><use href="#flecha"/></svg></button>
+      <div class="mide-grid introduccion">
+        <div>
+          <h2 id="tituloBeneficios" class="mide-h2" tabindex="-1">¿Por qué rentar en el MIDE?</h2>
+          <p class="mide-intro bajada">Organiza desde un taller en la Sala Aristóteles hasta una conferencia para 500 personas en el Claustro Principal.</p>
+        </div>
+        <div class="mide-btn-group">
+          <a class="mide-link ir-preguntas" href="#preguntas-frecuentes">Preguntas frecuentes <svg aria-hidden="true"><use href="#flecha"/></svg></a>
+          <button type="button" class="mide-btn mide-btn--sm mide-btn--secondary mide-btn--sweep volver" data-ir="0">Volver al inicio <svg aria-hidden="true" class="arriba"><use href="#flecha"/></svg></button>
+        </div>
       </div>
-      <p class="bajada">Organiza desde un taller en la Sala Aristóteles hasta una conferencia para 500 personas en el Claustro Principal.</p>
-      <div class="tarjetas">
-        <article>
+      <div class="mide-grid tarjetas">
+        <article class="mide-tarjeta">
           <div class="lamina" data-lottie="tacuba">
-            <img src="assets/beneficios/tacuba.webp?v=10" width="512" height="512" loading="lazy" decoding="async" alt="Una mano sostiene el edificio del MIDE bajo un marcador de ubicación">
+            <img src="assets/beneficios/tacuba.webp?v=16" width="512" height="512" loading="lazy" decoding="async" alt="Una mano sostiene el edificio del MIDE bajo un marcador de ubicación">
             <div class="lienzo-lottie" aria-hidden="true"></div>
           </div>
-          <h3>En el Centro Histórico</h3>
-          <p>Recibe a tus invitados en Tacuba&nbsp;17, en el antiguo convento de los Betlemitas, un edificio del siglo XVIII.</p>
-          <button type="button" class="enlace-beneficio" data-ir="1">Ver la fachada<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+          <div class="mide-tarjeta__cuerpo">
+            <h3 class="mide-h4">En el Centro Histórico</h3>
+            <p>Recibe a tus invitados en Tacuba&nbsp;17, en el antiguo convento de los Betlemitas, un edificio del siglo XVIII.</p>
+            <button type="button" class="mide-link enlace-beneficio" data-ir="1">Ver la fachada<svg aria-hidden="true"><use href="#salir"/></svg></button>
+          </div>
         </article>
-        <article>
+        <article class="mide-tarjeta">
           <div class="lamina" data-lottie="velaria">
-            <img src="assets/beneficios/velaria.webp?v=10" width="512" height="512" loading="lazy" decoding="async" alt="La velaria se despliega sobre el Claustro Principal cuando empieza a llover">
+            <img src="assets/beneficios/velaria.webp?v=16" width="512" height="512" loading="lazy" decoding="async" alt="La velaria se despliega sobre el Claustro Principal cuando empieza a llover">
             <div class="lienzo-lottie" aria-hidden="true"></div>
           </div>
-          <h3>Un patio con velaria</h3>
-          <p>Aprovecha la luz natural del Claustro Principal. Si llueve o el sol es intenso, la velaria retráctil cubre el patio.</p>
-          <button type="button" class="enlace-beneficio" data-ir="8">Ver la velaria<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+          <div class="mide-tarjeta__cuerpo">
+            <h3 class="mide-h4">Un patio con velaria</h3>
+            <p>Aprovecha la luz natural del Claustro Principal. Si llueve o el sol es intenso, la velaria retráctil cubre el patio.</p>
+            <button type="button" class="mide-link enlace-beneficio" data-ir="8">Ver la velaria<svg aria-hidden="true"><use href="#salir"/></svg></button>
+          </div>
         </article>
-        <article>
+        <article class="mide-tarjeta">
           <div class="lamina" data-lottie="proyeccion">
-            <img src="assets/beneficios/proyeccion.webp?v=10" width="512" height="512" loading="lazy" decoding="async" alt="Proyector de cine y tira de película con fotografías de eventos en el MIDE">
+            <img src="assets/beneficios/proyeccion.webp?v=16" width="512" height="512" loading="lazy" decoding="async" alt="Proyector de cine y tira de película con fotografías de eventos en el MIDE">
             <div class="lienzo-lottie" aria-hidden="true"></div>
           </div>
-          <h3>Tu evento en pantalla</h3>
-          <p>En el Claustro puedes rentar hasta 16 pantallas HD. La Sala Aristóteles cuenta con proyector, sonido e iluminación básica.</p>
-          <button type="button" class="enlace-beneficio" data-ir="10">Recorrer la sala<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+          <div class="mide-tarjeta__cuerpo">
+            <h3 class="mide-h4">Tu evento en pantalla</h3>
+            <p>En el Claustro puedes rentar hasta 16 pantallas HD. La Sala Aristóteles cuenta con proyector, sonido e iluminación básica.</p>
+            <button type="button" class="mide-link enlace-beneficio" data-ir="10">Recorrer la sala<svg aria-hidden="true"><use href="#salir"/></svg></button>
+          </div>
         </article>
-        <article>
+        <article class="mide-tarjeta">
           <div class="lamina" data-lottie="educacion">
-            <img src="assets/beneficios/educacion.webp?v=10" width="512" height="512" loading="lazy" decoding="async" alt="Un avión de papel hecho con un billete vuela sobre una libreta con una gráfica de barras">
+            <img src="assets/beneficios/educacion.webp?v=16" width="512" height="512" loading="lazy" decoding="async" alt="Un avión de papel hecho con un billete vuela sobre una libreta con una gráfica de barras">
             <div class="lienzo-lottie" aria-hidden="true"></div>
           </div>
-          <h3>Tu renta apoya al museo</h3>
-          <p>Con tu evento contribuyes a la educación financiera que ofrece el MIDE y al cuidado de su edificio histórico.</p>
-          <button type="button" class="enlace-beneficio cotizar" aria-haspopup="dialog">Cotizar mi evento<svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
+          <div class="mide-tarjeta__cuerpo">
+            <h3 class="mide-h4">Tu renta apoya al museo</h3>
+            <p>Con tu evento contribuyes a la educación financiera que ofrece el MIDE y al cuidado de su edificio histórico.</p>
+            <button type="button" class="mide-link enlace-beneficio cotizar" aria-haspopup="dialog">Cotizar mi evento<svg aria-hidden="true"><use href="#salir"/></svg></button>
+          </div>
         </article>
       </div>
     </div>
   </section>
   <section id="preguntas-frecuentes" aria-labelledby="tituloPreguntas" tabindex="-1">
-    <div class="consultas">
+    <div class="mide-grid consultas">
       <div class="tema">
-        <p class="tipo">Renta de espacios en el MIDE</p>
-        <h2 id="tituloPreguntas">Preguntas frecuentes</h2>
+        <p class="mide-nota">Renta de espacios en el MIDE</p>
+        <h2 id="tituloPreguntas" class="mide-h2">Preguntas frecuentes</h2>
       </div>
       <div class="respuestas">
-        <details id="espacios-en-renta" open>
-          <summary>¿Qué espacios del MIDE puedo rentar para un evento?</summary>
+        <details class="mide-acordeon mide-acordeon--color" id="espacios-en-renta" open>
+          <summary>¿Qué espacios del MIDE puedo rentar para un evento?<span aria-hidden="true"></span></summary>
           <p>El Museo Interactivo de Economía (MIDE) renta dos espacios. En el Claustro Principal, en planta baja, puedes celebrar bodas, graduaciones y conferencias. La Sala Aristóteles, en el tercer piso, se adapta a reuniones, talleres y presentaciones de libros.</p>
         </details>
-        <details id="precio-y-disponibilidad">
-          <summary>¿Cuánto cuesta rentar un espacio en el MIDE?</summary>
-          <p>El equipo de Eventos del MIDE prepara una cotización para cada evento. Para consultar el precio y la disponibilidad, escribe a <a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a> con la fecha tentativa, el horario, el tipo de evento, el número de asistentes y los servicios que necesitas.</p>
+        <details class="mide-acordeon mide-acordeon--color" id="precio-y-disponibilidad">
+          <summary>¿Cuánto cuesta rentar un espacio en el MIDE?<span aria-hidden="true"></span></summary>
+          <p>El equipo de Eventos del MIDE prepara una cotización para cada evento. Para consultar el precio y la disponibilidad, escribe a <a class="mide-link" href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a> con la fecha tentativa, el horario, el tipo de evento, el número de asistentes y los servicios que necesitas.</p>
         </details>
-        <details id="ubicacion-del-mide">
-          <summary>¿Dónde está el MIDE y cómo llego en Metro?</summary>
-          <p>El MIDE está en <a href="https://www.mide.org.mx/ven-al-mide">Tacuba 17, esquina con Bolívar</a>, Centro Histórico, Ciudad de México, C. P. 06000. En Metro, baja en Allende (línea 2) y Bellas Artes (líneas 2 y 8). También puedes llegar en Metrobús a Bellas Artes (línea 4).</p>
+        <details class="mide-acordeon mide-acordeon--color" id="ubicacion-del-mide">
+          <summary>¿Dónde está el MIDE y cómo llego en Metro?<span aria-hidden="true"></span></summary>
+          <p>El MIDE está en <a class="mide-link" href="https://www.mide.org.mx/ven-al-mide">Tacuba 17, esquina con Bolívar</a>, Centro Histórico, Ciudad de México, C. P. 06000. En Metro, baja en Allende (línea 2) y Bellas Artes (líneas 2 y 8). También puedes llegar en Metrobús a Bellas Artes (línea 4).</p>
         </details>
-        <details id="aforo-claustro">
-          <summary>¿Cuántas personas caben en el Claustro Principal?</summary>
+        <details class="mide-acordeon mide-acordeon--color" id="aforo-claustro">
+          <summary>¿Cuántas personas caben en el Claustro Principal?<span aria-hidden="true"></span></summary>
           <p>El Claustro Principal del MIDE recibe hasta 500 personas en formato auditorio o cóctel. Para una boda o cena con montaje de banquete, la capacidad es de 350 a 400 invitados.</p>
         </details>
-        <details id="aforo-sala-aristoteles">
-          <summary>¿Qué capacidad y equipo tiene la Sala Aristóteles?</summary>
+        <details class="mide-acordeon mide-acordeon--color" id="aforo-sala-aristoteles">
+          <summary>¿Qué capacidad y equipo tiene la Sala Aristóteles?<span aria-hidden="true"></span></summary>
           <p>La Sala Aristóteles del MIDE tiene capacidad para 30 personas en formato auditorio, cena o cóctel. Cuenta con wifi, proyector, Apple TV, sonido e iluminación básica. Para un taller, puedes contratar mesas y sillas y usar el área de servicio de café.</p>
         </details>
-        <details id="velaria-del-claustro">
-          <summary>¿Qué pasa si llueve durante un evento en el patio?</summary>
+        <details class="mide-acordeon mide-acordeon--color" id="velaria-del-claustro">
+          <summary>¿Qué pasa si llueve durante un evento en el patio?<span aria-hidden="true"></span></summary>
           <p>El Claustro Principal cuenta con una velaria retráctil. La cubierta se extiende para proteger a tus invitados de la lluvia o del sol y se recoge para dejar pasar la luz natural.</p>
         </details>
-        <details id="pantallas-y-escenario">
-          <summary>¿Puedo proyectar videos o montar un escenario en el Claustro?</summary>
+        <details class="mide-acordeon mide-acordeon--color" id="pantallas-y-escenario">
+          <summary>¿Puedo proyectar videos o montar un escenario en el Claustro?<span aria-hidden="true"></span></summary>
           <p>Sí. Puedes rentar hasta 16 pantallas HD alrededor del patio y hasta 3 pantallas holográficas en el corredor de entrada. Para el escenario, el MIDE ofrece en renta tarimas modulares de hasta 9.76 × 3.66 m.</p>
         </details>
-        <details id="servicios-para-banquetes">
-          <summary>¿El Claustro tiene cocina y un espacio privado para invitados?</summary>
+        <details class="mide-acordeon mide-acordeon--color" id="servicios-para-banquetes">
+          <summary>¿El Claustro tiene cocina y un espacio privado para invitados?<span aria-hidden="true"></span></summary>
           <p>El Claustro Principal dispone de un área habilitada para cocina y una sala privada que puede servir como camerino o para recibir a invitados especiales. También puedes solicitar la renta de una cubierta para la fuente.</p>
         </details>
-        <details id="horario-proveedores">
-          <summary>¿Cuál es el horario de carga y descarga para proveedores?</summary>
-          <p>Las maniobras de carga y descarga en el MIDE se realizan de las 22:00 a las 06:00 del día siguiente. Antes de programar el montaje, confirma el acceso con el equipo de Eventos al <a href="tel:+525551304628">55 5130 4628</a>, ya que está sujeto a las disposiciones del Centro Histórico.</p>
+        <details class="mide-acordeon mide-acordeon--color" id="horario-proveedores">
+          <summary>¿Cuál es el horario de carga y descarga para proveedores?<span aria-hidden="true"></span></summary>
+          <p>Las maniobras de carga y descarga en el MIDE se realizan de las 22:00 a las 06:00 del día siguiente. Antes de programar el montaje, confirma el acceso con el equipo de Eventos al <a class="mide-link" href="tel:+525551304628">55 5130 4628</a>, ya que está sujeto a las disposiciones del Centro Histórico.</p>
         </details>
       </div>
       <div class="consulta-eventos">
-        <button class="principal cotizar" type="button" aria-haspopup="dialog">Cotizar mi evento <svg aria-hidden="true" class="salir"><use href="#flecha"/></svg></button>
-        <a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a>
-        <a href="tel:+525551304628">55 5130 4628</a>
+        <button class="mide-btn mide-btn--sweep cotizar" type="button" aria-haspopup="dialog">Cotizar mi evento <svg aria-hidden="true"><use href="#salir"/></svg></button>
+        <a class="mide-link" href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a>
+        <a class="mide-link" href="tel:+525551304628">55 5130 4628</a>
       </div>
     </div>
   </section>
 </main>
-<dialog id="menu" aria-labelledby="tituloMenu">
-  <button class="redondo cerrar" aria-label="Cerrar índice"><svg><use href="#cerrar"/></svg></button>
-  <h2 id="tituloMenu">Espacios y eventos</h2>
-  <div id="opciones">
+<dialog id="menu" aria-labelledby="tituloMenu" data-panel="true">
+  <div class="cabecera-dialogo">
+    <h2 class="mide-h5" id="tituloMenu">Espacios y eventos</h2>
+    <button type="button" class="cerrar redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" aria-label="Cerrar índice"><svg aria-hidden="true"><use href="#cerrar"/></svg></button>
+  </div>
+  <div class="contenido-dialogo" id="opciones">
     <a href="#preguntas-frecuentes">Preguntas frecuentes <svg aria-hidden="true"><use href="#flecha"/></svg></a>
     <button type="button" data-beneficios>Beneficios de rentar en el MIDE <svg aria-hidden="true"><use href="#flecha"/></svg></button>
   </div>
 </dialog>
-<dialog id="galeria" aria-label="Fotografías del MIDE">
-  <button class="redondo cerrar" aria-label="Cerrar fotos"><svg><use href="#cerrar"/></svg></button>
+<dialog id="galeria" aria-labelledby="tituloFotos">
+  <div class="cabecera-dialogo">
+    <h2 class="mide-h5" id="tituloFotos">Fotos del MIDE</h2>
+    <button type="button" class="cerrar redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" aria-label="Cerrar fotos"><svg aria-hidden="true"><use href="#cerrar"/></svg></button>
+  </div>
   <img id="imagen" alt="Montaje de banquete con arreglos florales bajo los arcos del MIDE">
   <div class="pie-foto">
-    <button class="redondo" id="prevFoto" aria-label="Foto anterior"><svg class="izquierda"><use href="#flecha"/></svg></button>
-    <span id="leyenda" aria-live="polite"></span>
-    <button class="redondo" id="sigFoto" aria-label="Foto siguiente"><svg class="derecha"><use href="#flecha"/></svg></button>
+    <button type="button" class="redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" id="prevFoto" aria-label="Foto anterior"><svg aria-hidden="true" class="izquierda"><use href="#flecha"/></svg></button>
+    <span class="mide-nota" id="leyenda" aria-live="polite" aria-atomic="true"></span>
+    <button type="button" class="redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" id="sigFoto" aria-label="Foto siguiente"><svg aria-hidden="true" class="derecha"><use href="#flecha"/></svg></button>
   </div>
 </dialog>
 <dialog id="ficha" aria-labelledby="tituloFicha">
-  <button class="redondo cerrar" aria-label="Cerrar ficha"><svg><use href="#cerrar"/></svg></button>
-  <h2 id="tituloFicha"></h2>
-  <table>
-    <thead><tr><th>Montaje</th><th>Personas</th></tr></thead>
-    <tbody></tbody>
-  </table>
-  <div id="servicios"></div>
-  <p id="medidas"></p>
-  <button class="principal cotizar">Cotizar evento <svg class="salir"><use href="#flecha"/></svg></button>
+  <div class="cabecera-dialogo">
+    <h2 class="mide-h5" id="tituloFicha"></h2>
+    <button type="button" class="cerrar redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" aria-label="Cerrar ficha"><svg aria-hidden="true"><use href="#cerrar"/></svg></button>
+  </div>
+  <div class="contenido-dialogo">
+    <table aria-label="Aforo por montaje">
+      <thead><tr><th scope="col">Montaje</th><th scope="col">Personas</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="servicios"></div>
+    <div class="mide-aviso mide-aviso--info">
+      <svg aria-hidden="true"><use href="#info"/></svg>
+      <p id="medidas" class="mide-nota"></p>
+    </div>
+    <button type="button" class="principal cotizar mide-btn mide-btn--block mide-btn--sweep" aria-haspopup="dialog">Cotizar evento <svg aria-hidden="true"><use href="#salir"/></svg></button>
+  </div>
 </dialog>
 <dialog id="solicitud" aria-labelledby="tituloSolicitud">
-  <button class="redondo cerrar" aria-label="Cerrar cotización"><svg><use href="#cerrar"/></svg></button>
-  <h2 id="tituloSolicitud">Cotiza tu evento</h2>
-  <form id="datos">
-    <label>Espacio y montaje<select name="evento"></select></label>
-    <div class="campos">
-      <label>Fecha tentativa<input type="date" name="fecha"></label>
-      <label>Asistentes<input name="personas" type="number" min="1" step="1" inputmode="numeric" placeholder="Cantidad"></label>
+  <div class="cabecera-dialogo">
+    <h2 class="mide-h5" id="tituloSolicitud">Cotiza tu evento</h2>
+    <button type="button" class="cerrar redondo mide-btn mide-btn--icon mide-btn--sm mide-btn--secondary mide-btn--sweep" aria-label="Cerrar cotización"><svg aria-hidden="true"><use href="#cerrar"/></svg></button>
+  </div>
+  <form id="datos" class="contenido-dialogo mide-form">
+    <div class="mide-campo">
+      <label for="evento">Espacio y montaje</label>
+      <div class="selector">
+        <select id="evento" name="evento"></select>
+        <svg aria-hidden="true"><use href="#desplegar"/></svg>
+      </div>
     </div>
-    <label>Cuéntanos tu idea<textarea name="comentarios" maxlength="600" rows="3" placeholder="Horario, duración y servicios que necesitas"></textarea></label>
-    <p id="ayuda">Se abrirá tu aplicación de correo con los datos del evento para que revises y envíes la solicitud.</p>
-    <button type="submit" class="principal">Preparar correo <svg class="salir"><use href="#flecha"/></svg></button>
-    <div class="contacto"><a href="mailto:mievento@mide.org.mx">mievento@mide.org.mx</a><a href="tel:+525551304628">55 5130 4628</a></div>
+    <div class="mide-form__fila campos">
+      <div class="mide-campo">
+        <label for="fecha">Fecha tentativa</label>
+        <input type="date" id="fecha" name="fecha">
+      </div>
+      <div class="mide-campo">
+        <label for="personas">Asistentes</label>
+        <input id="personas" name="personas" type="number" min="1" step="1" inputmode="numeric" placeholder="Cantidad">
+      </div>
+    </div>
+    <div class="mide-campo">
+      <label for="comentarios">Cuéntanos tu idea</label>
+      <textarea id="comentarios" name="comentarios" maxlength="600" rows="3" placeholder="Horario, duración y servicios que necesitas"></textarea>
+      <p id="ayuda" class="mide-nota">Se abrirá tu aplicación de correo con los datos del evento para que revises y envíes la solicitud.</p>
+    </div>
+    <button type="submit" class="principal mide-btn mide-btn--block mide-btn--sweep" aria-describedby="ayuda">Preparar correo <svg aria-hidden="true"><use href="#salir"/></svg></button>
+    <div class="contacto">
+      <a class="mide-link" href="mailto:mievento@mide.org.mx"><svg aria-hidden="true"><use href="#correo"/></svg>mievento@mide.org.mx</a>
+      <a class="mide-link" href="tel:+525551304628"><svg aria-hidden="true"><use href="#telefono"/></svg>55 5130 4628</a>
+    </div>
   </form>
 </dialog>
 </body>

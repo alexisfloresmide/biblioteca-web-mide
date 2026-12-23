@@ -1,6 +1,6 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
 import {etapas, fotos, espacios} from './espacios.js?v=13'
-import {dirigirTextos} from './titulos.js?v=7'
+import {dirigirTextos} from './titulos.js?v=16'
 
 const buscar = selector=>document.querySelector(selector)
 const icono = (nombre,clase='')=>`<svg aria-hidden="true" class="${clase}"><use href="#${nombre}"/></svg>`
@@ -48,29 +48,29 @@ function crearPaginas(){
       const capa=document.createElement('section')
       capa.className='capitulo '+estilo+(titulo.length>10?' largo':'')
       const ubicacion=espacio&&!mapa?'MIDE  /  '+espacio:tipo
-      const cta = avanzar ? `<button class="principal" data-ir="${i+1}">${avanzar} ${icono('flecha')}</button>`
-        : `<button class="principal cotizar">Cotizar evento ${icono('flecha','salir')}</button>`
+      const cta = avanzar ? `<button class="principal mide-btn mide-btn--sweep" data-ir="${i+1}">${avanzar} ${icono('flecha')}</button>`
+        : `<button class="principal cotizar mide-btn mide-btn--sweep" aria-haspopup="dialog">Cotizar evento ${icono('salir')}</button>`
       const datos = espacio ? `
-        <p class="aforo">
+        <p class="aforo mide-cuerpo">
           <b>≈ ${espacios[espacio].m2} m²</b> <span>${aforo}</span>
-          <button type="button" class="info-aforo" aria-label="Ver ficha de ${espacio}" aria-controls="ficha" aria-haspopup="dialog">${icono('info')}</button>
+          <button type="button" class="info-aforo mide-btn mide-btn--icon mide-btn--sm mide-btn--quiet mide-btn--sweep" aria-label="Ver ficha de ${espacio}" aria-controls="ficha" aria-haspopup="dialog">${icono('info')}</button>
         </p>` : ''
       capa.innerHTML=`
-        ${mapa?`<button class="planta" data-ir="${i+1}" aria-label="Entrar a ${titulo}" aria-describedby="plano-${mapa}">
+        ${mapa?`<button class="planta mide-foco" data-ir="${i+1}" aria-label="Entrar a ${titulo}" aria-describedby="plano-${mapa}">
           <span class="plano-dibujo"><img id="plano-${mapa}" alt="${vista.alt}" width="1452" height="924">
           <span class="zona"></span><i></i></span>
-          <span class="escala">${espacios[espacio].lados} aprox. · Superficie estimada</span>
+          <span class="escala mide-nota">${espacios[espacio].lados} aprox. · Superficie estimada</span>
         </button>`:''}
-        ${estilo.includes('relieve')?'<span class="orbitar" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M10 4C-6 7 3 18 17 18c17 0 17-11 7-13m-3 0 4-3m-4 3 3 4"/><circle cx="16" cy="10" r="2"/></svg>Arrastra para girar</span>':''}
+        ${estilo.includes('relieve')?`<span class="orbitar mide-nota" aria-hidden="true">${icono('giro')}Arrastra para girar</span>`:''}
         <div class="copia">
-          <p class="tipo">${ubicacion}</p>
-          <h2>${titulo}</h2>
+          <p class="tipo mide-accion">${ubicacion}</p>
+          <h2 class="mide-h2">${titulo}</h2>
           ${datos}
-          <p class="detalle">${vista.texto}</p>
-          <div class="acciones">
+          <p class="detalle mide-cuerpo">${vista.texto}</p>
+          <div class="acciones mide-btn-group">
             ${cta}
-            <button class="fotos">${icono('foto')}Ver fotos</button>
-            ${i===ultimo?`<button type="button" class="ver-beneficios" data-beneficios>Ver beneficios ${icono('flecha')}</button>`:''}
+            <button class="fotos mide-link" aria-label="Ver fotos" aria-haspopup="dialog">${icono('foto')}Ver fotos</button>
+            ${i===ultimo?`<button type="button" class="ver-beneficios mide-link" data-beneficios>Ver beneficios ${icono('flecha')}</button>`:''}
           </div>
         </div>`
       buscar('#capitulos').append(capa)
@@ -89,6 +89,15 @@ function crearPaginas(){
   }
 }
 crearPaginas()
+// El barrido del sistema revela texto e icono sobre su propio fondo.
+// La copia es decorativa y solo se crea una vez por botón.
+for(const boton of document.querySelectorAll('.mide-btn--sweep')){
+  const capa=document.createElement('span')
+  capa.className='mide-btn__layer'
+  capa.setAttribute('aria-hidden','true')
+  for(const nodo of boton.childNodes)capa.append(nodo.cloneNode(true))
+  boton.append(capa)
+}
 const titulos=dirigirTextos(piezas)
 if(!reducido.matches&&!destinoDeLectura())titulos.entrada()
 
@@ -186,9 +195,12 @@ function presentar(){
   if(etapas[n].mapa||n===1||n===2){
     const planta=piezas[n].querySelector('.planta')
     if(planta)planta.inert=listo&&Math.abs(t-n)>.31
-    const accion=piezas[n].querySelector('.principal').firstChild
+    const accion=piezas[n].querySelector('.principal')
     const texto=(listo?etapas[n].avanzar:n===1?'Ver la entrada':n===2?'Ver el plano':'Ver el espacio')+' '
-    if(accion.data!==texto)accion.data=texto
+    if(accion.firstChild.data!==texto){
+      accion.firstChild.data=texto
+      accion.querySelector('.mide-btn__layer').firstChild.data=texto
+    }
   }
   if(listo!==en3D){
     en3D=listo
@@ -221,8 +233,8 @@ function detener(){
 }
 function actualizarBoton(){
   const etiqueta=reproduccion?'Pausar':'Reproducir'
-  reproducir.querySelector('span').textContent=etiqueta
-  reproducir.querySelector('use').setAttribute('href',reproduccion?'#pause':'#play')
+  for(const rotulo of reproducir.querySelectorAll('.modo'))rotulo.textContent=etiqueta
+  for(const svg of reproducir.querySelectorAll('use'))svg.setAttribute('href',reproduccion?'#pause':'#play')
   reproducir.title=etiqueta+' recorrido'
   reproducir.setAttribute('aria-label',reproducir.title)
 }
@@ -241,7 +253,8 @@ function alinear(n){
   ajustando=true
   try{
     ScrollTrigger.update(true)
-    tramo.scrollTrigger.getTween()?.progress(1,true)
+    // Con movimiento reducido, ScrollTrigger no crea un tween de suavizado.
+    tramo.scrollTrigger.getTween()?.progress?.(1,true)
     tramo.progress(n/ultimo,true)
   }finally{ajustando=false}
 }
@@ -504,7 +517,7 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=15')
+    const {iniciarVisor}=await import('./visor.js?v=16')
     render=await iniciarVisor(lienzo,presentar,respaldo)
     pintar(valor)
   } catch(error){respaldo(error)}
@@ -514,6 +527,6 @@ async function cargar(){
 const cercaBeneficios=new IntersectionObserver(([entrada])=>{
   if(!entrada.isIntersecting)return
   cercaBeneficios.disconnect()
-  import('./beneficios.js?v=10').catch(error=>console.warn('Se conservan las portadas de los beneficios',error))
+  import('./beneficios.js?v=16').catch(error=>console.warn('Se conservan las portadas de los beneficios',error))
 },{rootMargin:'550px 0px'})
 cercaBeneficios.observe(beneficios)

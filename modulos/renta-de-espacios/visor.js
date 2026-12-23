@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
 import {optica} from './optica.js?v=8'
 import {iluminar} from './luz.js?v=13'
-import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=12'
-import {calle,edificio,enlace,umbral} from './camara.js?v=15'
+import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=16'
+import {calle,edificio,enlace,umbral} from './camara.js?v=16'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -60,8 +60,8 @@ export function iniciarVisor(canvas,presentar,fallo=console.warn){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=15'):
-        nombre==='claustro'?import('./montajes.js?v=7'):import('./sala.js?v=7')
+      const pieza=callejon?import('./fachada.js?v=16'):
+        nombre==='claustro'?import('./montajes.js?v=16'):import('./sala.js?v=16')
       if(!callejon)planos??=cargarPlanos(repintar)
       const [{scene:modelo},modulo,fachada]=await Promise.all([
         loader.loadAsync('assets/'+nombre+'.glb?v='+(callejon?12:7)),pieza,
@@ -236,8 +236,13 @@ export function iniciarVisor(canvas,presentar,fallo=console.warn){
     cerrado=true
     pausar()
     document.removeEventListener('visibilitychange',reiniciar)
+    cambiosPlano.disconnect()
     quieto.removeEventListener('change',reiniciar)
   }
+  // El área del plano puede cambiar al terminar de cargar la tipografía,
+  // aunque el ancho y el alto del visor sigan siendo los mismos.
+  const cambiosPlano=new ResizeObserver(()=>{marcos=null;repintar()})
+  for(const plano of document.querySelectorAll('.plano-dibujo,.relieve .copia'))cambiosPlano.observe(plano)
   document.addEventListener('visibilitychange',reiniciar)
   quieto.addEventListener('change',reiniciar)
   function dibujar(t,ambiente=false){
@@ -261,9 +266,10 @@ export function iniciarVisor(canvas,presentar,fallo=console.warn){
       lente.encuadrar()
       fondo?.dispose()
       fondo=portal.patio.value=null
-      marcos=[encuadre(false,w,h),encuadre(true,w,h)]
+      marcos=null
       renderer.shadowMap.needsUpdate=true
     }
+    marcos??=[encuadre(false,w,h),encuadre(true,w,h)]
     if(anterior!==nombre){
       renderer.shadowMap.needsUpdate=true
       if(fondo&&nombre!=='fachada'){

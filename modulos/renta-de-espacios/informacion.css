@@ -1,0 +1,82 @@
+/* Los bloques de lectura comparten la retícula del sistema tras el recorrido. */
+#beneficios, #preguntas-frecuentes {
+  max-width: 120rem;
+  margin-inline: auto;
+  background: var(--mide-fondo);
+  color: var(--mide-texto);
+  overflow-wrap: anywhere;
+  padding-block: var(--mide-espacio-48);
+}
+#preguntas-frecuentes {
+  border-top: 1px solid var(--mide-arena);
+  padding-bottom: max(var(--mide-espacio-48), env(safe-area-inset-bottom));
+}
+.introduccion > *, .tarjetas article, .consultas > * { grid-column: 1 / -1 }
+.introduccion, .consultas { row-gap: var(--mide-espacio-24) }
+#tituloBeneficios, #tituloPreguntas, .tarjetas h3 { text-wrap: balance }
+.bajada { margin-top: var(--mide-espacio-16); max-width: 62ch; text-wrap: pretty }
+.introduccion .mide-btn-group { align-content: start; gap: var(--mide-espacio-8) var(--mide-espacio-24) }
+.ir-preguntas, .enlace-beneficio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mide-espacio-8);
+  min-height: 44px;
+  text-align: left;
+}
+.ir-preguntas svg { width: 24px; height: 24px; flex: none }
+
+.tarjetas { margin-top: var(--mide-espacio-32); row-gap: var(--mide-espacio-16) }
+.tarjetas article { display: flex; flex-direction: column }
+.tarjetas .mide-tarjeta__cuerpo { flex: 1; grid-template-rows: auto 1fr auto; align-items: start }
+.tarjetas p, .respuestas p { text-wrap: pretty }
+/* La variante compacta mantiene legible el título cuando caben cuatro fichas estrechas. */
+@container (width < 16rem) {
+  .tarjetas h3 { font-size: 1.5rem; line-height: 2rem }
+}
+@container (width < 14rem) {
+  .enlace-beneficio svg { display: none }
+}
+.lamina {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--mide-arena);
+  overflow: hidden;
+}
+[data-lottie="tacuba"] { background: var(--mide-indigo-1) }
+[data-lottie="velaria"] { background: var(--mide-ambar-1) }
+[data-lottie="proyeccion"] { background: var(--mide-ciruela-1) }
+[data-lottie="educacion"] { background: var(--mide-frambuesa-1) }
+.lamina img, .lienzo-lottie, .lienzo-lottie svg { display: block; width: 100%; height: 100% }
+.lamina img, .lienzo-lottie { position: absolute; inset: 0 }
+.lienzo-lottie { visibility: hidden }
+/* El alt del primer fotograma describe también el collage durante la animación. */
+.lamina.lista img { opacity: 0 }
+.lamina.lista .lienzo-lottie { visibility: visible }
+
+.tema .mide-nota { margin-bottom: var(--mide-espacio-8) }
+.respuestas details { scroll-margin-top: var(--mide-espacio-24) }
+.respuestas p { max-width: 68ch; overflow-wrap: anywhere }
+.consulta-eventos { display: grid; justify-items: start; gap: var(--mide-espacio-4) }
+.consulta-eventos .mide-btn { margin-bottom: var(--mide-espacio-8) }
+.consulta-eventos .mide-link { display: flex; align-items: center; min-height: 44px }
+
+@media (min-width: 40rem) {
+  .tarjetas article { grid-column: span 4 }
+}
+@media (min-width: 64rem) {
+  #beneficios, #preguntas-frecuentes { padding-block: var(--mide-espacio-72) }
+  .introduccion > :first-child { grid-column: span 8 }
+  .introduccion .mide-btn-group { grid-column: span 4; justify-content: end }
+  .tarjetas { margin-top: var(--mide-espacio-40); row-gap: var(--mide-espacio-24) }
+  .tarjetas article { grid-column: span 3 }
+  .consultas { grid-template-rows: auto 1fr; align-items: start }
+  .tema, .consulta-eventos { grid-column: span 5 }
+  .respuestas { grid-column: 6 / -1; grid-row: 1 / 3 }
+}
+@media (scripting: none) {
+  #beneficios button, #preguntas-frecuentes button { display: none }
+}

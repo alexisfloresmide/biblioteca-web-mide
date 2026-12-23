@@ -30,7 +30,7 @@ function componer(capa,i){
   const bloque=capa.querySelector('.copia')
   if(!bloque){
     linea.to('.firma',{yPercent:-22,opacity:0,scale:1.13,transformOrigin:'left center',duration:.38,ease:'power2.in'},.61)
-      .to('.presentacion,.previsualizar,.instruccion',{y:36,autoAlpha:0,stagger:.02,duration:.29,ease:'power2.in'},.57)
+      .to('.presentacion,.instruccion',{y:36,autoAlpha:0,stagger:.02,duration:.29,ease:'power2.in'},.57)
     return linea
   }
   const letras=separar(bloque.querySelector('h2'))
@@ -56,8 +56,7 @@ export function dirigirTextos(capas){
   const lineas=[]
   let anterior,remate
   function entrada(){
-    gsap.from('.firma img',{scale:1.025,transformOrigin:'left',duration:.9,ease:'power2.out'})
-    gsap.from('.firma h1,.invitacion',{y:15,duration:.94,ease:'power3.out',stagger:.09})
+    gsap.from('.firma img,.presentacion h1',{y:12,duration:.4,ease:'power3.out',stagger:.08})
   }
   function posicion(t,n,automatico){
     const fase=t-n

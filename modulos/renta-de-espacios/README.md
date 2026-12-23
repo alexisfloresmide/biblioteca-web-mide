@@ -22,6 +22,14 @@ Las mesas del taller se retiran y las sillas se alinean a ambos lados del pasill
 
 Sirve esta carpeta por HTTP o HTTPS conservando sus rutas relativas. Para verla localmente, ejecuta `python3 -m http.server 8000 --bind 127.0.0.1` desde aquí y abre [la vista local](http://127.0.0.1:8000/). Al compilar la biblioteca se generan la sección autónoma y el ZIP.
 
+## Sistema de diseño
+
+La portada, el recorrido, los beneficios, las preguntas y los diálogos comparten la [guía web del MIDE](https://alexisfloresmide.github.io/biblioteca-web-mide/sistema-de-diseno/). La sección usa Sharp Grotesk 20 en Book para lectura, Medium para acciones y SemiBold para los títulos principales. Los iconos Material Symbols Rounded están incluidos en el HTML con su [licencia](assets/licencia-iconos.txt). Las fuentes, los iconos y las reglas del sistema se sirven desde el propio módulo.
+
+Desde la raíz de la biblioteca, ejecuta `node scripts/sincronizar-renta.mjs` al actualizar las fuentes, los símbolos o los componentes del sistema. Guarda los cambios generados junto con el módulo. La opción `--check` compara los archivos sin modificarlos. Evita editar `sistema.css` directamente. Las reglas específicas de la cámara están en `estilos.css`, las de los paneles en `dialogos.css` y las de las secciones de lectura en `informacion.css`.
+
+Los planos en WebGL interpretan el papel, las líneas y los acentos a partir de Blanco Hueso, Noche y Verde MIDE. El visor mide de nuevo el plano táctil y el espacio disponible para la maqueta al cambiar el tamaño del texto. Los botones con barrido mantienen una copia decorativa del rótulo, oculta para lectores de pantalla. Al cambiar una etiqueta durante el recorrido se actualizan ambas capas.
+
 ## Superficies pendientes de confirmación
 
 La [página 9 del folleto](https://www.mide.org.mx/api/files/file/Brochure_Renta_de_Espacios_MIDE.pdf#page=9) muestra las plantas sin cotas. Se estimó la escala comparando el contorno con el predio de Tacuba y Bolívar en los [datos catastrales de la Ciudad de México](https://sig.cdmx.gob.mx/datos/descarga). Se redondearon las longitudes y las áreas por separado.
@@ -63,7 +71,7 @@ Estas cifras orientan la elección del espacio. Para contratar o preparar un mon
 
 [Ver las cuatro animaciones](https://alexisfloresmide.github.io/biblioteca-web-mide/secciones/renta-de-espacios/#beneficios). La sección se encuentra después de la vista 14 y al inicio del menú «Espacios y eventos». Cada tarjeta enlaza a una vista del recorrido o al formulario de cotización.
 
-Los collages combinan fotografías de los espacios y recortes del Foro Educativo del MIDE con ilustraciones animadas en After Effects. En `assets/beneficios/` cada JSON de Lottie incluye sus imágenes WebP. El WebP separado del mismo nombre es el primer fotograma. Conserva ambos archivos al sustituir una pieza.
+Los collages combinan fotografías de los espacios y recortes del Foro Educativo del MIDE con ilustraciones animadas en After Effects. En `assets/beneficios/` cada JSON de Lottie incluye sus imágenes WebP. El WebP separado del mismo nombre es el primer fotograma exportado con fondo transparente. Al reproducir el JSON se omite la capa «Papel» para que ambas versiones usen el mismo color de fondo de `informacion.css`. Conserva ambos archivos al sustituir una pieza.
 
 `beneficios.js` carga el reproductor local [lottie-web](https://github.com/airbnb/lottie-web) 5.13.0, versión SVG ligera ([licencia MIT](lib/lottie-LICENSE.txt)), cuando las tarjetas se acercan a la pantalla. Las piezas son cuadradas y se repiten en bucle mientras están a la vista. Se detienen fuera de la pantalla, al ocultar la pestaña o al abrir un diálogo. Con movimiento reducido o ahorro de datos se muestra la portada estática.
 

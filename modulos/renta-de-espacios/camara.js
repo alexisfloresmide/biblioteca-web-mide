@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {sobrePlano} from './planos.js?v=12'
+import {sobrePlano} from './planos.js?v=16'
 const {smoothstep:s,lerp:L,clamp}=THREE.MathUtils
 const grados=180/Math.PI
 
@@ -103,8 +103,12 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
     return
   }
   // Reservar la franja de lectura bajo las cotas en pantallas muy cortas.
+  // Ajustar la maqueta al área que realmente queda por encima del texto.
+  // El marco se mide al cambiar el diseño, nunca durante el desplazamiento.
+  const libre=movil?clamp(marco[3]??.55,.20,.55):.55
+  const lateral=movil?0:1-s(marco[4]??.6,.44,.59)
   const compacta=movil?1-s(h,480,568):0
-  const radio1=anchoVista*(1+(salon?.25:.18)*compacta)*h/w/(2*Math.tan(fov/2/grados))
+  const radio1=anchoVista*Math.max(1+(salon?.25:.18)*compacta+.24*lateral,(salon?.55:.52)/libre)*h/w/(2*Math.tan(fov/2/grados))
   const radio=Math.exp(L(Math.log(radio0),Math.log(Math.max(radio1,apertura)),maqueta))
   // Giro de cuarto de vuelta al entrar en la sala. El rectángulo largo
   // corresponde al eje horizontal en el plano y al eje Z en el modelo.
@@ -115,8 +119,9 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   const posZ=distancia*Math.cos(azimut)
   const altura=maqueta*(salon?1.18:2.86)
   const posY=altura+radio*Math.cos(inclinacion)
-  const centro=L(mapa.centro,movil?.5:salon?.355:retorna?.275:.685,maqueta)
-  const ejeMovil=L(.232,.267,s(h,568,760))-(salon?.038:.024)*compacta
+  const costado=salon?L(.355,.228,lateral):retorna?.275:L(.685,.772,lateral)
+  const centro=L(mapa.centro,movil?.5:costado,maqueta)
+  const ejeMovil=Math.min(.47*libre,L(.232,.267,s(h,568,760))-(salon?.038:.024)*compacta)
   const eje=L(mapa.altura,movil?ejeMovil:.418,maqueta)
   let x,y,z,ox,oy,oz,u,v
   let grua=0

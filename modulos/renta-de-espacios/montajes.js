@@ -77,7 +77,7 @@ function crearPantallaMide(repintar) {
     }
 
     ctx.fillStyle = '#f5eeff';
-    ctx.font = '400 154px Sharp, sans-serif';
+    ctx.font = '400 154px "MIDE Sharp 20", Arial, sans-serif';
     ctx.letterSpacing = '1.6px';
     ctx.fillText('MIDE', 68, 291, 417);
     ctx.fillStyle = '#d8c5ff';

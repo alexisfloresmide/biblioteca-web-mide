@@ -54,7 +54,7 @@ export function proyector(repintar) {
   c.restore()
   c.fillStyle = '#fcfaf5'
   c.letterSpacing = '0.6px'
-  c.font = '400 76px Sharp, sans-serif'
+  c.font = '400 76px "MIDE Sharp 20", Arial, sans-serif'
   c.fillText('Presentación',81,413)
   c.fillText('editorial',81,497)
 

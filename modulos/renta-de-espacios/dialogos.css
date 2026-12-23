@@ -1,0 +1,163 @@
+/* Panel lateral y diálogos del sistema. El título y el cierre quedan fuera
+   del área que se desplaza al abrir el teclado o ampliar el texto. */
+:root:has(dialog[open]) { overflow: hidden }
+dialog {
+  --margen-dialogo: clamp(20px, 4vw, 32px);
+  width: min(30rem, 100% - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--mide-radio-24);
+  box-shadow: var(--mide-sombra-alta);
+  background: white;
+  color: var(--mide-texto);
+  font: 400 1rem/1.5 var(--mide-fuente);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: rgb(34 48 76 / 55%) }
+dialog[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+.cabecera-dialogo, .pie-foto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mide-espacio-12);
+  padding: var(--mide-espacio-16) var(--margen-dialogo);
+}
+.cabecera-dialogo { box-shadow: var(--mide-sombra-borde) }
+.contenido-dialogo {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--mide-espacio-24) var(--margen-dialogo) var(--margen-dialogo);
+  scroll-padding-block: var(--mide-espacio-12);
+}
+
+/* Índice del recorrido con el estado activo de la navegación vertical. */
+#menu {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: none;
+  width: min(100%, 28rem);
+  border-radius: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#opciones { padding-top: var(--mide-espacio-16) }
+#opciones small {
+  display: block;
+  margin: var(--mide-espacio-24) 0 var(--mide-espacio-8);
+  color: var(--mide-noche);
+  font-size: .875rem;
+  font-weight: 500;
+}
+#opciones :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mide-espacio-8);
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px 12px 12px;
+  border-left: 4px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+}
+#opciones button[aria-current] {
+  border-color: currentColor;
+  background: var(--mide-indigo-2);
+  font-weight: 500;
+  color: var(--mide-noche);
+}
+#opciones :is(button, a):is(:hover, :focus-visible) { background-color: var(--mide-arena) }
+#opciones :focus-visible {
+  outline: 3px solid var(--mide-foco);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #menu[open] { animation: mide-panel-entrada var(--mide-tiempo-panel) ease-out }
+  @keyframes mide-panel-entrada { from { transform: translateX(100%) } }
+  #opciones :is(button, a) { transition: background-color var(--mide-tiempo-color) ease-out }
+}
+
+/* La imagen se ajusta completa y los controles se mantienen fuera de la foto. */
+#galeria {
+  --margen-dialogo: var(--mide-espacio-16);
+  width: min(72rem, 100% - 32px, 128dvh);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background: var(--mide-carbon);
+}
+.pie-foto { text-align: center }
+@media (max-height: 32rem) {
+  .cabecera-dialogo, .pie-foto { padding-block: var(--mide-espacio-8) }
+}
+
+/* Aforos, servicios y aviso sobre superficies aproximadas. */
+#ficha .contenido-dialogo, #servicios { display: grid; grid-template-columns: minmax(0, 1fr) }
+#ficha .contenido-dialogo { gap: var(--mide-espacio-24) }
+#servicios { gap: var(--mide-espacio-12); text-wrap: pretty }
+#ficha table { width: 100%; border-collapse: collapse; text-align: left }
+#ficha :is(th, td) { padding: 12px; border-bottom: 1px solid #deddd9 }
+#ficha th { background: var(--mide-hueso); padding-block: 6px; font-size: .875rem }
+#ficha tr > :last-child { text-align: right; font-variant-numeric: tabular-nums }
+
+/* El sistema cubre input y select. El campo multilínea comparte sus estados. */
+#datos .campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)) }
+#datos .selector { position: relative; min-width: 0 }
+#datos .selector svg {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  right: 12px;
+  top: calc(50% - 12px);
+  fill: currentColor;
+  pointer-events: none;
+}
+#datos select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 48px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: normal;
+}
+#datos textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--mide-carbon);
+  border-radius: var(--mide-radio-0);
+  background: white;
+  color: var(--mide-texto);
+  font: inherit;
+  resize: vertical;
+}
+#datos textarea::placeholder { color: #625e57 }
+#datos textarea:hover { box-shadow: inset 0 0 0 1px currentColor }
+#datos textarea:focus-visible { outline: 3px solid var(--mide-foco); outline-offset: 3px }
+#datos .contacto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mide-espacio-8) var(--mide-espacio-16);
+}
+#datos .contacto a {
+  display: inline-flex;
+  gap: var(--mide-espacio-8);
+  align-items: center;
+  min-height: 44px;
+}

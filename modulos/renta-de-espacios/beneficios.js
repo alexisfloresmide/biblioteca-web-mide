@@ -12,9 +12,13 @@ async function cargar(lamina,pieza){
       reproductor,fetch('assets/beneficios/'+lamina.dataset.lottie+'.json?v=10')
     ])
     if(!respuesta.ok)throw new Error('No se pudo cargar '+lamina.dataset.lottie)
+    // El color lo comparte la tarjeta con su cartel estático. La fuente
+    // de After Effects sigue incluyendo el fondo para otros usos.
+    const animationData=await respuesta.json()
+    animationData.layers=animationData.layers.filter(capa=>capa.nm!=='Papel')
     const escena=lottie.loadAnimation({
       container:lamina.querySelector('.lienzo-lottie'),
-      renderer:'svg',animationData:await respuesta.json(),autoplay:false,loop:true,
+      renderer:'svg',animationData,autoplay:false,loop:true,
       rendererSettings:{focusable:false,preserveAspectRatio:'xMidYMid meet'}
     })
     // El SVG puede estar listo antes que los recortes incrustados del collage.
