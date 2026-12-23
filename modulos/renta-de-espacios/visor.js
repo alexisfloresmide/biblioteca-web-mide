@@ -69,7 +69,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
       ])
       // La ciudad es una mejora progresiva. La portada y la visita funcionan
       // incluso si falla una descarga del reparto.
-      const vida=callejon?import('./ciudad.js?v=13').then(m=>m.prepararCiudad(loader,movil))
+      const vida=callejon?import('./ciudad.js?v=14').then(m=>m.prepararCiudad(loader,movil))
         .catch(error=>console.warn('Ciudad sin animación',error)):null
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)

@@ -1,78 +1,76 @@
 import * as THREE from 'three'
 
-const {sin,cos,PI}=Math
-const {smoothstep:s,clamp}=THREE.MathUtils
-const v=()=>new THREE.Vector3()
-const quat=()=>new THREE.Quaternion()
-const x=v().set(1,0,0)
-const a=v(),b=v(),c=v(),d=v(),e=v(),destino=v(),polo=v()
-const padre=quat(),giro=quat(),actual=quat()
+const {sin,cos,abs,PI}=Math
+const {smoothstep:s,clamp,euclideanModulo:mod}=THREE.MathUtils
+const v=()=>new THREE.Vector3(),q=()=>new THREE.Quaternion()
+const x=v().set(1,0,0),y=v().set(0,1,0)
+const a=v(),b=v(),c=v(),d=v(),e=v(),destino=v(),polo=v(),origen=v()
+const padre=q(),giro=q(),actual=q(),rot=new THREE.Matrix4()
+const lados=[1,-1]
+const punto=(vector,hueso)=>vector.setFromMatrixPosition(hueso.matrixWorld)
+const rotacion=(cuat,hueso)=>cuat.setFromRotationMatrix(rot.extractRotation(hueso.matrixWorld))
 
-// Las copias comparten malla y textura. Cada visitante necesita huesos
-// independientes para ver la fachada o mover un brazo sin afectar a los demás.
-function duplicar(original){
-  const cuerpo=original.clone(true)
-  let piel
-  cuerpo.traverse(m=>{
-    if(m.isSkinnedMesh)piel=m
-  })
-  const base=piel.skeleton
-  const huesos=base.bones.map(o=>cuerpo.getObjectByName(o.name))
-  piel.bind(new THREE.Skeleton(huesos,base.boneInverses),piel.bindMatrix)
-  piel.frustumCulled=false // se comprueba el cuerpo entero antes de animarlo
-  piel.receiveShadow=true
-  return {cuerpo,piel,h:Object.fromEntries(huesos.map(o=>[o.name,o]))}
+// Tres listas de triángulos comparten todos los atributos de vértice,
+// pesos de la piel y mapas. En cada distancia se dibuja una sola.
+export async function prepararPersona(glb){
+  const {scene,parser}=glb
+  let malla
+  scene.traverse(o=>{if(o.isSkinnedMesh)malla=o})
+  const fuente=malla.geometry
+  const otras=await Promise.all(scene.userData.lod.map(async i=>{
+    const g=new THREE.BufferGeometry()
+    g.attributes={...fuente.attributes}
+    g.setIndex(await parser.getDependency('accessor',i))
+    return g
+  }))
+  return {scene,animaciones:glb.animations,niveles:[fuente,...otras],avance:scene.userData.avance}
 }
 
-// En Blender se separaron en los tres canales de color las telas de la
-// prenda superior, los pantalones y la piel. Se mantiene el sombreado del atlas.
-function vestir(piel,tono,jeans,bronce){
-  const tela=piel.material.clone()
-  tela.side=THREE.DoubleSide
-  tela.roughness=.9
-  tela.metalness=0
-  tela.onBeforeCompile=shader=>{
-    shader.uniforms.tinte={value:new THREE.Color(tono)}
-    shader.uniforms.pantalon={value:new THREE.Color(jeans)}
-    shader.uniforms.tez={value:new THREE.Color(1-.55*bronce,1-.75*bronce,1-.81*bronce)}
-    shader.vertexShader='varying vec3 patron;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      patron=position*.00011;
-    `)
-    shader.fragmentShader='varying vec3 patron;uniform vec3 tinte,pantalon,tez;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      // Disolver sólo en los extremos lejanos, sin ordenar materiales
-      // transparentes ni perder la profundidad del visitante más próximo.
+// La cabeza y el pelo conservan sus mapas. En la ropa sólo cambia el
+// matiz de la tela, conservando costuras, estampados y pliegues de origen.
+function vestir(piel,tono){
+  const mat=piel.material.clone()
+  mat.shadowSide=THREE.FrontSide
+  mat.forceSinglePass=true
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.variante={value:new THREE.Color(tono||0xffffff)}
+    shader.fragmentShader='uniform vec3 variante;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
       if(opacity<1. && opacity<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
+      diffuseColor.a/=max(.0001,opacity);
       vec3 base=diffuseColor.rgb;
-      float fibra=clamp(.35+1.94*sqrt(dot(base,vec3(.27,.65,.08))),.44,1.65);
-      float u=patron.y+patron.z*.16+.017*sin(patron.x*31.);
-      float sombra=sin(85.*u+1.45*sin(42.*u))+.31*cos(171.*u);
-      float atenuar=1.-smoothstep(.002,.012,fwidth(u));
-      float pliegues=.15*exp(-pow(abs(patron.y-1.0)*7.,2.))+.038;
-      fibra*=1.+atenuar*pliegues*sombra;
-      diffuseColor.rgb=mix(base,tinte*fibra,vColor.r*.97);
-      diffuseColor.rgb=mix(diffuseColor.rgb,pantalon*fibra,vColor.g*.96);
-      diffuseColor.rgb*=mix(vec3(1.),tez,vColor.b);
+      float tela=1.-step(.66666,vMapUv.x);
+      float piel=smoothstep(.01,.14,base.r-base.b)*smoothstep(.025,.19,base.r)*step(base.g,base.r)*step(base.b,base.g);
+      diffuseColor.rgb*=mix(vec3(1.),variante,tela*(1.-piel));
     `)
   }
-  piel.material=tela
+  piel.material=mat
+  return mat
 }
 
-// Resuelve la cadena en el espacio local del personaje. El polo indica el
-// lado del pliegue de la rodilla o del codo. Los segmentos conservan su largo.
+// Las rotaciones suplementarias se aplican en metros, en el espacio
+// del visitante. El esqueleto de origen viene girado y en centímetros.
+function girar(hueso,eje,radianes){
+  rotacion(padre,hueso.parent).invert()
+  a.copy(eje).applyQuaternion(padre)
+  hueso.quaternion.premultiply(giro.setFromAxisAngle(a,radianes))
+  hueso.updateMatrixWorld(true)
+}
+
 function orientar(hueso,hijo,objetivo){
-  padre.setFromRotationMatrix(hueso.parent.matrixWorld).invert()
+  rotacion(padre,hueso.parent).invert()
   a.copy(hijo.position).applyQuaternion(hueso.quaternion).normalize()
-  b.setFromMatrixPosition(hueso.matrixWorld)
+  punto(b,hueso)
   b.subVectors(objetivo,b).applyQuaternion(padre).normalize()
   hueso.quaternion.premultiply(giro.setFromUnitVectors(a,b))
   hueso.updateMatrixWorld(true)
 }
+
 function alcanzar(raiz,medio,punta){
-  const l=medio.position.length(),r=punta.position.length()
-  c.setFromMatrixPosition(raiz.matrixWorld)
+  punto(c,raiz)
+  const l=punto(a,medio).distanceTo(c),r=punto(b,punta).distanceTo(a)
   d.subVectors(destino,c)
-  const distancia=clamp(d.length(),Math.abs(l-r)+.001,l+r-.001)
+  const distancia=clamp(d.length(),abs(l-r)+.001,l+r-.001)
   d.normalize()
   const trabajo=(distancia*distancia+l*l-r*r)/(2*distancia)
   polo.addScaledVector(d,-polo.dot(d)).normalize()
@@ -81,38 +79,10 @@ function alcanzar(raiz,medio,punta){
   orientar(medio,punta,destino)
 }
 
-function brazo(h,lado,y,z,separacion,codo){
-  const sufijo=lado>0?'_L':'_R'
-  destino.set(separacion*lado,y,z)
+function brazo(h,lado,u,v,w,codo){
+  destino.set(u,v,w)
   polo.set(lado*codo,-1,-.38)
-  alcanzar(h['upperarm'+sufijo],h['forearm'+sufijo],h['hand'+sufijo])
-}
-
-function pedaleo(h,angulo){
-  h.hips.position.set(.012*sin(angulo),1.012+.005*cos(2*angulo),-.187)
-  h.hips.quaternion.setFromAxisAngle(x,.31)
-  h.spine.rotation.x=.22
-  h.spine1.rotation.x=.11
-  h.chest.rotation.x=.028
-  h.neck.rotation.x=-.24
-  h.head.rotation.x=-.32
-  h.hips.updateMatrixWorld(true)
-  for(const lado of [-1,1]){
-    const sufijo=lado>0?'_L':'_R'
-    const pie=h['foot'+sufijo]
-    const flexion=.05+.115*lado*sin(angulo)
-    destino.set(lado*.139,.305+lado*.17*cos(angulo)+.096+.093*flexion,
-      lado*.17*sin(angulo)-.092)
-    polo.set(lado*.12,0,1)
-    alcanzar(h['thigh'+sufijo],h['calf'+sufijo],pie)
-    padre.setFromRotationMatrix(pie.parent.matrixWorld).invert()
-    actual.set(-.071,lado*.532,.836*lado,-.112).normalize()
-    pie.quaternion.copy(padre).multiply(giro.setFromAxisAngle(x,flexion)).multiply(actual)
-    brazo(h,lado,1.094,.364,.279,.54)
-    const mano=h['hand'+sufijo]
-    destino.set(lado*.285,1.058,.462)
-    orientar(mano,h['middle_01'+sufijo],destino)
-  }
+  alcanzar(h.brazo,h.codo,h.mano)
 }
 
 function equipo(tipo,cuerpo){
@@ -141,79 +111,204 @@ function equipo(tipo,cuerpo){
   }
   return objeto
 }
-function manos(h,accesorio,t,foto){
-  const fase=t+(foto?1.2:.5)+.33*sin(.45*t)
-  const gesto=.5+.5*sin(fase*(foto?.55:.68))
-  const alzar=s(gesto,.22,.81)
-  const y=h.hips.position.y+(foto?.22:.15)+alzar*(foto?.51:.23)
-  const z=foto?.294-.112*alzar:.341+.08*alzar
-  accesorio.position.set(foto?-.018:-.132,y,z)
-  accesorio.rotation.x=foto?.38-.61*alzar:-.77+.34*alzar
-  h.head.rotation.x+=(foto?.32-.58*alzar:.51-.21*alzar)
-  h.hips.updateMatrixWorld(true)
-  if(foto)brazo(h,1,y-.05,z+.03,.09,.68)
-  brazo(h,-1,y-.063,z-.022,foto?.136:.171,.47)
-  for(const lado of foto?['_R','_L']:['_R']){
-    destino.copy(accesorio.position)
-    destino.x+=lado==='_L'?.035:-.018
-    orientar(h['hand'+lado],h['middle_01'+lado],destino)
+
+function casco(cuerpo){
+  // Nervaduras con huecos longitudinales sobre la capa de espuma.
+  const radio=new THREE.Vector3(.116,.106,.15)
+  const interior=new THREE.MeshStandardMaterial({color:0x20232d,roughness:.76})
+  const geo=new THREE.SphereGeometry(1,32,14,0,PI*2,0,PI/2)
+  geo.scale(radio.x,radio.y,radio.z)
+  const h=new THREE.Mesh(geo,interior)
+  const cubierta=[],indices=[]
+  for(let i=-3;i<=3;i++){
+    const base=cubierta.length/3
+    for(let j=0;j<=16;j++){
+      const u=PI*j/16
+      const ancho=PI/14*(1-.37*s(sin(u),.52,1))
+      for(const lado of lados){
+        const v=i*PI/7+lado*ancho
+        cubierta.push(.122*sin(u)*sin(v),.111*sin(u)*cos(v),.157*cos(u))
+      }
+      const a=base+j*2
+      if(j>0)indices.push(a-2,a,a-1,a,a+1,a-1)
+    }
+  }
+  const capa=new THREE.BufferGeometry()
+  capa.setAttribute('position',new THREE.Float32BufferAttribute(cubierta,3))
+  capa.setIndex(indices)
+  capa.computeVertexNormals()
+  h.add(new THREE.Mesh(capa,new THREE.MeshStandardMaterial({color:0xecece3,roughness:.47})))
+  const banda=new THREE.Mesh(new THREE.TorusGeometry(.115,.008,5,28),interior)
+  banda.rotation.x=PI/2
+  banda.scale.y=1.32
+  h.add(banda)
+  cuerpo.add(h)
+  return h
+}
+
+function pedaleo(r,angulo,protector){
+  const pelvis=r.pelvis
+  destino.set(.011*sin(angulo),.99+.005*cos(2*angulo),-.19)
+  pelvis.position.copy(destino.applyMatrix4(rot.copy(pelvis.parent.matrixWorld).invert()))
+  girar(pelvis,x,.38)
+  girar(r.espalda,x,.23)
+  girar(r.pecho,x,.15)
+  girar(r.cuello,x,-.3)
+  girar(r.cabeza,x,-.36)
+  punto(protector.position,r.cabeza)
+  protector.position.y+=.119
+  protector.position.z+=.006
+  protector.rotation.x=.075
+  for(const lado of lados){
+    const h=r[lado],flexion=.05+.095*lado*sin(angulo)
+    rotacion(actual,h.pie)
+    destino.set(lado*.137,.305+lado*.17*cos(angulo)+.097+.092*flexion,lado*.17*sin(angulo)-.085)
+    polo.set(lado*.13,0,1)
+    alcanzar(h.muslo,h.rodilla,h.pie)
+    rotacion(padre,h.pie.parent).invert()
+    h.pie.quaternion.copy(padre).multiply(giro.setFromAxisAngle(x,flexion-.38)).multiply(actual)
+    h.pie.updateMatrixWorld(true)
+    brazo(h,lado,.278*lado,1.114,.371,.55)
+    destino.set(lado*.28,1.055,.466)
+    orientar(h.mano,h.dedo,destino)
   }
 }
 
-export function persona(modelo,ropa,tipo,escala,semilla){
-  const {cuerpo,piel,h}=duplicar(modelo.scene)
-  if(tipo==='bici')piel.material.vertexColors=false
-  else vestir(piel,...ropa)
-  const contenedor=new THREE.Group()
+function manos(r,accesorio,t,foto){
+  const fase=t+.39*sin(.69*t)
+  const alzar=s(.5+.5*sin(fase*(foto?.57:.68)),.22,.81)
+  const cara=punto(origen,r.cabeza)
+  const v=cara.y+(foto?-.39+alzar*.45:-.46+alzar*.22)
+  const w=cara.z+(foto?.34-.12*alzar:.325+.034*alzar)
+  accesorio.position.set(cara.x+(foto?-.012:-.138),v,w)
+  accesorio.rotation.x=foto?.26-.43*alzar:-.69+.29*alzar
+  girar(r.cabeza,x,foto?.39-.51*alzar:.62-.25*alzar)
+  for(const lado of lados){
+    if(!foto&&lado===1)continue
+    const h=r[lado]
+    const u=accesorio.position.x
+    brazo(h,lado,u+(foto?lado*.13:-.042),v-.066,w-.025,.67)
+    destino.set(u+lado*.024,v-.015,w+.015)
+    orientar(h.mano,h.dedo,destino)
+  }
+}
+
+function consultarHora(r,reloj,t){
+  const alzar=s(sin(.58*t+1.2),.67,.905)
+  const h=r[1]
+  if(alzar){
+    girar(r.cabeza,x,.72*alzar)
+    girar(r.cabeza,y,.18*alzar)
+    const codo=h.codo.quaternion.clone(),mano=h.mano.quaternion.clone(),brazoBase=h.brazo.quaternion.clone()
+    brazo(h,1,.087,1.245,.349,.95)
+    destino.set(-.042,1.268,.377)
+    orientar(h.mano,h.dedo,destino)
+    h.brazo.quaternion.slerp(brazoBase,1-alzar)
+    h.codo.quaternion.slerp(codo,1-alzar)
+    h.mano.quaternion.slerp(mano,1-alzar)
+    h.brazo.updateMatrixWorld(true)
+  }
+  punto(reloj.position,h.mano).lerp(punto(a,h.codo),.155)
+  reloj.quaternion.setFromUnitVectors(y,a.sub(reloj.position).normalize())
+}
+
+function articulaciones(h){
+  const r={pelvis:h.Pelvis,espalda:h.Spine,pecho:h.Spine2,cuello:h.Neck,cabeza:h.Head}
+  for(const lado of lados){
+    const pref=lado===1?'L_':'R_'
+    r[lado]={muslo:h[pref+'Thigh'],rodilla:h[pref+'Calf'],pie:h[pref+'Foot'],
+      brazo:h[pref+'UpperArm'],codo:h[pref+'Forearm'],mano:h[pref+'Hand'],dedo:h[pref+'Finger2']}
+  }
+  return r
+}
+
+// Three recorre también los hijos ocultos en updateMatrixWorld. La pose se
+// reconstruye a partir del reloj antes de que el actor vuelva a entrar en cámara.
+class Visitante extends THREE.Group{
+  updateMatrixWorld(force){
+    if(this.visible)super.updateMatrixWorld(force)
+  }
+}
+
+export function persona(modelo,tono,tipo,escala,semilla){
+  const cuerpo=modelo.scene.clone(true)
+  let piel
+  cuerpo.traverse(m=>{if(m.isSkinnedMesh)piel=m})
+  const base=piel.skeleton
+  const huesos=base.bones.map(o=>cuerpo.getObjectByName(o.name))
+  piel.bind(new THREE.Skeleton(huesos,base.boneInverses),piel.bindMatrix)
+  // El recorte se hace con la esfera del visitante en ciudad.js. Para ordenar
+  // por profundidad basta el centro en reposo calculado durante la carga.
+  piel.boundingSphere=piel.geometry.boundingSphere
+  piel.frustumCulled=false
+  piel.receiveShadow=true
+  const r=articulaciones(Object.fromEntries(huesos.map(o=>[o.name.replace(/^Bip0[12]_/,''),o])))
+  const tela=vestir(piel,tono)
+  const contenedor=new Visitante()
   contenedor.name='Visitante · '+tipo
   contenedor.scale.setScalar(escala)
   contenedor.add(cuerpo)
   const mixer=new THREE.AnimationMixer(cuerpo)
-  const accion=nombre=>mixer.clipAction(THREE.AnimationClip.findByName(modelo.animations,nombre)).play()
-  const quieto=accion('idle'),andar=tipo==='bici'?null:accion('walk')
+  const accion=nombre=>mixer.clipAction(THREE.AnimationClip.findByName(modelo.animaciones,nombre)).play()
+  const quieto=accion('idle'),andar=accion('walk')
   const accesorio=['foto','movil'].includes(tipo)?equipo(tipo,cuerpo):null
-  const io=h.hips.parent
-  const nino=tipo==='familia'
-  if(nino)h.head.scale.multiplyScalar(1.16)
-  if(tipo==='ejecutivo')contenedor.scale.x*=.952
-  if(tipo==='turista')contenedor.scale.x*=1.055
-  const base=Object.values(h).map(o=>[o,o.quaternion.clone()])
-  const raiz=h.hips.position.clone()
-  const pies=[h.foot_L,h.foot_R]
-  function posar(t,distancia,paso,mirada,pendiente){
-    // El mezclador omite canales que conservan el valor anterior. Deshacer
-    // antes las correcciones locales para que nunca se acumulen en reposo.
-    for(const [o,q] of base)o.quaternion.copy(q)
-    h.hips.position.copy(raiz)
+  const cascoBici=tipo==='bici'?casco(cuerpo):null
+  let reloj
+  if(tipo==='ejecutivo'){
+    reloj=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.027,12),new THREE.MeshStandardMaterial({color:0x3e2e25}))
+    const esfera=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.01,14),new THREE.MeshStandardMaterial({color:0xdeb870}))
+    esfera.rotation.z=-PI/2
+    esfera.position.x=.037
+    reloj.add(esfera)
+    cuerpo.add(reloj)
+  }
+  const corregidos=[r.pelvis,r.espalda,r.pecho,r.cuello,r.cabeza,...lados.flatMap(i=>Object.values(r[i]))]
+  const posturas=corregidos.map(h=>h.quaternion.clone())
+  const raiz=r.pelvis.position.clone()
+  const pies=[r[1].pie,r[-1].pie]
+  let nivel=0
+  function posar(t,distancia,paso,mirada,pendiente,metros2){
+    // Histéresis para evitar oscilaciones entre dos niveles en una pausa.
+    if(metros2<(nivel===0?121:81))nivel=0
+    else if(metros2>(nivel===2?484:625))nivel=2
+    else nivel=1
+    piel.geometry=modelo.niveles[nivel]
+    for(let i=0;i<corregidos.length;i++)corregidos[i].quaternion.copy(posturas[i])
+    r.pelvis.position.copy(raiz)
     const u=t+semilla*23
-    quieto.time=(t*(.87+.18*sin(semilla))+semilla*1.32)%5
+    quieto.time=mod(t*(.91+.12*sin(semilla))+semilla*1.32,quieto.getClip().duration)
     quieto.weight=1-paso
-    if(andar){
-      // La suela en apoyo recorre 1.30 m por ciclo de dos pasos.
-      andar.time=THREE.MathUtils.euclideanModulo(distancia/(1.30*escala)+semilla,1)
-      andar.weight=paso
-    }
+    andar.time=mod(distancia/(modelo.avance*escala)+semilla,1)*andar.getClip().duration
+    andar.weight=paso
     mixer.update(0)
-    for(const [o,q] of base)q.copy(o.quaternion)
-    raiz.copy(h.hips.position)
-    // Actualizar las ramas localmente antes de resolver los accesorios.
-    io.matrixWorld.identity()
-    if(tipo==='bici'){
-      pedaleo(h,distancia)
+    for(let i=0;i<corregidos.length;i++)posturas[i].copy(corregidos[i].quaternion)
+    raiz.copy(r.pelvis.position)
+    contenedor.matrixWorld.identity()
+    cuerpo.updateMatrixWorld(true)
+    if(cascoBici){
+      pedaleo(r,distancia,cascoBici)
       return
     }
-    h.hips.position.y+=.007+.004*sin(2.57*u)*(1-paso)
-    h.head.rotateY(mirada+.098*sin(u*1.19)+.041*cos(.73*u))
-    h.head.rotateX(-.04+.035*cos(1.53*u)-.25*Math.abs(mirada))
-    h.chest.rotateY(.27*mirada+.021*sin(.89*u))
-    h.spine.rotateX(.038*paso+.012*sin(1.78*u)+pendiente*.82)
-    h.hips.rotateX(-pendiente)
-    // Balanceo asimétrico y cambio de peso entre apoyos.
-    const vaiven=sin(2*PI*(andar.time+.04))
-    h.upperarm_L.rotateX(.061*paso*vaiven+.035*sin(u*1.76))
-    h.upperarm_R.rotateX(-.048*paso*vaiven+.026*cos(u*1.21))
-    if(accesorio)manos(h,accesorio,u,tipo==='foto')
-    else h.hips.updateMatrixWorld(true)
+    if(abs(pendiente)>.0001){
+      // Ajustar cada apoyo al desnivel sin inclinar el torso ni adelantar la pelvis.
+      const inclinacion=-Math.atan(pendiente)
+      for(const lado of lados){
+        const h=r[lado]
+        rotacion(actual,h.pie)
+        punto(destino,h.pie)
+        destino.y+=pendiente*destino.z
+        polo.set(lado*.09,0,1)
+        alcanzar(h.muslo,h.rodilla,h.pie)
+        rotacion(padre,h.pie.parent).invert()
+        h.pie.quaternion.copy(padre).multiply(giro.setFromAxisAngle(x,inclinacion)).multiply(actual)
+        h.pie.updateMatrixWorld(true)
+      }
+    }
+    girar(r.pecho,y,.22*mirada+.013*sin(u*.82))
+    girar(r.cabeza,y,mirada+.061*sin(u*1.19)+.032*cos(.73*u))
+    girar(r.cabeza,x,.052+.028*cos(1.43*u)-.18*abs(mirada))
+    if(accesorio)manos(r,accesorio,u,tipo==='foto')
+    if(reloj)consultarHora(r,reloj,u)
   }
-  return {contenedor,posar,pies,tela:piel.material}
+  return {contenedor,posar,pies,tela}
 }

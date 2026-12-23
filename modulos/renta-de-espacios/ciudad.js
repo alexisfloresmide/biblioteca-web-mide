@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {persona} from './personas.js?v=13'
+import {persona,prepararPersona} from './personas.js?v=14'
 import {crearTrafico} from './trafico.js?v=13'
 const {sin,cos,PI,atan2,abs}=Math
 const {smoothstep:s,clamp,euclideanModulo:mod}=THREE.MathUtils
@@ -85,30 +85,30 @@ function contactos(escena,total){
 // Orden de importancia en pantallas pequeñas. Los metros con signo
 // recorren una misma banqueta doblando la esquina entre Bolívar y Tacuba.
 const elenco=[
-  // malla, papel, escala, abrigo, pantalón, tono, posición, sentido
-  ['viajera','anfitriona',.971,0x317471,0x273b4f,.61],
-  ['urbano','invitado',1.015,0x5a7191,0x253449,.32],
-  ['bici','bici',1],
-  ['viajera','estudiante',1.012,0xa17841,0x384249,.62,9,1],
-  ['chaqueta','ejecutivo',1.046,0x29384c,0x353843,.29,6,-1],
-  ['gorra','foto',.981,0x8e572e,0x313342,.28],
-  ['urbano','paseante',.969,0xc5ab82,0x343f52,.9,-8.8,1],
-  ['paseo','movil',1.008,0xe0d3b5,0x284699,.45],
-  ['paseo','turista',1.021,0xe49d37,0x444049,.42,-9.89,1],
-  ['chaqueta','paseante',1.018,0x3c5649,0x826854,.75,21,-1],
-  ['viajera','turista',.974,0x914c47,0x473840,.16,-26,-1],
-  ['gorra','paseante',1.06,0x526556,0xb89e7e,.56,41,1],
-  ['urbano','paseante',.98,0x894843,0x28363c,.58,46,-1],
-  ['paseo','madre',1,0xa13939,0x363540,.58,-5.75,1],
-  ['urbano','familia',.732,0xd68729,0x284874,.46,-6.64,1],
-  ['chaqueta','visitante',1.013,0x444247,0x222228,.7,-23,1],
-  ['gorra','paseante',.998,0x343942,0x7c765e,.22,-45,1],
-  ['paseo','paseante',.975,0x56877a,0x2b2829,.32,58,-1],
-  ['urbano','estudiante',1.025,0x47738b,0x352b30,.66,-58,-1],
-  ['viajera','paseante',.952,0xb27735,0x303341,.76,58,1],
-  ['chaqueta','paseante',1.063,0x674637,0x383434,.47,-34,1],
-  ['gorra','turista',1.033,0x435260,0x928377,.55,-13,-1],
-  ['paseo','salida',.993,0x8d3943,0x424849,.39]
+  // Personaje, acción, estatura relativa, variante de tela, posición y sentido
+  ['anfitriona','anfitriona',1],
+  ['invitado','invitado',1],
+  ['deporte','bici',1,0x539aae],
+  ['estudiante','estudiante',1.012,0xffffff,9,1],
+  ['ejecutivo','ejecutivo',1.023,0xffffff,6,-1],
+  ['urbano','foto',.986],
+  ['paseo','paseante',.966,0xe2f2ff,-8.8,1],
+  ['movil','movil',.982],
+  ['turista','turista',1.01,0xffffff,-9.89,1],
+  ['urbano','paseante',1.012,0x8dbeae,21,-1],
+  ['museo','turista',.973,0xffffff,-26,-1],
+  ['turista','paseante',1.026,0xf5ab8e,41,1],
+  ['invitado','paseante',.961,0xb1b273,46,-1],
+  ['movil','madre',1.016,0xacb3ff,-5.75,1],
+  ['nino','familia',1,0xffffff,-6.64,1],
+  ['paseo','visitante',1.018,0x987978,-23,1],
+  ['ejecutivo','paseante',.969,0xe9c69f,-45,1],
+  ['anfitriona','paseante',1.015,0x94bbac,58,-1],
+  ['estudiante','estudiante',.959,0xaf705a,-58,-1],
+  ['movil','paseante',.941,0x99b3bb,58,1],
+  ['invitado','paseante',1.04,0xfaad9e,-34,1],
+  ['salida','turista',.953,0x7485a1,-13,-1],
+  ['salida','salida',1]
 ]
 
 function calle(p,direccion,metros,t){
@@ -136,7 +136,8 @@ function calle(p,direccion,metros,t){
     const integral=u=>u<0?0:u>1?u-.5:u*u*u*(1-.5*u)
     avance-=integral(vuelta-1)-integral(vuelta-4)-3*s(vuelta,10,60)
   }
-  const d=mod(metros+direccion*avance+78,ancho)-78
+  const recorrido=metros+direccion*avance+78
+  const d=mod(recorrido,ancho)-78
   // Los últimos metros de ambas rutas se pierden de forma gradual en
   // el fondo de la calle, incluso con una cámara orientada a lo lejos.
   p.presencia=s(Math.min(d+78,ancho-78-d),.5,8)
@@ -152,7 +153,7 @@ function calle(p,direccion,metros,t){
     return
   }
   const angulo=clamp((d+1.1)/2.2,0,1)*PI/2
-  const radio=1.4+lateral-1
+  const radio=.4+lateral
   p.x=-29.17-radio*cos(angulo)+Math.max(0,d-1.1)
   p.z=-.40+radio*sin(angulo)+Math.min(0,d+1.1)
   // Atril, visitantes del portón, fotógrafo, móvil y alcorques.
@@ -165,10 +166,14 @@ function calle(p,direccion,metros,t){
     p.x-=(ida?.271:.19)*(s(p.z,-14.9,-13)-s(p.z,-11.4,-9))
   }
   p.y=altura(p.x,p.z)
-  p.rumbo=angulo+(ida?0:PI)-mirar*.77
-  p.distancia=avance
+  p.rumbo=angulo+(ida?0:PI)+mirar*.77
+  // El arco de la banqueta exterior es más largo. Acumular la diferencia
+  // sin reiniciar la fase del pie al llegar a la recta o completar una vuelta.
+  const arco=(ida?1.146:1.85)*PI/2
+  const vueltas=Math.floor(recorrido/ancho)-(menor||p.tipo==='madre'?1:0)
+  p.distancia=avance+direccion*(arco-2.2)*(vueltas+angulo/(PI/2))
   p.paso=1-mirar
-  p.mirada=.31*direccion*(.5+.5*sin(.7*t+fase))**3-.53*mirar
+  p.mirada=.31*direccion*(.5+.5*sin(.7*t+fase))**3+.53*mirar
 }
 
 function ruta(p,t,sitio){
@@ -221,29 +226,29 @@ function acceso(p,t,sitio){
   p.x=posicion.x
   p.z=posicion.z
   p.y=.118*(1-s(p.z,.24,.77))
-  p.rumbo=atan2(tangente.x,tangente.z)+(sale?0:primera?1.74:.41)*(1-s(u,0,.105))
-  p.mirada=(primera?.34:-.37)*(1-s(u,0,.24))+.11*sin(.67*t)
+  p.rumbo=atan2(tangente.x,tangente.z)+(sale?0:primera?-2.28:-.47)*(1-s(u,0,.105))
+  p.mirada=(primera?-.56:.38)*(1-s(u,0,.24))+.11*sin(.67*t)
   p.paso=s(p.distancia,0,.22)*(1-s(p.distancia,largo-.27,largo))
   p.paso*=1-s(t-(p.ultimoPaso??t),.05,.35)
   if(!sale)p.paso*=1-(1-s(abs(p.distancia-espera),0,.26))*(1-abre)
 }
 
 export async function prepararCiudad(loader,movil){
-  const papeles=movil?elenco.filter(p=>![-23,-26,41,58,-34,-13].includes(p[6])):elenco
+  const papeles=movil?elenco.filter(p=>![-23,-26,41,58,-34,-13].includes(p[4])):elenco
   const modelos=new Map()
   await Promise.all([...new Set(papeles.map(p=>p[0]))].map(async nombre=>{
     try{
-      const glb=await loader.loadAsync('assets/gente/'+nombre+(movil?'-m':'')+'.glb?v=13')
-      modelos.set(nombre,glb)
+      const glb=await loader.loadAsync('assets/gente/'+nombre+(movil?'-m':'')+'.glb?v=14')
+      modelos.set(nombre,await prepararPersona(glb))
     }catch(error){console.warn('Visitante no disponible',nombre,error)}
   }))
   return escena=>{
-    const trafico=modelos.has('bici')?crearTrafico(escena,movil):null
+    const trafico=modelos.has('deporte')?crearTrafico(escena,movil):null
     const sombras=contactos(escena,papeles.length)
     const actores=[]
-    for(const [modelo,tipo,escala,abrigo,jeans,piel,inicio,direccion] of papeles){
+    for(const [modelo,tipo,escala,tono,inicio,direccion] of papeles){
       if(!modelos.has(modelo))continue
-      const p=persona(modelos.get(modelo),[abrigo,jeans,piel],tipo,escala,.365+actores.length*.712)
+      const p=persona(modelos.get(modelo),tono,tipo,escala,.365+actores.length*.712)
       Object.assign(p,{tipo,escala,inicio,direccion,paso:0,distancia:0})
       actores.push(p)
       const padre=tipo==='bici'?trafico.bici:escena
@@ -256,20 +261,20 @@ export async function prepararCiudad(loader,movil){
       for(const p of actores){
         const grupo=p.contenedor
         if(p.tipo==='bici'){
-          if(trafico.bici.visible)p.posar(t,pedal,0,0,0)
+          if(trafico.bici.visible)p.posar(t,pedal,0,0,0,trafico.bici.position.distanceToSquared(camara.position))
           continue
         }
         ruta(p,t,sitio)
         eje.set(p.x,p.y+.89,p.z)
-        const distancia=movil?eje.distanceToSquared(camara.position):0
-        p.tela.opacity=(p.presencia??1)*(1-s(distancia,39*39,46*46))
+        const distancia=eje.distanceToSquared(camara.position)
+        p.tela.opacity=(p.presencia??1)*(movil?1-s(distancia,39*39,46*46):1)
         grupo.visible=p.tela.opacity>0&&frustum.intersectsSphere(volumen)
         if(!grupo.visible)continue
         grupo.position.set(p.x,p.y+.003,p.z)
         grupo.rotation.y=p.rumbo
         const dx=p.direccion?(altura(p.x+.12,p.z)-altura(p.x-.12,p.z))/.24:0
         const dz=p.direccion?(altura(p.x,p.z+.12)-altura(p.x,p.z-.12))/.24:0
-        p.posar(t,p.distancia,p.paso,p.mirada,dx*sin(p.rumbo)+dz*cos(p.rumbo))
+        p.posar(t,p.distancia,p.paso,p.mirada,dx*sin(p.rumbo)+dz*cos(p.rumbo),distancia)
         sombras.apoyar(p,dx,dz)
       }
       sombras.listo()
