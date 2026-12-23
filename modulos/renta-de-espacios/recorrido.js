@@ -1,5 +1,5 @@
 import {gsap, ScrollTrigger} from './lib/movimiento.js'
-import {etapas, fotos, espacios} from './espacios.js?v=12'
+import {etapas, fotos, espacios} from './espacios.js?v=13'
 import {dirigirTextos} from './titulos.js?v=7'
 
 const buscar = selector=>document.querySelector(selector)
@@ -474,6 +474,7 @@ reducido.addEventListener('change',preparar)
 
 
 function respaldo(error){
+  render?.detener()
   render=null
   en3D=false
   describirEscena()
@@ -488,8 +489,8 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=12')
-    render=await iniciarVisor(lienzo,()=>pintar(valor))
+    const {iniciarVisor}=await import('./visor.js?v=13')
+    render=await iniciarVisor(lienzo,()=>pintar(valor),respaldo)
     pintar(valor)
   } catch(error){respaldo(error)}
 }

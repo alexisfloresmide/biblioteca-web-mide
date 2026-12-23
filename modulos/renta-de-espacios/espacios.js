@@ -94,7 +94,7 @@ export const etapas = [
   {titulo:'Inicio', grupo:'El museo', fotos:todo},
   {
     titulo:'Tacuba 17', tipo:'MIDE  /  Ciudad de México', estilo:'derecha', fondo:'fachada',
-    alt: 'Fachadas del MIDE en Tacuba y Bolívar con balcones, vitrinas y rampas con pasamanos junto a la esquina',
+    alt: 'Peatones y una ciclista junto al MIDE en Tacuba y Bolívar. Las rampas con pasamanos bordean la fachada de balcones y vitrinas',
     texto:'Desde la esquina de Bolívar, sigue los pendones verdes hasta la entrada del MIDE, en el antiguo convento de Betlemitas.',
     fotos:['fachada','tacuba','arcos'], avanzar:'Ver la entrada',
   },

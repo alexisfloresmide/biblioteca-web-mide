@@ -1,8 +1,56 @@
 import * as THREE from 'three'
 
+// Una máscara de las hojas en el plano de la calle, vista desde el sol.
+// Se captura una sola vez y sólo se desplaza la penumbra en el shader.
+// Cornisas, barandales y troncos conservan el mapa de sombras estático.
+const proyectar=`
+  uniform vec3 direccionSol;
+  vec2 proyeccion(vec3 punto){
+    vec2 suelo=punto.xz-punto.y*direccionSol.xz/direccionSol.y;
+    return (suelo+vec2(44.,19.))/vec2(64.,32.);
+  }`
+
+function sombraHojas(renderer,escena,camara,direccionSol){
+  const copa=escena.getObjectByName('Ficus · follaje')
+  const material=copa.material,recorte=copa.frustumCulled
+  const target=new THREE.WebGLRenderTarget(1024,512,{
+    format:THREE.RedFormat,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,depthBuffer:false
+  })
+  const silueta=new THREE.ShaderMaterial({
+    side:THREE.DoubleSide,depthWrite:false,depthTest:false,
+    uniforms:{hojas:{value:material.map},direccionSol},
+    vertexShader:proyectar+`
+      varying vec2 rama;
+      void main(){
+        rama=uv;
+        vec3 sitio=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+        gl_Position=vec4(proyeccion(sitio)*2.-1.,0.,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 rama;
+      uniform sampler2D hojas;
+      void main(){
+        if(texture2D(hojas,rama).a<.37)discard;
+        gl_FragColor=vec4(1.);
+      }`
+  })
+  try{
+    copa.material=silueta
+    copa.frustumCulled=false
+    renderer.setRenderTarget(target)
+    renderer.clear()
+    renderer.render(copa,camara)
+  }finally{
+    copa.material=material
+    copa.frustumCulled=recorte
+    silueta.dispose()
+  }
+  return target.texture
+}
+
 // Las dos vistas ortográficas de la calle se capturan una sola vez. Al avanzar
 // sólo cambia el punto de intersección del rayo con la acera de enfrente.
-export function reflejarCalle(renderer,escena,modelo,uniforme){
+export function reflejarCalle(renderer,escena,modelo,variables){
   const ancho=1280,alto=320
   const atlas=new THREE.WebGLRenderTarget(ancho,alto*2,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter})
   const cam=new THREE.OrthographicCamera(-48,48,12,-12,1.1,37)
@@ -23,7 +71,8 @@ export function reflejarCalle(renderer,escena,modelo,uniforme){
       renderer.setRenderTarget(atlas)
       renderer.render(escena,cam)
     }
-    uniforme.value=atlas.texture
+    variables.frenteCalle.value=atlas.texture
+    variables.hojas.value=sombraHojas(renderer,escena,cam,variables.direccionSol)
   } finally {
     renderer.setClearAlpha(opacidad)
     escena.background=fondo
@@ -46,14 +95,17 @@ export function acabados(loader){
   const piedra=capa('piedra',125)
   return Promise.all([ambiente,piedra]).then(([mapa,poro])=>{
     mapa.anisotropy=poro.anisotropy=4
-    return {cabecera,superficie,acabado,sol:new THREE.Vector3(-7.1,12.25,18),variables:{
+    const sol=new THREE.Vector3(-7.1,12.25,18)
+    return {cabecera,superficie,acabado,sol,variables:{
+      segundos:{value:0},hojas:{value:null},direccionSol:{value:sol.clone().normalize()},
       ambiente:{value:mapa},piedra:{value:poro},frenteCalle:{value:null}
     }}
   })
 }
 
-const cabecera=`
-  uniform sampler2D frenteCalle,ambiente,piedra;
+const cabecera=proyectar+`
+  uniform sampler2D frenteCalle,ambiente,piedra,hojas;
+  uniform float segundos;
 
   // Dos alzados a 48 texeles por metro. El plano de la puerta móvil y
   // el interior del zaguán reciben sus sombras de la luz en tiempo real.
@@ -223,6 +275,19 @@ const acabado=`
       float interior=.56+.36*azar(floor(st*vec2(.5,.28)));
       outgoingLight=outgoingLight*.33+vec3(.053,.037,.026)*interior+imagen*vec3(.312,.362,.425)*(.78+1.19*fresnel);
     #endif
+  }
+  // La diferencia de coberturas deja que el sol asome entre las hojas
+  // sin oscurecer dos veces la piedra ni mover la sombra de la arquitectura.
+  vec2 q=proyeccion(p);
+  float caraSol=max(0.,dot(lado,direccionSol));
+  if(caraSol>.05 && p.y<7. && q.x>0. && q.x<1. && q.y>0. && q.y<1.){
+    vec2 copa=p.xz+(10.4-p.y)*direccionSol.xz/direccionSol.y;
+    float fase=dot(copa,vec2(.43,.17));
+    float rafaga=sin(1.68*segundos-fase)*(.74+.26*sin(.71*segundos-.5*fase));
+    vec2 hoja=vec2(.087,.036)*rafaga+.025*sin(copa*2.71+segundos*4.41);
+    vec2 desvio=smoothstep(0.,1.,segundos)*hoja/vec2(64.,32.);
+    float cambio=textureLod(hojas,q,.68).r-textureLod(hojas,q-desvio,.68).r;
+    outgoingLight*=1.+.31*cambio*caraSol*(1.-smoothstep(5.,7.,p.y));
   }
   outgoingLight*=mix(vec3(.068,.083,.105),vec3(1.),oclusion);
   float portal=1.-smoothstep(1.1,2.3,abs(p.x));

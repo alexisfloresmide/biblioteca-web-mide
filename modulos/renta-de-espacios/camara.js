@@ -38,7 +38,10 @@ export function calle(camara,w,h,t,giro){
   const z=L(L(movil?5.73:4.94,orilla,abre),movil?6.15:5.15,entra)-curva*(1-s(t,1,1.385))-(movil?13.25:12.25)*cruza
   const centro=s(t,1.985,2.29)
   const cx=movil?L(.7,.5,abre):L(L(.735,.445,abre)+.218*entra,.5,centro)
-  const cy=movil?.407-.057*abre+.042*entra+.108*centro+.089*bolivar:L(.447,.5,abre)
+  // Mantener las ruedas y los pasos dentro del encuadre al nivel de calle.
+  const peaton=s(t,1.14,1.49)*(1-s(t,1.815,2.18))
+  const cy=movil?.407-.057*abre+.042*entra+.108*centro+.089*bolivar-.047*peaton:
+    L(.447,.5,abre)-.151*peaton*clamp(w/h/1.65,.67,1.15)
   // En retrato también se ve el retorno de Bolívar. El objetivo vuelve a
   // su ángulo original antes de cruzar el zaguán.
   const esquina=movil?s(t,.4,.89)*(1-s(t,1.04,1.54))*(1-s(w/h,.46,.8)):0

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import {vecinos} from './vecinos.js?v=12'
-import {arbolado} from './arbolado.js?v=12'
+import {arbolado} from './arbolado.js?v=13'
+import {vuelo} from './brisa.js?v=13'
 
 export function tacuba(escena,ciudad,detalle,sol){
   let semilla=1517
@@ -8,7 +9,8 @@ export function tacuba(escena,ciudad,detalle,sol){
   escena.fog=new THREE.Fog(0xb1c5d6,36,121)
 
   vecinos(ciudad,detalle)
-  arbolado(ciudad,azar,detalle,sol)
+  const moverRamas=arbolado(ciudad,azar,detalle,sol)
+  const pasar=vuelo(escena)
 
   // Un solo canal de ruido repetible. El mismo campo alimenta dos capas
   // a distinta altura y sólo se evalúa en los huecos entre árboles y azoteas.
@@ -71,5 +73,9 @@ export function tacuba(escena,ciudad,detalle,sol){
   cielo.layers.set(1)
   cielo.renderOrder=100
   escena.add(cielo)
-  return t=>{avance.value=t}
+  return (t,segundos)=>{
+    avance.value=t+.021*segundos
+    moverRamas(segundos)
+    pasar(segundos)
+  }
 }

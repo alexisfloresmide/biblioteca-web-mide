@@ -234,9 +234,31 @@ export function arbolado(escena,aleatorio,detalle,direccion){
   const material=new THREE.MeshBasicMaterial({
     vertexColors:true,map:fronda(aleatorio),alphaTest:.37,side:THREE.DoubleSide,alphaToCoverage:true
   })
+  // Los brotes flexionan desde su unión con la rama. El frente común llega
+  // antes a unos árboles que a otros y cada punta tiene una segunda oscilación.
+  const reloj={value:0}
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.segundos=reloj
+    shader.vertexShader='uniform float segundos;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vec3 raiz=instanceMatrix[3].xyz;
+      float onda=dot(raiz.xz,vec2(.43,.17));
+      float fase=dot(raiz,vec3(2.84,1.22,3.14));
+      float brisa=sin(segundos*1.68-onda)*(.74+.26*sin(.71*segundos-.5*onda));
+      float aleteo=sin(segundos*4.41+fase)*.026+sin(segundos*6.35+onda)*.014;
+      float vaiven=smoothstep(0.,1.,segundos)*position.y;
+      vec3 aire=vec3(.098*brisa+aleteo,aleteo*.84,.04*brisa-aleteo*.3);
+      // Inversa de la rotación y la escala del brote. Así una ráfaga
+      // desplaza las puntas unos centímetros, aun en ramas largas.
+      mat3 base=mat3(instanceMatrix);
+      vec3 escala2=vec3(dot(base[0],base[0]),dot(base[1],base[1]),dot(base[2],base[2]));
+      transformed+=vaiven*(aire*base)/escala2;
+      vColor.rgb*=1.+vaiven*aleteo*1.9;`)
+  }
   const copa=new THREE.InstancedMesh(forma,material,grupos.length)
   grupos.forEach(([m,c],i)=>{copa.setMatrixAt(i,m);copa.setColorAt(i,c)})
   copa.name='Ficus · follaje'
   copa.castShadow=true
   escena.add(montar(detalle),copa)
+  return segundos=>{reloj.value=segundos}
 }

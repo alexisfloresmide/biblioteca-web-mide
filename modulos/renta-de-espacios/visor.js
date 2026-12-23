@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import {MeshoptDecoder} from './lib/meshopt.js'
 import {optica} from './optica.js?v=8'
-import {iluminar} from './luz.js?v=12'
+import {iluminar} from './luz.js?v=13'
 import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=12'
-import {calle,edificio,enlace,umbral} from './camara.js?v=12'
+import {calle,edificio,enlace,umbral} from './camara.js?v=13'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -28,7 +28,7 @@ function vestirSala(modelo,modulo,repintar,portal){
   return modulo.acomodar(modelo,pantalla,portal.ocupacion)
 }
 
-export function iniciarVisor(canvas,repintar){
+export function iniciarVisor(canvas,repintar,fallo=console.warn){
   // La copia de la proyección requiere un búfer RGBA, incluso con cielo opaco.
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance'})
   if(!gl)return null
@@ -53,18 +53,24 @@ export function iniciarVisor(canvas,repintar){
   let cursor=0,peticion=0,ultimoPuntero=0
   const pixels=matchMedia('(pointer: coarse)').matches?1000000:1750000
   const quieto=matchMedia('(prefers-reduced-motion: reduce)')
+  let reparto
+  const movil=matchMedia('(pointer: coarse)').matches||innerWidth<760
   const preparar=async nombre=>{
     if(escenas.has(nombre))return
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=12'):
+      const pieza=callejon?import('./fachada.js?v=13'):
         nombre==='claustro'?import('./montajes.js?v=7'):import('./sala.js?v=7')
       if(!callejon)planos??=cargarPlanos(repintar)
       const [{scene:modelo},modulo,fachada]=await Promise.all([
         loader.loadAsync('assets/'+nombre+'.glb?v='+(callejon?12:7)),pieza,
         callejon?pieza.then(m=>m.acabados(new THREE.TextureLoader())):null
       ])
+      // La ciudad es una mejora progresiva. La portada y la visita funcionan
+      // incluso si falla una descarga del reparto.
+      const vida=callejon?import('./ciudad.js?v=13').then(m=>m.prepararCiudad(loader,movil))
+        .catch(error=>console.warn('Ciudad sin animación',error)):null
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)
       escena.add(modelo)
@@ -93,7 +99,14 @@ export function iniciarVisor(canvas,repintar){
         }
       }
       await lente.compilar(escena)
-      if(callejon)modulo.reflejarCalle(renderer,escena,modelo,fachada.variables.frenteCalle)
+      if(callejon){
+        modulo.reflejarCalle(renderer,escena,modelo,fachada.variables)
+        vida.then(crear=>{
+          if(!crear||cerrado)return
+          reparto=crear(escena)
+          if(ultimo<umbral)repintar()
+        }).catch(error=>console.warn('Ciudad sin animación',error))
+      }
       escenas.set(nombre,{escena,modelo,luz,animar,trazar})
       repintar()
     }catch(error){
@@ -180,7 +193,43 @@ export function iniciarVisor(canvas,repintar){
     lente.mostrar(patio.escena,'claustro',1,1)
     portal.ventana.value=copiar()
   }
-  return t=>{
+  // El movimiento de la calle usa su propio reloj. Durante el scroll se
+  // utiliza el dibujo existente. En reposo sólo se repinta el WebGL exterior.
+  let segundos=0,marca,cuadro=0,activo=false,cerrado=false,ultimaToma
+  const periodo=1000/30
+  function pausar(){
+    cancelAnimationFrame(cuadro)
+    cuadro=0
+    marca=undefined
+  }
+  function programar(){
+    if(!cuadro&&activo&&!cerrado&&!quieto.matches&&!document.hidden)cuadro=requestAnimationFrame(pulso)
+  }
+  function pulso(ahora){
+    cuadro=0
+    if(document.hidden||quieto.matches||!activo||cerrado)return pausar()
+    if(!document.querySelector('dialog[open]')){
+      if(marca===undefined||ahora-marca>=periodo-2){
+        try{dibujar(ultimo,true)}catch(e){detener();fallo(e)}
+      }
+    }else marca=undefined
+    programar()
+  }
+  function reiniciar(){
+    pausar()
+    programar()
+  }
+  function detener(){
+    cerrado=true
+    pausar()
+    document.removeEventListener('visibilitychange',reiniciar)
+    quieto.removeEventListener('change',reiniciar)
+  }
+  document.addEventListener('visibilitychange',reiniciar)
+  quieto.addEventListener('change',reiniciar)
+  function dibujar(t,ambiente=false){
+    activo=t<2.235
+    if(!activo)pausar()
     const nombre=t<umbral?'fachada':t<8.55||t>12.76?'claustro':'sala'
     const salon=nombre==='sala'
     preparar(nombre)
@@ -225,9 +274,21 @@ export function iniciarVisor(canvas,repintar){
     let color=1,noche=0
     if(nombre==='fachada'){
       calle(camara,w,h,t,desvio)
-      luz(0,0,100,1,100,t)
-      zaguan(t)
-      if(animar(t))renderer.shadowMap.needsUpdate=true
+      const ahora=performance.now()
+      if(activo&&!quieto.matches&&!document.hidden){
+        if(marca!==undefined)segundos+=clamp((ahora-marca)*.001,0,.1)
+        marca=ahora
+        programar()
+      }
+      luz(0,0,100,1,100,t,segundos)
+      // La textura del patio permanece idéntica si la cámara está quieta.
+      if(!ambiente||!fondo||ultimaToma!==t)zaguan(t)
+      ultimaToma=t
+      if(animar(t,segundos))renderer.shadowMap.needsUpdate=true
+      if(reparto){
+        try{reparto(t,segundos,camara)}
+        catch(e){reparto=null;console.warn('Ciudad sin animación',e)}
+      }
     }else{
       const construccion=salon?s(t,9.01,10.04):
         1-s(t,2.581,2.778)+s(t,3.023,4.017)-s(t,8.288,8.526)+s(t,12.3,12.72)
@@ -260,9 +321,11 @@ export function iniciarVisor(canvas,repintar){
     }
     lente.mostrar(escena,nombre,color,noche,proyeccion,
       transicion&&portal.ventana.value?s(t,12.61,12.754):fuente?1-s(t,2.633,2.734):0)
-    medir(camara,t,w,h)
+    if(!ambiente)medir(camara,t,w,h)
     ultimo=t
     anterior=nombre
     return true
   }
+  dibujar.detener=detener
+  return dibujar
 }

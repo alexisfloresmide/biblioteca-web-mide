@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import {vitrinasMide} from './vitrinas.js?v=12'
 
 import {equiparCalle} from './calle.js?v=12'
-import {tacuba} from './tacuba.js?v=12'
+import {tacuba} from './tacuba.js?v=13'
 
-export {reflejarCalle,acabados} from './exterior.js?v=12'
+export {reflejarCalle,acabados} from './exterior.js?v=13'
 
 function vitrinas(modelo,logo){
   const materiales=[['#d1ef57','#23332d'],['#163850','#a9cc24'],['#eeca87','#226880'],['#323327','#e4e4cd']].map(([acento,fondo],i)=>{
@@ -179,8 +179,8 @@ export async function vestirFachada(modelo,patio,detalle,sol) {
   const {smootherstep:suave}=THREE.MathUtils
   const angulo=THREE.MathUtils.degToRad(86)
   let previo
-  return t=>{
-    cielo(t)
+  return (t,segundos=0)=>{
+    cielo(t,segundos)
     // El segundo batiente se retrasa por el encuentro de las dos hojas.
     // Una vez que el visitante deja atrás el barrido, se cierran a su espalda.
     const cerrar=suave(t,2.215,2.375)

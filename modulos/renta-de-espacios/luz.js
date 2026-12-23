@@ -137,13 +137,22 @@ export function iluminar(escena,modelo,nombre,roca,detalle,superficieOptica,mueb
   })
   const dia=new THREE.Color(0xfff8e6), oro=new THREE.Color(0xffd69d), rosa=new THREE.Color(0xc792ff)
   const blanco=new THREE.Color(0xf8faff), tarde=new THREE.Color(0xffcb92), noche=new THREE.Color(0xa397ed)
-  return (atardecer,coctel,nivel=100,color=1,corte=100,viento=0)=>{
+  return (atardecer,coctel,nivel=100,color=1,corte=100,viento=0,segundos=0)=>{
     const maximo=interior?3.61:13.1
     variables.pulso.value=nivel<maximo?Math.sin(Math.PI*nivel/maximo):0
     variables.limite.value=nivel
     variables.acabado.value=color
     variables.corte.value=corte
     variables.viento.value=viento
+    if(exterior){
+      // El sol pierde un poco de fuerza cuando pasan nubes tenues. El cielo
+      // compensa parte de esa caída sin mover ni recalcular las sombras.
+      const velo=.029*Math.sin(.43*segundos)+.016*Math.sin(.181*segundos)
+      sol.intensity=5.34*(1-velo)
+      cielo.intensity=1.83*(1+.31*velo)
+      variables.segundos.value=segundos
+      return
+    }
     if(nombre!=='claustro')return
     variables.tarde.value=atardecer
     variables.fiesta.value=coctel
