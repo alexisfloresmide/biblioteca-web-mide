@@ -16,17 +16,22 @@ function toma(camara,w,h,fov,cx,cy,x,y,z,ox,oy,oz,giro){
 
 export const umbral=2.34
 export const enlace={x:.56,z:18.83}
+const fondoPatio=6.83,tiempoPatio=.321,curvaPatio=1.64
+const velocidadPatio=fondoPatio*curvaPatio/tiempoPatio
 
 export function calle(camara,w,h,t,giro){
   const movil=w<=h
   const abre=s(t,-.04,1.08),entra=s(t,1.095,1.973)
   // Al volver desde Bolívar, dirigir la mirada a lo largo de Tacuba
   // antes de centrar la puerta. La trayectoria de ida queda despejada.
-  const paseo=s(t,1.20,1.56)*(1-s(t,1.56,1.935))
+  const paseo=s(t,1.20,1.56)*Math.pow(1-s(t,1.56,1.97),1.44)
   const bolivar=s(t,1.01,1.24)*(1-s(t,1.24,1.52))
-  const avance=clamp((t-1.97)/(umbral-1.97),0,1)
-  // Salir del zaguán con velocidad para empalmar con el avance por el patio.
-  const cruza=avance*avance*(2.43-1.43*avance)
+  // La cúbica sale del zaguán con la misma velocidad con que la cámara
+  // continúa hacia la fuente, tanto en móvil como en escritorio.
+  const duracion=umbral-1.97,distancia=movil?13.25:12.25
+  const avance=clamp((t-1.97)/duracion,0,1)
+  const tangente=velocidadPatio*duracion/distancia
+  const cruza=avance*avance*(3-tangente+(tangente-2)*avance)
   const tramo=abre*(1-entra)
   const x=L(movil?1.85:.52,movil?-39.4:-40.1,abre)*(1-entra)
   // Librar los toldos de la acera opuesta y pasar sobre el barandal de
@@ -35,7 +40,7 @@ export function calle(camara,w,h,t,giro){
   const y=L(movil?4.18:4.45,4.93,abre)-3.12*entra+1.13*barandal
   const curva=4*tramo*(1-tramo)*(movil?3.27:1.7)
   const orilla=L(movil?22.1:20.4,9.25,s(t,.991,1.38))
-  const z=L(L(movil?5.73:4.94,orilla,abre),movil?6.15:5.15,entra)-curva*(1-s(t,1,1.385))-(movil?13.25:12.25)*cruza
+  const z=L(L(movil?5.73:4.94,orilla,abre),movil?6.15:5.15,entra)-curva*(1-s(t,1,1.385))-distancia*cruza
   const centro=s(t,1.985,2.29)
   const cx=movil?L(.7,.5,abre):L(L(.735,.445,abre)+.218*entra,.5,centro)
   // Mantener las ruedas y los pasos dentro del encuadre al nivel de calle.
@@ -54,10 +59,10 @@ export function calle(camara,w,h,t,giro){
 // El último fotograma cenital es la proyección del plano a idéntica escala.
 function fuente(camara,w,h,t,radioPlano,cenital,cx,cy){
   const giro=s(t,umbral,2.64)
-  const vuelo=s(t,2.418,2.739)
+  const vuelo=s(t,2.376,2.739)
   const trazo=s(t,2.551,2.951)
   const fov=L(w<=h?74:clamp(83*h/w,36,69),cenital,vuelo)
-  const radio=4.9+6.83*Math.pow(1-clamp((t-umbral)/.321,0,1),1.64)
+  const radio=4.9+fondoPatio*Math.pow(1-clamp((t-umbral)/tiempoPatio,0,1),curvaPatio)
   const z=radio*Math.cos(vuelo*Math.PI*.5)
   const x=enlace.x*(1-giro)+.54*Math.sin(Math.PI*giro)
   const y=L(1.81,5.7,vuelo)*Math.pow(radioPlano/5.7,trazo)
@@ -75,14 +80,17 @@ export function edificio(camara,w,h,tiempo,giro,salon,marco){
   const regreso=!salon&&tiempo>12.15
   const t=regreso?5:tiempo
   const mapa=sobrePlano(salon,t,w,h,marco)
-  const intro=salon?t-9:Math.min(t-3,(8.54-t)*4.45)
-  const maqueta=s(intro,-.026,1.08)
+  const retorna=!salon&&t>7
+  const intro=salon?t-9:Math.min(t-3,(8.55-t)*4.3)
+  // El giro parte de cero para coincidir exactamente con la planta cenital.
+  const maqueta=s(intro,0,1.08)
   const descenso=s(intro,.91,1.999)
   // Alcanzar el interior del perímetro antes de bajar del nivel de la cornisa.
-  const punto=1-Math.pow(1-descenso,salon?3.24:5.34)
+  // Al salir, repartir el giro lateral durante la subida y despejar la
+  // velaria antes de inclinar la toma sobre las arcadas.
+  const punto=1-Math.pow(1-descenso,salon?3.24:retorna?4.2:5.34)
   const flotar=salon?0:s(t,7.055,7.54)
-  const cubierta=flotar*(1-s(t,8.025,8.205))
-  const retorna=!salon&&t>7
+  const cubierta=flotar*(1-s(t,8,8.164))
   const apertura=salon?6.9:17.5
   const cenital=clamp(48*h/w,26,55)
   const fovLocal=salon?(movil?69:clamp(75*h/w,38,62)):(movil?78:clamp(96*h/w,44,72))

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {expresion} from './rostros.js?v=15'
 
 const {sin,cos,abs,PI}=Math
 const {smoothstep:s,clamp,euclideanModulo:mod}=THREE.MathUtils
@@ -85,6 +86,111 @@ function brazo(h,lado,u,v,w,codo){
   alcanzar(h.brazo,h.codo,h.mano)
 }
 
+// El +X de la muñeca va hacia los nudillos y +Y sale de la palma.
+// Definir el agarre en el marco del objeto evita girar la muñeca de
+// manera arbitraria cuando el codo sube o la persona cambia de postura.
+function apoyo(dx,dy,dz,px,py,pz){
+  a.set(dx,dy,dz).normalize()
+  c.crossVectors(a,b.set(px,py,pz)).normalize()
+  return q().setFromRotationMatrix(rot.makeBasis(a,b.crossVectors(c,a),c))
+}
+const manubrio=apoyo(0,-.32,1,0,-1,-.32)
+const disparador=apoyo(0,1.45,1,1,0,0)
+const objetivo=apoyo(-.4,.81,1,-.95,.5,0)
+const pantalla=apoyo(.08,.025,1,1,0,0)
+const esferaReloj=apoyo(-1,.12,.35,0,-1,.48)
+const brazoBase=q(),codoBase=q(),manoBase=q(),z=v().set(0,0,1)
+
+function palma(h,orientacion,objeto){
+  rotacion(padre,h.codo).invert()
+  if(objeto)padre.multiply(objeto.quaternion)
+  h.mano.quaternion.copy(padre).multiply(orientacion)
+}
+
+function sujetar(h,lado,objeto,orientacion,u,v,w){
+  destino.set(u,v,w).applyQuaternion(objeto.quaternion).add(objeto.position)
+  polo.set(lado*.38,-1,-.25)
+  alcanzar(h.brazo,h.codo,h.mano)
+  palma(h,orientacion,objeto)
+}
+
+// Flexión de las falanges en radianes según el agarre y el dedo.
+const cierre={
+  bici:[[.83,.52,.53],[.91,1.2,.77]],
+  disparador:[[1.77,.19,.18],[1.15,.65,.39]],
+  lente:[[1.68,.21,.18],[.67,1.13,.55]],
+  movil:[[1.205,.37,.32],[1.21,.46,.22]],
+  libre:[[.46,.31,.24],[.23,.35,.19],[.29,.41,.23],[.35,.48,.28],[.41,.55,.32]]
+}
+
+function prepararManos(huesos,tipo){
+  const libres=[],fijos=new Set(),angulos=new THREE.Euler()
+  let acento,neutro
+  for(const lado of lados){
+    const pref=(lado===1?'L_':'R_')+'Finger'
+    const perfil=tipo==='foto'?(lado===1?'lente':'disparador'):
+      tipo==='bici'?'bici':tipo==='movil'&&lado===-1?'movil':'libre'
+    const pose=cierre[perfil]
+    for(let i=0;i<5;i++){
+      const flexion=pose[i]||pose[1]
+      const rx=lado*(i===0?1.95:-.05*(i-1))
+      const ry=lado*(i===0?(perfil==='disparador'?.57:perfil==='lente'?-.23:.34):(2-i)*.018)
+      for(let j=0;j<3;j++){
+        const hueso=huesos[pref+i+(j||'')]
+        const meta=q().setFromEuler(angulos.set(j?0:rx,j?0:ry,flexion[j],'ZYX'))
+        if(perfil==='libre'){
+          libres.push({hueso,meta,base:q(),lado,i})
+        }else{
+          // Quitar las pistas de agarre de la mezcla. La pose rígida
+          // se guarda una sola vez, incluso en los modelos más lejanos.
+          hueso.quaternion.copy(meta)
+          fijos.add(hueso.name+'.quaternion')
+          if((perfil==='movil'&&i===0&&j===0)||(perfil==='disparador'&&i===1&&j===1)){
+            acento=hueso
+            neutro=meta
+          }
+        }
+      }
+    }
+  }
+
+  let activo=false
+  return {
+    adaptar(clip){
+      if(!fijos.size)return clip
+      return new THREE.AnimationClip(clip.name,clip.duration,clip.tracks.filter(t=>!fijos.has(t.name)))
+    },
+    restaurar(){
+      if(!activo)return
+      for(const fp of libres)fp.hueso.quaternion.copy(fp.base)
+      if(acento)acento.quaternion.copy(neutro)
+      activo=false
+    },
+    animar(r,metros2,t,paso,fase){
+      if(metros2>=169)return
+      activo=true
+      const detalle=1-s(metros2,64,169)
+      const pulso=sin(2.47*t)+.45*sin(1.11*t)
+      for(const fp of libres){
+        fp.base.copy(fp.hueso.quaternion)
+        fp.hueso.quaternion.slerp(fp.meta,detalle*(.72+.083*sin(2*t+fp.lado-.29*fp.i)))
+      }
+      if(acento){
+        const presion=tipo==='movil'?.042*pulso:.23*s(sin(1.14*(t+.39*sin(.69*t))-1.62),.72,.96)
+        acento.quaternion.multiply(giro.setFromAxisAngle(z,detalle*presion))
+      }
+      // La muñeca libre acompaña con un ligero retraso el paso real.
+      if(libres.length){
+        const balanceo=.087*paso*sin(fase*2*PI-.4)
+        for(const lado of lados){
+          if(tipo==='movil'&&lado===-1)continue
+          r[lado].mano.quaternion.multiply(giro.setFromAxisAngle(z,detalle*(.035*pulso+lado*balanceo)))
+        }
+      }
+    }
+  }
+}
+
 function equipo(tipo,cuerpo){
   const objeto=new THREE.Group()
   cuerpo.add(objeto)
@@ -168,9 +274,8 @@ function pedaleo(r,angulo,protector){
     rotacion(padre,h.pie.parent).invert()
     h.pie.quaternion.copy(padre).multiply(giro.setFromAxisAngle(x,flexion-.38)).multiply(actual)
     h.pie.updateMatrixWorld(true)
-    brazo(h,lado,.278*lado,1.114,.371,.55)
-    destino.set(lado*.28,1.055,.466)
-    orientar(h.mano,h.dedo,destino)
+    brazo(h,lado,.274*lado,1.122,.375,.55)
+    palma(h,manubrio)
   }
 }
 
@@ -178,18 +283,16 @@ function manos(r,accesorio,t,foto){
   const fase=t+.39*sin(.69*t)
   const alzar=s(.5+.5*sin(fase*(foto?.57:.68)),.22,.81)
   const cara=punto(origen,r.cabeza)
-  const v=cara.y+(foto?-.39+alzar*.45:-.46+alzar*.22)
-  const w=cara.z+(foto?.34-.12*alzar:.325+.034*alzar)
-  accesorio.position.set(cara.x+(foto?-.012:-.138),v,w)
-  accesorio.rotation.x=foto?.26-.43*alzar:-.69+.29*alzar
+  const v=cara.y+(foto?-.285+alzar*.345:-.299+alzar*.102)
+  const w=cara.z+(foto?.321-.125*alzar:.329+.036*alzar)
+  accesorio.position.set(cara.x+(foto?-.027:-.121),v,w)
+  accesorio.rotation.x=foto?.51-.57*alzar:-.72+.24*alzar
   girar(r.cabeza,x,foto?.39-.51*alzar:.62-.25*alzar)
-  for(const lado of lados){
-    if(!foto&&lado===1)continue
-    const h=r[lado]
-    const u=accesorio.position.x
-    brazo(h,lado,u+(foto?lado*.13:-.042),v-.066,w-.025,.67)
-    destino.set(u+lado*.024,v-.015,w+.015)
-    orientar(h.mano,h.dedo,destino)
+  if(foto){
+    sujetar(r[-1],-1,accesorio,disparador,-.106,-.074,.001)
+    sujetar(r[1],1,accesorio,objetivo,.124,-.081,-.01)
+  }else{
+    sujetar(r[-1],-1,accesorio,pantalla,-.057,-.029,-.078)
   }
 }
 
@@ -197,19 +300,24 @@ function consultarHora(r,reloj,t){
   const alzar=s(sin(.58*t+1.2),.67,.905)
   const h=r[1]
   if(alzar){
-    girar(r.cabeza,x,.72*alzar)
-    girar(r.cabeza,y,.18*alzar)
-    const codo=h.codo.quaternion.clone(),mano=h.mano.quaternion.clone(),brazoBase=h.brazo.quaternion.clone()
-    brazo(h,1,.087,1.245,.349,.95)
-    destino.set(-.042,1.268,.377)
-    orientar(h.mano,h.dedo,destino)
+    girar(r.cabeza,x,.64*alzar)
+    girar(r.cabeza,y,.19*alzar)
+    codoBase.copy(h.codo.quaternion)
+    manoBase.copy(h.mano.quaternion)
+    brazoBase.copy(h.brazo.quaternion)
+    brazo(h,1,.073,1.267,.304,1.3)
+    palma(h,esferaReloj)
     h.brazo.quaternion.slerp(brazoBase,1-alzar)
-    h.codo.quaternion.slerp(codo,1-alzar)
-    h.mano.quaternion.slerp(mano,1-alzar)
+    h.codo.quaternion.slerp(codoBase,1-alzar)
+    h.mano.quaternion.slerp(manoBase,1-alzar)
     h.brazo.updateMatrixWorld(true)
   }
-  punto(reloj.position,h.mano).lerp(punto(a,h.codo),.155)
-  reloj.quaternion.setFromUnitVectors(y,a.sub(reloj.position).normalize())
+  punto(reloj.position,h.mano).lerp(punto(a,h.codo),-.068)
+  a.sub(reloj.position).normalize()
+  rotacion(actual,h.mano)
+  c.crossVectors(b.set(0,-1,0).applyQuaternion(actual),a).normalize()
+  reloj.quaternion.setFromRotationMatrix(rot.makeBasis(b.crossVectors(a,c),a,c))
+  return alzar
 }
 
 function articulaciones(h){
@@ -217,7 +325,7 @@ function articulaciones(h){
   for(const lado of lados){
     const pref=lado===1?'L_':'R_'
     r[lado]={muslo:h[pref+'Thigh'],rodilla:h[pref+'Calf'],pie:h[pref+'Foot'],
-      brazo:h[pref+'UpperArm'],codo:h[pref+'Forearm'],mano:h[pref+'Hand'],dedo:h[pref+'Finger2']}
+      brazo:h[pref+'UpperArm'],codo:h[pref+'Forearm'],mano:h[pref+'Hand']}
   }
   return r
 }
@@ -242,23 +350,31 @@ export function persona(modelo,tono,tipo,escala,semilla){
   piel.boundingSphere=piel.geometry.boundingSphere
   piel.frustumCulled=false
   piel.receiveShadow=true
-  const r=articulaciones(Object.fromEntries(huesos.map(o=>[o.name.replace(/^Bip0[12]_/,''),o])))
+  const mapa=Object.fromEntries(huesos.map(o=>[o.name.replace(/^Bip0[12]_/,''),o]))
+  const r=articulaciones(mapa)
+  const manosCerca=prepararManos(mapa,tipo)
+  const gesto=expresion(mapa,tipo,semilla)
+  const pareja=tipo==='anfitriona'||tipo==='invitado'
   const tela=vestir(piel,tono)
   const contenedor=new Visitante()
   contenedor.name='Visitante · '+tipo
   contenedor.scale.setScalar(escala)
   contenedor.add(cuerpo)
   const mixer=new THREE.AnimationMixer(cuerpo)
-  const accion=nombre=>mixer.clipAction(THREE.AnimationClip.findByName(modelo.animaciones,nombre)).play()
+  const accion=nombre=>mixer.clipAction(manosCerca.adaptar(THREE.AnimationClip.findByName(modelo.animaciones,nombre))).play()
   const quieto=accion('idle'),andar=accion('walk')
   const accesorio=['foto','movil'].includes(tipo)?equipo(tipo,cuerpo):null
   const cascoBici=tipo==='bici'?casco(cuerpo):null
   let reloj
   if(tipo==='ejecutivo'){
-    reloj=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.027,12),new THREE.MeshStandardMaterial({color:0x3e2e25}))
-    const esfera=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.01,14),new THREE.MeshStandardMaterial({color:0xdeb870}))
+    reloj=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.021,16),new THREE.MeshStandardMaterial({color:0x36251b}))
+    const esfera=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.008,16),new THREE.MeshStandardMaterial({color:0xb99456,metalness:.26,roughness:.43}))
     esfera.rotation.z=-PI/2
-    esfera.position.x=.037
+    esfera.position.x=.033
+    const caratula=new THREE.Mesh(new THREE.CircleGeometry(.016,16),reloj.material)
+    caratula.position.y=.0045
+    caratula.rotation.x=-PI/2
+    esfera.add(caratula)
     reloj.add(esfera)
     cuerpo.add(reloj)
   }
@@ -275,18 +391,22 @@ export function persona(modelo,tono,tipo,escala,semilla){
     piel.geometry=modelo.niveles[nivel]
     for(let i=0;i<corregidos.length;i++)corregidos[i].quaternion.copy(posturas[i])
     r.pelvis.position.copy(raiz)
+    manosCerca.restaurar()
     const u=t+semilla*23
     quieto.time=mod(t*(.91+.12*sin(semilla))+semilla*1.32,quieto.getClip().duration)
     quieto.weight=1-paso
-    andar.time=mod(distancia/(modelo.avance*escala)+semilla,1)*andar.getClip().duration
+    const fase=mod(distancia/(modelo.avance*escala)+semilla,1)
+    andar.time=fase*andar.getClip().duration
     andar.weight=paso
     mixer.update(0)
     for(let i=0;i<corregidos.length;i++)posturas[i].copy(corregidos[i].quaternion)
     raiz.copy(r.pelvis.position)
     contenedor.matrixWorld.identity()
     cuerpo.updateMatrixWorld(true)
+    manosCerca.animar(r,metros2,u,paso,fase)
     if(cascoBici){
       pedaleo(r,distancia,cascoBici)
+      gesto(u,metros2,mirada,paso)
       return
     }
     if(abs(pendiente)>.0001){
@@ -306,9 +426,16 @@ export function persona(modelo,tono,tipo,escala,semilla){
     }
     girar(r.pecho,y,.22*mirada+.013*sin(u*.82))
     girar(r.cabeza,y,mirada+.061*sin(u*1.19)+.032*cos(.73*u))
-    girar(r.cabeza,x,.052+.028*cos(1.43*u)-.18*abs(mirada))
+    // Una inclinación breve al encontrarse, con un ritmo distinto para
+    // quien escucha. Se disuelve en cuanto vuelven a caminar.
+    const escucha=pareja?(1-paso)*(1-s(metros2,64,169)):0
+    const asentir=escucha*s(cos(u*1.16+.27*sin(u)),.69,1)
+    const altura=tipo==='invitado'?.073:-.069
+    girar(r.cabeza,x,.052+.028*cos(1.43*u)-.18*abs(mirada)+escucha*altura+.10*asentir)
+    if(escucha)girar(r.cabeza,z,.054*escucha*sin(.89*u))
     if(accesorio)manos(r,accesorio,u,tipo==='foto')
-    if(reloj)consultarHora(r,reloj,u)
+    const interes=reloj?consultarHora(r,reloj,u):1
+    gesto(u,metros2,mirada,paso,accesorio||reloj,interes)
   }
   return {contenedor,posar,pies,tela}
 }

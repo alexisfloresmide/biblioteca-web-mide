@@ -159,8 +159,13 @@ const barra=buscar('.progreso')
 let en3D=false
 const rampa=(t,a,b)=>gsap.utils.clamp(0,1,(t-a)/(b-a))
 function pintar(posicion){
-  const t=limitar(reducido.matches?Math.round(posicion):posicion)
-  valor=t
+  valor=limitar(reducido.matches?Math.round(posicion):posicion)
+  if(render)render.solicitar()
+  else presentar()
+}
+
+function presentar(){
+  const t=valor
   const n=Math.round(t)
   if(n!==indice)estadoActual(n)
   if(t>0&&!intento&&!trasRecorrido())cargar()
@@ -206,6 +211,7 @@ function pintar(posicion){
 }
 
 function detener(){
+  if(navegacion||reproduccion)alinear(valor)
   navegacion?.kill()
   navegacion=null
   if(!reproduccion)return
@@ -228,10 +234,19 @@ function fotograma(cursor){
 }
 // En un salto directo, resolver el retardo de ScrollTrigger sin recorrer
 // las fotos y modelos intermedios.
+let ajustando=false
+function alinear(n){
+  // Al pausar o arrastrar, descartar el tramo pendiente del scroll suave.
+  // La posición de GSAP conserva más precisión que el píxel de la página.
+  ajustando=true
+  try{
+    ScrollTrigger.update(true)
+    tramo.scrollTrigger.getTween()?.progress(1,true)
+    tramo.progress(n/ultimo,true)
+  }finally{ajustando=false}
+}
 function sincronizar(n){
-  ScrollTrigger.update(true)
-  tramo.scrollTrigger.getTween()?.progress?.(1)
-  tramo.progress(n/ultimo,true)
+  alinear(n)
   pintar(n)
 }
 function verBeneficios(){
@@ -256,7 +271,7 @@ function ir(n,directo=false){
   const paso=Math.floor(Math.min(n,valor)+.04)
   const duracion=[2.15,3.35,4.9,2.75,3.26,2.46,2.46,3.84,4.86,2.94,3.09,2.38,3.25][paso]||2.2
   navegacion=gsap.to(cursor,{t:n,duration:duracion*Math.max(.26,Math.abs(n-valor)),ease:'sine.inOut',
-    onUpdate:()=>fotograma(cursor),onComplete:()=>{navegacion=null}})
+    onUpdate:()=>fotograma(cursor),onComplete:()=>{alinear(n);navegacion=null}})
 }
 
 // La visita automática deja tiempo para leer en cada parada. El tramo de la
@@ -269,7 +284,7 @@ function pelicula(){
   if(!intento)cargar()
   const cursor={t:valor}
   const tiempos=[4.8,6.6,8.4,5.7,6.4,5.55,5.15,6.6,8.95,5.9,6.1,5.5,6.65]
-  reproduccion=gsap.timeline({onComplete:()=>{reproduccion=null;actualizarBoton()}})
+  reproduccion=gsap.timeline({onComplete:()=>{alinear(ultimo);reproduccion=null;actualizarBoton()}})
   for(let i=Math.floor(valor);i<ultimo;i++){
     const restante=Math.min(1,i+1-valor)
     reproduccion.to(cursor,{t:i+1,duration:tiempos[i]*restante,
@@ -303,7 +318,7 @@ function preparar() {
   tramo = gsap.fromTo({v:0},{v:0},{
     v:ultimo,ease:'none',immediateRender:false,
     onUpdate(){
-      if(!reproduccion&&!navegacion)pintar(this.progress()*ultimo)
+      if(!ajustando&&!reproduccion&&!navegacion)pintar(this.progress()*ultimo)
     },
     scrollTrigger:{trigger:viaje,start:'top top',end:()=>'+='+distancia*ultimo,
       scrub:reducido.matches?true:.56}
@@ -489,8 +504,8 @@ async function cargar(){
   intento=true
   if(navigator.connection?.saveData || !window.WebGL2RenderingContext)return
   try {
-    const {iniciarVisor}=await import('./visor.js?v=14')
-    render=await iniciarVisor(lienzo,()=>pintar(valor),respaldo)
+    const {iniciarVisor}=await import('./visor.js?v=15')
+    render=await iniciarVisor(lienzo,presentar,respaldo)
     pintar(valor)
   } catch(error){respaldo(error)}
 }

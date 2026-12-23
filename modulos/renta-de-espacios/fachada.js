@@ -178,7 +178,7 @@ export async function vestirFachada(modelo,patio,detalle,sol) {
   const derecha=modelo.getObjectByName('HojaDerecha_MIDE')
   const {smootherstep:suave}=THREE.MathUtils
   const angulo=THREE.MathUtils.degToRad(86)
-  let previo
+  let previoA=-1,previoB=-1
   return (t,segundos=0)=>{
     cielo(t,segundos)
     // El segundo batiente se retrasa por el encuentro de las dos hojas.
@@ -188,8 +188,12 @@ export async function vestirFachada(modelo,patio,detalle,sol) {
     const b=suave(t,1.68,2.01)*(1-suave(cerrar,0,.91))
     izquierda.rotation.y=angulo*a
     derecha.rotation.y=-angulo*b
-    const cambio=previo!==a+b
-    previo=a+b
-    return cambio
+    // El movimiento de las hojas sigue siendo continuo. Conservar el mapa de
+    // sombras mientras el borde se mueve menos de un texel y fijar los extremos.
+    const extremo=(a===0||a===1)&&a!==previoA||(b===0||b===1)&&b!==previoB
+    if(!extremo&&Math.max(Math.abs(a-previoA),Math.abs(b-previoB))<.014)return false
+    previoA=a
+    previoB=b
+    return true
   }
 }

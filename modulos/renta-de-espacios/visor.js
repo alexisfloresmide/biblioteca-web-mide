@@ -3,7 +3,7 @@ import {MeshoptDecoder} from './lib/meshopt.js'
 import {optica} from './optica.js?v=8'
 import {iluminar} from './luz.js?v=13'
 import {arquitectura,cargarPlanos,encuadre,papel,acotar} from './planos.js?v=12'
-import {calle,edificio,enlace,umbral} from './camara.js?v=13'
+import {calle,edificio,enlace,umbral} from './camara.js?v=15'
 const {smoothstep:s,clamp}=THREE.MathUtils
 
 function vestirSala(modelo,modulo,repintar,portal){
@@ -28,7 +28,7 @@ function vestirSala(modelo,modulo,repintar,portal){
   return modulo.acomodar(modelo,pantalla,portal.ocupacion)
 }
 
-export function iniciarVisor(canvas,repintar,fallo=console.warn){
+export function iniciarVisor(canvas,presentar,fallo=console.warn){
   // La copia de la proyección requiere un búfer RGBA, incluso con cielo opaco.
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance'})
   if(!gl)return null
@@ -50,7 +50,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
   const portal={ocupacion:{value:new THREE.Vector2()},patio:{value:null},abrir:{value:0},ventana:{value:null},resolucion:{value:new THREE.Vector2()}}
   let proyeccion
   let planos,ancho,alto,giro=0,inicio,origen,ultimo=-1,anterior,marcos
-  let cursor=0,peticion=0,ultimoPuntero=0
+  let cursor=0,ultimoPuntero=0,giroObjetivo=0,marcaGiro
   const pixels=matchMedia('(pointer: coarse)').matches?1000000:1750000
   const quieto=matchMedia('(prefers-reduced-motion: reduce)')
   let reparto
@@ -60,7 +60,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
     escenas.set(nombre,null)
     const callejon=nombre==='fachada'
     try {
-      const pieza=callejon?import('./fachada.js?v=13'):
+      const pieza=callejon?import('./fachada.js?v=15'):
         nombre==='claustro'?import('./montajes.js?v=7'):import('./sala.js?v=7')
       if(!callejon)planos??=cargarPlanos(repintar)
       const [{scene:modelo},modulo,fachada]=await Promise.all([
@@ -69,7 +69,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
       ])
       // La ciudad es una mejora progresiva. La portada y la visita funcionan
       // incluso si falla una descarga del reparto.
-      const vida=callejon?import('./ciudad.js?v=14').then(m=>m.prepararCiudad(loader,movil))
+      const vida=callejon?import('./ciudad.js?v=15').then(m=>m.prepararCiudad(loader,movil))
         .catch(error=>console.warn('Ciudad sin animación',error)):null
       const escena=new THREE.Scene()
       escena.background=new THREE.Color(callejon?0xf6d9aa:papel)
@@ -114,33 +114,32 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
     }
   }
 
-  // Desplazamiento del punto de vista con inercia corta. Sin bucle de dibujo en reposo.
-  function seguir(){
-    peticion=0
-    if(quieto.matches||document.hidden)return
-    const diferencia=ultimoPuntero-cursor
-    cursor+=diferencia*.19
-    if(Math.abs(diferencia)>.0015){
-      repintar()
-      peticion=requestAnimationFrame(seguir)
-    }
-  }
+  // Recoger el último gesto sin pintar en cada evento del ratón o del dedo.
   canvas.addEventListener('pointerdown',e=>{
     inicio=e.clientX
-    origen=giro
+    origen=giroObjetivo
     canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove',e=>{
+    if(!ancho)return
     if(inicio===undefined){
-      if(e.pointerType!=='mouse')return
+      if(e.pointerType!=='mouse'||quieto.matches)return
       ultimoPuntero=e.clientX/ancho-.5
-      if(!peticion)peticion=requestAnimationFrame(seguir)
-      return
-    }
-    giro=clamp(origen+(inicio-e.clientX)/ancho*2.2,-1,1)
+    }else giroObjetivo=clamp(origen+(inicio-e.clientX)/ancho*2.2,-1,1)
     repintar()
   })
   canvas.addEventListener('lostpointercapture',()=>{inicio=undefined})
+
+  // El tiempo de respuesta es el mismo en pantallas de 60 y 120 Hz.
+  function seguir(ahora){
+    const dt=marcaGiro===undefined?1/60:clamp((ahora-marcaGiro)*.001,0,.064)
+    marcaGiro=ahora
+    cursor+=(ultimoPuntero-cursor)*(1-Math.exp(-13*dt))
+    giro+=(giroObjetivo-giro)*(quieto.matches?1:1-Math.exp(-35*dt))
+    if(Math.abs(ultimoPuntero-cursor)<.001)cursor=ultimoPuntero
+    if(Math.abs(giroObjetivo-giro)<.0002)giro=giroObjetivo
+    return giro!==giroObjetivo||cursor!==ultimoPuntero
+  }
 
   const cielo=new THREE.Color()
   // Se proyecta el patio al fondo del zaguán. La cámara auxiliar se desplaza
@@ -193,30 +192,44 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
     lente.mostrar(patio.escena,'claustro',1,1)
     portal.ventana.value=copiar()
   }
-  // El movimiento de la calle usa su propio reloj. Durante el scroll se
-  // utiliza el dibujo existente. En reposo sólo se repinta el WebGL exterior.
+  // Un solo dibujo por cuadro para scroll, reproducción, gestos y cargas.
+  // Si la cámara está quieta, sólo la calle sigue activa a 30 Hz.
   let segundos=0,marca,cuadro=0,activo=false,cerrado=false,ultimaToma
+  let pendiente=false,instante
   const periodo=1000/30
+  function repintar(){
+    pendiente=true
+    programar()
+  }
+  function programar(){
+    if(!cuadro&&!cerrado&&!document.hidden&&(pendiente||activo&&!quieto.matches)){
+      cuadro=requestAnimationFrame(pulso)
+    }
+  }
   function pausar(){
     cancelAnimationFrame(cuadro)
     cuadro=0
-    marca=undefined
-  }
-  function programar(){
-    if(!cuadro&&activo&&!cerrado&&!quieto.matches&&!document.hidden)cuadro=requestAnimationFrame(pulso)
+    marca=marcaGiro=undefined
   }
   function pulso(ahora){
     cuadro=0
-    if(document.hidden||quieto.matches||!activo||cerrado)return pausar()
-    if(!document.querySelector('dialog[open]')){
-      if(marca===undefined||ahora-marca>=periodo-2){
-        try{dibujar(ultimo,true)}catch(e){detener();fallo(e)}
+    if(cerrado||document.hidden)return
+    instante=ahora
+    try{
+      if(pendiente){
+        pendiente=seguir(ahora)
+        presentar()
+      }else if(document.querySelector('dialog[open]'))marca=undefined
+      else if(activo&&!quieto.matches&&(marca===undefined||ahora-marca>=periodo-1)){
+        dibujar(ultimo,true)
       }
-    }else marca=undefined
+    }catch(e){detener();fallo(e)}
+    instante=undefined
     programar()
   }
   function reiniciar(){
     pausar()
+    if(quieto.matches)cursor=ultimoPuntero=0
     programar()
   }
   function detener(){
@@ -229,7 +242,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
   quieto.addEventListener('change',reiniciar)
   function dibujar(t,ambiente=false){
     activo=t<2.235
-    if(!activo)pausar()
+    if(!activo)marca=undefined
     const nombre=t<umbral?'fachada':t<8.55||t>12.76?'claustro':'sala'
     const salon=nombre==='sala'
     preparar(nombre)
@@ -258,7 +271,9 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
         fondo=portal.patio.value=null
       }
     }
-    giro*=Math.exp(-Math.abs(t-ultimo)*3.2)
+    const amortiguacion=Math.exp(-Math.abs(t-ultimo)*3.2)
+    giro*=amortiguacion
+    giroObjetivo*=amortiguacion
     const desvio=giro+cursor*(nombre==='fachada'?.135:.17)
     const fuente=t>2.633&&t<2.734
     const transicion=salon&&t>12.15
@@ -274,7 +289,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
     let color=1,noche=0
     if(nombre==='fachada'){
       calle(camara,w,h,t,desvio)
-      const ahora=performance.now()
+      const ahora=instante??performance.now()
       if(activo&&!quieto.matches&&!document.hidden){
         if(marca!==undefined)segundos+=clamp((ahora-marca)*.001,0,.1)
         marca=ahora
@@ -326,6 +341,7 @@ export function iniciarVisor(canvas,repintar,fallo=console.warn){
     anterior=nombre
     return true
   }
+  dibujar.solicitar=repintar
   dibujar.detener=detener
   return dibujar
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {persona,prepararPersona} from './personas.js?v=14'
+import {persona,prepararPersona} from './personas.js?v=15'
 import {crearTrafico} from './trafico.js?v=13'
 const {sin,cos,PI,atan2,abs}=Math
 const {smoothstep:s,clamp,euclideanModulo:mod}=THREE.MathUtils
